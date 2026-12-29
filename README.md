@@ -2,7 +2,7 @@
 
 A modular synthesizer instrument in C++20 and JUCE: VST3, AU and Standalone for macOS, Windows and Linux.
 
-**Status: 1.0.0, release candidate.** All ten phases are written. Compiled and tested on Linux only; Windows, macOS and real
+**Status: 1.0.0, release candidate.** All ten phases are written. Compiled and tested on Linux and Windows; macOS and real
 DAWs are still ahead. A patchable voice with 25 cabinet modules and up to 32 added ones, four LFOs, a
 16-slot modulation matrix, a 64-step sequencer with eight patterns, and an arpeggiator, in time with the host, MIDI clock
 or its own clock. 250 factory presets with eight macros each, a browser, A/B comparison and morphing. Nine stereo

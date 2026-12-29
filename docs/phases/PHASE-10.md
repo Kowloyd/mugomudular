@@ -34,7 +34,7 @@ tried with 72 sounds of all kinds and complexities: all valid, audible, without 
 
 ## Not verified
 
-* **Windows, macOS and AU have never been compiled.** No GitHub build has been started. No DAW has been used.
+* **macOS and AU have never been compiled.** Windows is built and tested on GitHub (Visual Studio 2022); see below. No DAW has been used.
 * Nobody has heard the new modules or the generated sounds. They have been measured.
 * Dialogs and context menus have still not been opened by hand.
 
@@ -44,3 +44,8 @@ tried with 72 sounds of all kinds and complexities: all valid, audible, without 
 * Loading a preset cannot be undone. The matrix cannot reach the effects.
 * A product name, a licence, and certificates for signing: decisions for the owner, listed in `docs/RELEASING.md`.
 
+## Found by the first Windows build
+
+* The plugin compiled at once. Three lines in the tests did not, because MSVC warns about conversions inside the standard library.
+* The interface test held several whole plugins on the stack, which on Windows is 1 MB, and crashed at its first line. They are on
+  the heap now. Loading a project used 170 kB of stack in the plugin itself, and has been cut down too.

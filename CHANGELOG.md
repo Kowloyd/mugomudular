@@ -2,7 +2,7 @@
 
 ## 1.0.0 - release candidate, not released
 
-Compiled and tested on Linux only so far. See `docs/RELEASING.md` for what has to happen before anyone else gets it.
+Compiled and tested on Linux and Windows; not on macOS, and in no DAW. See `docs/RELEASING.md` for what has to happen before anyone else gets it.
 
 * Wavefolder, digital oscillator, quantizer; the random generator gained distribution, chance, loop and renewal.
 * Patch generator: six kinds of sound with a complexity control.

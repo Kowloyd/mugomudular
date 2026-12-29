@@ -274,7 +274,7 @@ juce::ValueTree PresetManager::toState() const
 void PresetManager::fromState (const juce::ValueTree& state)
 {
     const juce::ScopedLock lock (lock_);
-    std::array<Slot, 2> slots;
+    std::vector<Slot> slots (slots_.size()); // on the heap: hosts call this with little stack left
     std::vector<std::string> problems;
     std::size_t read = 0;
     for (const auto& child : state)
@@ -288,7 +288,9 @@ void PresetManager::fromState (const juce::ValueTree& state)
 
     position_ = read == slots.size() ? juce::jlimit (0.0f, 1.0f, static_cast<float> (state.getProperty (kPosition, 0.0f))) : 0.0f;
     isBlend_  = position_ > 0.0f && position_ < 1.0f;
-    slots_    = read == slots.size() ? std::move (slots) : std::array<Slot, 2> {};
+    if (read != slots.size())
+        slots = std::vector<Slot> (slots_.size());
+    std::move (slots.begin(), slots.end(), slots_.begin());
 
     // The knobs, the patch and the patterns that the project itself contains are what was heard.
     processor_.engine().setMacros (morph (slots_[0].sound, slots_[1].sound, position_).macros);

@@ -4,6 +4,7 @@
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 
+#include <memory>
 #include <iostream>
 
 namespace
@@ -61,7 +62,8 @@ int main (int argc, char** argv)
 {
     const juce::ScopedJuceInitialiser_GUI juceRuntime;
 
-    mm::PluginProcessor first;
+    const auto firstOwner = std::make_unique<mm::PluginProcessor>(); // too large for the stack on Windows
+    auto& first = *firstOwner;
     prepare (first);
     check (first.engine().patch() == mm::Patch::classic(), "a new instance has the classic patch");
     check (play (first, 40) > 0.01f, "and plays");
@@ -126,7 +128,8 @@ int main (int argc, char** argv)
 
     // Sequencer and MIDI output through the plugin's own buffers.
     {
-        mm::PluginProcessor sequenced;
+        const auto sequencedOwner = std::make_unique<mm::PluginProcessor>(); // too large for the stack on Windows
+        auto& sequenced = *sequencedOwner;
         sequenced.editSequence (sequence);
         for (const auto& [id, value] : std::initializer_list<std::pair<const char*, float>> { { "seq.mode", 1.0f }, { "midi.output", 1.0f }, { "clock.tempo", 240.0f } })
             if (auto* p = sequenced.hostParameters().getParameter (id))
@@ -164,7 +167,8 @@ int main (int argc, char** argv)
 
     // The cabinet, worked with a mouse.
     {
-        mm::PluginProcessor synth;
+        const auto synthOwner = std::make_unique<mm::PluginProcessor>(); // too large for the stack on Windows
+        auto& synth = *synthOwner;
         prepare (synth);
         juce::Component parent;
         parent.setSize (1400, 878);
@@ -285,7 +289,8 @@ int main (int argc, char** argv)
         // The project remembers the places.
         juce::MemoryBlock saved;
         synth.getStateInformation (saved);
-        mm::PluginProcessor other;
+        const auto otherOwner = std::make_unique<mm::PluginProcessor>(); // too large for the stack on Windows
+        auto& other = *otherOwner;
         other.setStateInformation (saved.getData(), static_cast<int> (saved.getSize()));
         check (other.cabinetLayout() == synth.cabinetLayout() && other.engine().patch() == synth.engine().patch(), "the project keeps the cabinet as it stands");
         check (play (synth, 40) >= 0.0f && synth.engine().faultCount() == 0, "and it plays on");
@@ -293,7 +298,8 @@ int main (int argc, char** argv)
 
     // A switch is thrown by a click, a knob is not.
     {
-        mm::PluginProcessor synth;
+        const auto synthOwner = std::make_unique<mm::PluginProcessor>(); // too large for the stack on Windows
+        auto& synth = *synthOwner;
         mm::PanelLookAndFeel look;
         mm::ParameterKnob onOff (synth.hostParameters(), mm::ParamId::bankSwitch, "BANK"), knob (synth.hostParameters(), mm::ParamId::filterCutoff, "CUTOFF");
         const auto click = [] (juce::Slider& s)
@@ -316,7 +322,8 @@ int main (int argc, char** argv)
     // Presets: loading, changes, saving, A and B, morphing, and the project's memory of all that.
     {
         const auto folderOfUser = juce::File::createTempFile ("presets");
-        mm::PluginProcessor synth (folderOfUser);
+        const auto synthOwner = std::make_unique<mm::PluginProcessor> (folderOfUser);
+        auto& synth = *synthOwner;
         prepare (synth);
         auto& presets    = synth.presets();
         const auto sound = [&] { return presets.current(); };
@@ -377,7 +384,8 @@ int main (int argc, char** argv)
         check (! blend.soundsLike (a) && ! blend.soundsLike (b), "in between is something else");
         juce::MemoryBlock saved;
         synth.getStateInformation (saved);
-        mm::PluginProcessor restored (folderOfUser);
+        const auto restoredOwner = std::make_unique<mm::PluginProcessor> (folderOfUser);
+        auto& restored = *restoredOwner;
         restored.setStateInformation (saved.getData(), static_cast<int> (saved.getSize()));
         check (restored.presets().current().soundsLike (blend) && juce::approximatelyEqual (restored.presets().position(), 0.3f), "a project restores the blend");
         restored.presets().moveTo (1.0f);
@@ -402,7 +410,8 @@ int main (int argc, char** argv)
     juce::MemoryBlock state;
     first.getStateInformation (state);
 
-    mm::PluginProcessor beforePrepare, afterPrepare;
+    const auto beforeOwner = std::make_unique<mm::PluginProcessor>(), afterOwner = std::make_unique<mm::PluginProcessor>();
+    auto &beforePrepare = *beforeOwner, &afterPrepare = *afterOwner;
     beforePrepare.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
     prepare (beforePrepare);
     prepare (afterPrepare);
