@@ -36,6 +36,7 @@ add_library(mm_core STATIC
     dsp/NoiseSource.h
     dsp/Oversampler.cpp
     dsp/Oversampler.h
+    dsp/PeakLimiter.h
     dsp/PitchGlide.h
     dsp/Saturator.h
     dsp/Smoother.h

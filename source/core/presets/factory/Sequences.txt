@@ -2,8 +2,8 @@
 o1 saw 8 70
 o2 sqr 16 50 fine=5
 f 330 42 2.2 35
-e1 1 200 20 90
-e2 1 150 6 100
+e1 3 200 20 90
+e2 5 150 6 100
 q key 1/16 seq.root=48
 s A 0! 0 12 0 7 0 10 12 0! 0 15 12 10 7 3 0
 l1 tri 4_Bars
@@ -12,26 +12,26 @@ k Journey matrix.1.amount 20
 fx delay tape 1/8_D 50 26 lowcut=250
 fx phaser 0.06 55 30
 fx reverb hall 2 12
-v -1.5
+v 1
 # Minimal Clicks | mono sequence percussive | Very short sines and noise. More gaps than notes.
 o1 sine 4 80 pitchenv=30
 n white 25 highpass=5000
 f 9000 0 0 40
-e1 0 45 0 35
+e1 2 45 0 35
 e3 0 10 0 10
 q key 1/16 seq.root=60
 s A 0! . . 7, . . 0 . . 12, . 0! . 7,?60 . 0x3
 k Click vco1.pitchenv 20 noise.level 30
 fx delay ping_pong 1/8_D 45 20
 fx reverb room 0.7 12
-v -4
+v -1.5
 # Three Against Four | mono sequence bright ring | Twelve steps with accents in threes, while the pan and the pulse width count in fours.
 o1 pulse 8 70 pulsewidth=30
 o2 tri 4 30 semitone=7 fine=4
 x mixer.ring=22
-f 540 44 3.4 60 drive=4
-e1 0 330 0 240
-e2 0 95 0 160 velocity=80
+f 540 44 3.4 60 drive=-8 gain=6
+e1 3 330 0 240
+e2 5 95 0 160 velocity=80
 l1 sqr 1/4
 l2 tri 1/2
 m lfo1 pan 45
@@ -41,19 +41,19 @@ s A 0! 7' 12, 3! 10' 15, 5! 12' 17~ 3! 10' 14,
 k Accent env2.velocity 20 filter.env 12
 k Clang mixer.ring 40
 fx delay stereo 1/8 35 16 offset=50
-v -4.5
+v -6.5
 # Ratchet Factory | mono sequence hard resonant | Machine-gun repeats in the odd places.
 o1 sqr 16 75
 o2 saw 8 45
-f 260 60 3.2 30 drive=8
-e1 1 120 10 40
-e2 1 90 5 50
+f 260 60 3.2 30 drive=-7 gain=7.5
+e1 3 120 10 40
+e2 5 90 5 50
 q key 1/16 seq.root=36
 s A 0! 0 0x3 . 12! 0 0x2 10 0! . 3x4 0 7! 0x2 0 -2x6
 k Metal filter.resonance 18
 fx dist hard_clip 6 30 tone=6000
 fx reverb room 0.6 10
-v -6.5
+v -8.5
 # Glide Serpent | mono sequence acid soft | Everything slides into everything else. Triangle, with a resonant tail.
 o1 tri 8 80
 o2 saw 16 30
@@ -66,13 +66,13 @@ sc A 0 10 20 30 40 30 20 10
 k Slither seq.glide 30
 fx delay tape 1/4_D 45 20
 fx phaser 0.12 60 35
-v -1
+v 1.5
 # Four Pattern Story | mono sequence | Four patterns chained: statement, answer, statement, way home.
 o1 saw 8 70
 o2 pulse 8 45 pulsewidth=35 fine=-6
 f 600 30 2.4 40
-e1 1 230 25 90
-e2 1 170 10 100
+e1 3 230 25 90
+e2 5 170 10 100
 q key 1/16 seq.root=48 seq.chain=on
 s A 0! . 7 0 12 . 7 3 0! . 7 10 12 10 7 3
 s B -4! . 3 -4 8 . 3 0 -4! . 3 7 8 7 3 0
@@ -81,37 +81,37 @@ s D 0! 3 7 12 15 12 7 3 0! . -5 . -2 . -1x2 .
 k Story filter.cutoff 20 env1.decay 15
 fx delay ping_pong 1/8_D 40 18
 fx reverb plate 1.4 12
-v -6
+v -3
 # Arpeggio Fountain | poly arp bright | Hold a chord: up three octaves and round again.
 o1 saw 8 60
 o2 sqr 4 35 fine=5
 f 1300 20 2 50
-e1 1 320 0 380
-e2 1 200 0 380
+e1 3 320 0 380
+e2 5 200 0 380
 x mode=poly arp.gate=40
 a up 3 1/16
 m random pan 60 bi
 k Splash env1.release 20 env1.decay 15
 fx delay ping_pong 1/8_D 50 26
 fx reverb hall 3.2 26
-v -4.5
+v -4
 # Down the Stairs | poly arp dark swung | A descending figure with a heavy swing.
 o1 sqr 8 70
 o2 tri 16 45
 f 500 26 2.2 45
-e1 1 260 10 160
-e2 1 180 5 160
+e1 3 260 10 160
+e2 5 180 5 160
 x mode=poly arp.gate=50 arp.swing=64
 a down 2 1/16
 k Shuffle arp.swing 30
 fx delay tape 1/8_T 40 18
 fx reverb room 1 12
-v -8
+v -5.5
 # Random Access | poly arp random | The chord in any order; the last note is never the next.
 o1 pulse 8 70 pulsewidth=20
 o2 sine 4 40
 f 1500 32 1.6 55
-e1 1 170 0 260
+e1 3 170 0 260
 e2 1 120 0 260
 x mode=poly arp.gate=30
 a random 3 1/16
@@ -120,23 +120,23 @@ m random pan 70 bi
 k Chance matrix.1.amount 25
 fx delay ping_pong 1/8 50 24
 fx reverb hall 2 18
-v -1.5
+v -0.5
 # Slow Clockwork | poly arp soft | Eighth triplets on small bells.
 o1 sine 4 75 fmlin=12
 o3 sine 2 0 semitone=7
 f 8000 0 0 50
-e1 1 900 0 900
+e1 3 900 0 900
 x mode=poly arp.gate=60
 a up/down 2 1/8_T
 m random pan 50 bi
 k Bells vco1.fmlin 25
 fx delay stereo 1/4 50 26 offset=-25
 fx reverb hall 4 32
-v -14.5
+v -12
 # Sequenced Filter Only | poly sequence | You play the chord, the sequencer plays the filter.
 o1 saw 8 65 fine=-6
 o2 saw 8 65 fine=6
-f 260 38 0 40
+f 260 38 0 40 drive=-9 gain=1.5
 e1 8 400 92 300
 q key 1/16 seq.notes=off seq.cutoff=4
 x mode=poly
@@ -147,12 +147,12 @@ m seqa pan 60
 k Depth seq.cutoff 20
 fx reverb plate 2 18
 fx chorus 0.4 40 35
-v -11
+v -8.5
 # Polymetric Chimes | mono sequence bright metallic | Fifteen steps of struck glass against the bar.
 o1 sine 4 70 fmexp=8
 o3 sine 2 0 semitone=4
 f 9000 0 0 50
-e1 0 380 0 420
+e1 3 380 0 420
 q key 1/16 seq.root=60
 s A 0! . 7 . 12 14 . 7 . 19! . 12 . 7 5
 sa A -60 60 0 -30 30
@@ -160,23 +160,23 @@ m seqa pan 70
 k Glass vco1.fmexp 20
 fx delay ping_pong 1/8_D 45 22
 fx reverb hall 3 24
-v -10.5
+v -7.5
 # Bass and Answer | mono sequence hard | Low root, high reply, sixteen steps with holes in them.
 o1 saw 16 80
 o2 sqr 16 50 fine=-7
-f 300 36 3 30 drive=5
-e1 1 240 30 70
-e2 1 170 8 80
+f 300 36 3 30 drive=-7 gain=6
+e1 3 240 30 70
+e2 5 170 8 80
 q key 1/16 seq.root=36 seq.swing=54
 s A 0! . . 0 . 24, 22, . 0! . 0 . . 27, 24, 22,
 k Reply filter.env 15
 fx delay stereo 1/8_D 30 12 lowcut=500
-v -6.5
+v -8
 # Probability Garden | mono sequence random evolving | Every step has its own chance. Leave it running and it stays interesting.
 o1 tri 4 70
 o2 pulse 8 35 pulsewidth=40
 f 1200 30 1.4 50
-e1 2 420 8 700
+e1 3 420 8 700
 e2 2 260 5 600
 q key 1/16 seq.root=60
 s A 0?80 3?30 7?45 . 12?35 10?25 0?60 5?30 7?50x2 . 15?20 12?30 0?70 -5?40 3?30 .
@@ -185,7 +185,7 @@ m seqa pan 60
 k Growth filter.cutoff 15 env1.release 15
 fx delay ping_pong 1/4_D 55 30
 fx reverb shimmer 4 24 shimmer=30
-v -4.5
+v -2
 # Trance Gate Chord | poly sequence modern wide | A held chord cut into sixteenths by lane A.
 o1 saw 8 60 fine=-12
 o2 saw 8 60 fine=12
@@ -201,19 +201,19 @@ m random pan 60 bi
 k Openness filter.cutoff 20
 fx delay ping_pong 1/8_D 40 18
 fx reverb hall 2.4 18
-v -14.5
+v -12.5
 # Long Form Thirty Two | mono sequence warm | A melody of two bars that only repeats after both.
 o1 saw 8 65 fine=-4
 o2 saw 16 50 fine=4
 f 520 24 2.3 45
 e1 3 300 45 160
-e2 3 220 15 180
+e2 5 220 15 180
 q key 1/8 seq.root=48
 s A 0! . 3 . 7_ 7~ . 5 3! . 0 . -2_ -2~ . . -4! . 0 . 3_ 3~ . 7 5! . 3 . 2_ -5~ . .
 k Warmth filter.drive 25 filter.cutoff 10
 fx delay tape 1/4_T 40 18
 fx reverb room 1.4 14
-v -5
+v -2.5
 # Shift Register | mono sequence patched random | A clocked random voltage picks the pitches, a quantity of glide hides the seams.
 o1 pulse 8 75 pulsewidth=35
 f 800 45 0 50
@@ -231,4 +231,4 @@ f 800 45 0 50
 c dice range 1
 k Range control.1 40
 fx delay tape 1/8_D 50 24
-v -0.5
+v 2.5

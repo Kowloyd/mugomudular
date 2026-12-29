@@ -8,7 +8,7 @@ x mode=poly
 m random pan 25 bi
 k Spread matrix.1.amount 20
 fx chorus 0.55 45 40
-v -12.5
+v -9.5
 # Pulse Width Pad | poly pwm soft wide | Two pulses moving against each other at different speeds.
 o1 pulse 8 65 pulsewidth=50
 o2 pulse 8 60 pulsewidth=45 fine=6
@@ -24,35 +24,35 @@ m lfo2 cutoff 4
 k Movement matrix.1.amount 20 matrix.3.amount 10
 fx chorus 0.35 40 35
 fx reverb hall 3.4 28
-v -19.5
+v -17
 # Velocity Stab | poly percussive bright | Soft playing is dull and short, hard playing is a flash.
 o1 saw 8 75
 o2 sqr 8 50 fine=7
 f 380 26 4 40
-e1 1 260 5 160 velocity=70
-e2 1 190 0 160 velocity=100
+e1 2 260 5 160 velocity=70
+e2 3 190 0 160 velocity=100
 x mode=poly
 k Flash filter.env 15 env2.decay 20
 fx delay stereo 1/8_D 35 16 offset=-25
 fx reverb plate 1.2 12
-v -6.5
+v -4
 # Eighties Glassy | poly bright modern | Thin pulses through a high-pass, sine an octave up, slightly plucked.
 o1 pulse 8 55 pulsewidth=30
 o2 saw 4 35 fine=-5
 o3 sine 4 40 fine=4
 f 3600 10 1.5 50
 x mode=poly multi.mode=high_pass_12 multi.cutoff=260 multi.resonance=10
-e1 2 900 45 700
+e1 3 900 45 700
 e2 2 600 20 700
 m random pan 50 bi
 k Glass vco3.level 40 filter.cutoff 10
 fx chorus 0.8 60 50
 fx reverb plate 2.4 26 predelay=30
-v -10.5
+v -7.5
 # Slow Filter Swarm | poly evolving resonant | Every voice has its own slow random filter path.
 o1 saw 8 65 fine=-8
 o2 saw 8 65 fine=8
-f 700 48 0.8 40
+f 700 48 0.8 40 drive=-9 gain=1.5
 e1 250 800 85 1800
 e2 900 2000 50 2000
 x mode=poly
@@ -63,7 +63,7 @@ c drift rate 1
 k Swarm control.1 35 filter.resonance 20
 fx reverb hall 4 30
 fx delay ping_pong 1/4_D 35 14
-v -13
+v -10.5
 # Square Hollow Chords | poly round soft | Two squares two octaves apart, almost an accordion.
 o1 sqr 8 60
 o2 sqr 2 34 fine=4
@@ -76,11 +76,11 @@ m lfo1 level 10
 k Bellows matrix.1.amount 30 env1.attack 20
 fx chorus 0.5 35 30
 fx reverb room 1.4 16
-v -18.5
+v -16.5
 # Resonant Raindrops | poly resonant plucked random | Each drop has another pitch in the filter.
 o1 saw 4 45
-f 1000 80 1 60 bass=20
-e1 1 300 0 420
+f 1000 80 1 60 bass=20 drive=-12 gain=3
+e1 2 300 0 420
 e2 1 160 0 420
 x mode=poly
 m random cutoff 28 bi
@@ -88,7 +88,7 @@ m random pan 70 bi
 k Scatter matrix.1.amount 25
 fx delay ping_pong 1/8_D 60 34
 fx reverb hall 3 26
-v -1
+v -2.5
 # Detuned Fourth Stack | poly vintage wide | One key is a chord of fourths; two fingers are a storm.
 o1 saw 8 55
 o2 saw 8 50 semitone=5 fine=4
@@ -100,7 +100,7 @@ x mode=poly
 k Stack vco2.level 30 vco3.level 35
 fx flanger 0.12 60 30
 fx reverb plate 1.6 14
-v -13
+v -10.5
 # Soft Machine | poly soft dark | Triangles with a filter that barely opens. Stays behind a voice.
 o1 tri 8 80 fine=-3
 o2 tri 8 65 fine=4
@@ -111,7 +111,7 @@ x mode=poly analog.amount=55
 k Veil filter.cutoff -15
 fx chorus 0.3 45 40
 fx reverb hall 3 24
-v -17
+v -14
 # Bouncing Triplets | poly modern sequence | The filter runs in triplets against whatever the song does.
 o1 saw 8 70 fine=-5
 o2 pulse 8 55 pulsewidth=38 fine=5
@@ -124,30 +124,30 @@ m lfo1 cutoff 32 uni
 m lfo2 pan 45
 k Bounce matrix.1.amount 20
 fx delay stereo 1/8_T 35 16 offset=50
-v -16
+v -13.5
 # Brushed Metal | poly metallic fm | Linear FM between two voices of the cabinet, damped like a struck plate.
 o1 sine 8 70 fmlin=38
 o2 tri 4 25 fine=6
 o3 sine 4 0 semitone=7
 f 4200 6 1 60
-e1 2 1600 20 900
+e1 3 1600 20 900
 e2 2 900 10 900
 x mode=poly
 k Brush vco1.fmlin 35
 fx reverb plate 3.2 30
-v -16
+v -13.5
 # Chord Machine | poly sequence | Hold a chord: it repeats in a syncopated figure.
 o1 saw 8 70
 o2 sqr 8 45 fine=6
 f 600 28 2.8 40
-e1 1 240 25 110
-e2 1 170 8 110
+e1 3 240 25 110
+e2 5 170 8 110
 x mode=poly arp.gate=45
 a chord 1 1/8_D
 k Length arp.gate 40
 fx delay ping_pong 1/8 40 18
 fx reverb room 1 12
-v -10.5
+v -7.5
 # Poly Sync Sweep | poly sync hard | Synced voices with an LFO tearing at them slowly.
 o1 saw 8 15
 o2 saw 8 75 sync=hard semitone=5
@@ -160,7 +160,7 @@ m random pan 30 bi
 k Sweep matrix.1.amount 20
 fx flanger 0.07 85 45 feedback=65
 fx reverb hall 2.2 18
-v -15
+v -11.5
 # Dust and Saws | poly vintage noisy | Pink noise follows the chord like the hiss of an old mixer.
 o1 saw 8 70 fine=-6
 o2 saw 8 60 fine=6
@@ -172,7 +172,7 @@ x mode=poly analog.amount=80 analog.jitter=on
 k Dust noise.level 40
 fx sat tape 10 100
 fx chorus 0.45 40 35
-v -10
+v -9.5
 # Twin Peaks Filter | poly resonant wide | Two band-passes per voice, one on each side.
 o1 saw 8 70 fine=-4
 o2 saw 8 60 fine=5
@@ -200,7 +200,7 @@ c low cutoff 1
 c high cutoff 2
 k Peaks control.1 25 control.2 -20
 fx reverb hall 2.6 22
-v -11.5
+v -11
 # Whole Tone Clouds | poly soft evolving | Slow attack, a second oscillator a major second above. Clouds, not chords.
 o1 tri 8 70
 o2 tri 8 45 semitone=2 fine=-5
@@ -215,15 +215,15 @@ m random pan 65 bi
 k Second vco2.level 40
 fx reverb shimmer 7 45 shimmer=35
 fx chorus 0.25 50 40
-v -12
+v -9.5
 # Hard Poly Lead | poly hard bright | Square waves with drive. Cuts through anything.
 o1 sqr 8 70
 o2 saw 8 55 fine=9
-f 2200 20 1.8 45 drive=8 gain=-3
-e1 2 400 80 150
+f 2200 20 1.8 45 drive=-1 gain=1.5
+e1 3 400 80 150
 e2 2 350 40 200
 x mode=poly
 k Edge mixer.saturation 60 filter.drive 20
 fx delay stereo 1/8 25 13 offset=50
 fx reverb plate 1.2 12
-v -19
+v -20.5

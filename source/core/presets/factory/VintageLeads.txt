@@ -1,7 +1,7 @@
 # Tape Deck Saw | mono warm unstable | Drift, jitter and a slow warble, as from a worn tape.
 o1 saw 8 80
 o2 tri 8 45 fine=-9
-f 1100 12 1.2 45 drive=4
+f 1100 12 1.2 45 drive=-2 gain=3
 e1 14 400 85 260
 e2 20 500 50 300
 x analog.amount=95 analog.jitter=on
@@ -25,7 +25,7 @@ m lfo1 level 25
 k Chirp vco1.pitchenv 25 env3.decay 15
 fx reverb plate 2.2 26
 fx delay ping_pong 1/8 35 16
-v -13.5
+v -11.5
 # Theremin Ghost | mono soft sustained | Sine, wide vibrato, endless glide. Play one long melody.
 o1 sine 4 85
 o2 tri 4 12
@@ -39,7 +39,7 @@ m wheel level -60
 k Vibrato matrix.1.amount 25
 fx reverb hall 4.5 38 predelay=40
 fx delay tape 500 35 16
-v -19
+v -16
 # Space Age Organ Lead | mono vintage bright | Octaves and fifths of squares with a fast tremolo.
 o1 sqr 8 60
 o2 sqr 4 45
@@ -52,17 +52,17 @@ m lfo1 pan 40
 k Tremolo matrix.1.amount 25
 fx reverb room 1.6 26
 fx sat analog 6 60
-v -17
+v -15.5
 # Fuzz Box | mono hard noisy | Saturation in the mixer, then in the filter, then a mid-range bump from the fixed bank.
 o1 saw 8 85
 o2 saw 8 60 fine=11
-f 2400 18 0.8 40 drive=20 gain=-9
-x mixer.saturation=95 bank.on=on bank.mix=70 bank.low=5 bank.125=20 bank.700=95 bank.1000=100 bank.1400=90 bank.5600=15 bank.high=0
+f 2400 18 0.8 40 drive=5 gain=-1.5
+x mixer.saturation=50 bank.on=on bank.mix=70 bank.low=5 bank.125=20 bank.700=95 bank.1000=100 bank.1400=90 bank.5600=15 bank.high=0
 e1 3 400 90 160
 k Fuzz filter.drive 25 bank.mix 30
-fx dist transistor 9 40 tone=6000
+fx dist transistor 8 35 tone=6000
 fx reverb room 0.8 10
-v -10
+v -16
 # Mellow Horn Line | mono soft warm | A muted, distant horn an octave down, closed by the player's hand.
 o1 tri 16 75
 o2 saw 8 40 fine=4
@@ -72,7 +72,7 @@ e1 40 300 85 200
 e2 110 380 45 220
 k Mute filter.cutoff -15
 fx reverb hall 2.8 30 predelay=20
-v 1
+v 3
 # Cosmic Slide | mono sustained wide | Four detuned voices gliding together over long distances.
 o1 saw 8 70
 o2 saw 16 50 fine=-6
@@ -86,7 +86,7 @@ k Cosmos glide.time 25 env1.release 20
 fx delay tape 1/4_D 55 28
 fx reverb hall 5 32
 fx phaser 0.09 70 40
-v -6.5
+v -4
 # Sample and Hold Lead | mono random vintage | The filter jumps to a new place eight times a second.
 o1 saw 8 75
 o2 sqr 16 45 fine=5
@@ -98,7 +98,7 @@ k Jumps matrix.1.amount 20
 k Speed lfo1.rate 25
 fx delay stereo 1/8_D 40 20 offset=-33
 fx reverb room 1 10
-v -9.5
+v -7.5
 # Tin Trumpet | mono bright nasal | Narrow pulse, quick filter and a fixed peak like a small horn.
 o1 pulse 8 80 pulsewidth=17
 o2 saw 8 30 fine=-4
@@ -111,11 +111,11 @@ m lfo1 pitch 10 fine
 k Tin bank.mix 20 vco1.pulsewidth -10
 k Vibrato matrix.1.amount 25
 fx reverb room 1.1 18
-v -11
+v -9
 # Two Hands | mono wide warm | Oscillators a fourth apart, one on each side, meeting in the middle.
 o1 saw 8 70
 o2 saw 8 0 semitone=5 fine=3
-f 1300 22 1.8 45
+f 1300 22 1.8 45 drive=-9 gain=1.5
 e1 8 400 85 240
 e2 14 600 40 260
 + side filter.904 cutoff=1300 resonance=22 env=1.8 track=45
@@ -132,16 +132,16 @@ e2 14 600 40 260
 ~ amp.out output.right 0.25
 k Second_Hand vco2.semitone 20
 fx reverb room 1.3 16
-v -4.5
+v -2
 # Dirty Chip | mono hard bright | A square switched between two octaves so fast that it becomes a timbre.
 o1 sqr 8 85
 f 7000 5 0 40
-e1 0 300 80 40
+e1 3 300 80 40
 l1 sqr 24 mode=key
 m lfo1 pitch 25 uni
 k Speed lfo1.rate 20
 fx crush 6 11000 70
-v -16
+v -13.5
 # Glass Harp Solo | mono soft bright | Sine partials 1, 3 and 6 with a slow, wet finger on the rim.
 o1 sine 8 70
 o2 sine 4 40 semitone=7 fine=2
@@ -152,29 +152,29 @@ l1 tri 5.1 mode=key fade=600
 m lfo1 level 22
 k Rim matrix.1.amount 20 noise.level 10
 fx reverb hall 5 40 predelay=20
-v -15.5
+v -13
 # Wah Guitar | mono hard resonant | Key velocity decides how far the wah opens. The wheel is the pedal.
 o1 saw 8 80
 o2 pulse 8 40 pulsewidth=25 fine=6
 x filter.mode=904C_BP filter.width=1.6 wheel.cutoff=3
-f 520 34 2.4 35 drive=14
-e1 2 900 50 150
+f 520 34 2.4 35 drive=2 gain=6
+e1 3 900 50 150
 e2 35 300 15 200 velocity=100
 k Pedal filter.cutoff 25
-fx dist tube 14 70 tone=5000
+fx dist tube 8 35 tone=5000
 fx delay tape 340 30 14
-v -6
+v -5.5
 # Morse Signal | mono sequence bright | A hold-and-listen telegraph on a single pitch.
 o1 sine 4 80
 o2 sqr 4 14
 f 5000 5 0 50
-e1 1 100 100 12
+e1 3 100 100 12
 q key 1/16 seq.root=60
 s A 0_ 0' . 0' . 0_ 0' . . 0' . 0' . 0_ . . 0_ 0' . 0_ 0' . . .
 k Buzz vco2.level 40
 fx reverb room 0.6 12
 fx crush 7 9000 45
-v -13.5
+v -10
 # Slow Bloom Solo | mono evolving warm | Each note begins dark and has bloomed after a second.
 o1 saw 8 70 fine=-3
 o2 saw 4 40 fine=3
@@ -184,12 +184,12 @@ e2 1100 900 60 700 trigger=reset
 k Bloom env2.attack -30
 fx delay tape 1/4 45 22
 fx reverb hall 3 24
-v -10.5
+v -7.5
 # Cracked Bell Lead | mono metallic fm | Exponential FM puts the partials where no string has them.
 o1 sine 8 85 fmexp=26
 o3 sine 4 0 semitone=5
 f 6500 6 0.6 50
-e1 2 1100 35 500
+e1 3 1100 35 500
 k Crack vco1.fmexp 30
 fx reverb plate 3.5 30
-v -11.5
+v -8.5

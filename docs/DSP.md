@@ -104,5 +104,7 @@ to zero in 1.5 ms and starts again). The shortest segment is 0.3 ms, to avoid cl
 
 ## Level safety [implemented]
 
-The feedback return is AC-coupled and saturated. The final output is untouched up to +6 dBFS and rounded off to a
+The feedback return is AC-coupled and saturated. An output limiter keeps the
+sum below -1 dBFS: its gain falls at once, holds for 40 ms and recovers over 150 ms, and is exactly 1 below the ceiling. With the
+limiter off, the output is untouched up to +6 dBFS and rounded off to a
 ceiling of +12 dBFS, so no patch can produce more.

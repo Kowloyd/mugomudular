@@ -14,7 +14,7 @@ m random pan 60 bi
 k Shimmer matrix.2.amount 12 matrix.3.amount 8
 fx chorus 0.6 75 60
 fx reverb hall 2.2 20
-v -15.5
+v -12.5
 # Chamber Quartet | poly warm soft | Close and dry. Each voice has its own late vibrato.
 o1 saw 8 80 fine=-2
 o3 saw 8 20 fine=5
@@ -29,7 +29,7 @@ m lfo2 pitch 5 fine
 m random pan 40 bi
 k Vibrato matrix.1.amount 20
 fx reverb room 1.6 24
-v -17
+v -14.5
 # Full Orchestra | poly wide sustained | Octaves above and below with slow drift. Holds a whole arrangement.
 o1 saw 8 60 fine=-7
 o2 saw 8 60 fine=7
@@ -44,7 +44,7 @@ m lfo1 cutoff 5
 m random pan 60 bi
 k Bows filter.cutoff 20 env1.attack -15
 fx reverb hall 3.6 30 predelay=25
-v -17.5
+v -15.5
 # Tremolando | poly vintage | Bowing back and forth, eleven times a second, never quite evenly.
 o1 saw 8 70 fine=-5
 o2 saw 8 55 fine=6
@@ -59,20 +59,20 @@ m lfo2 rate1 9
 m lfo2 pitch 6 fine
 k Tremble matrix.1.amount 25
 fx reverb hall 2.4 24
-v -19
+v -16.5
 # Pizzicato Section | poly plucked soft | Very short, a little woody, spread over the stage.
 o1 saw 8 70
 o2 tri 8 50 fine=5
 n pink 14 lowpass=1800
 f 700 14 2.4 60
-e1 1 170 0 190
-e2 1 95 0 190
+e1 2 170 0 190
+e2 3 95 0 190
 x mode=poly
 m random pan 70 bi
 m random cutoff 5 bi
 k Wood env1.decay 15 noise.level 15
 fx reverb hall 2 28 predelay=18
-v -6.5
+v -5
 # Solina Dream | poly soft wide | Narrower, darker strings that fade in over a second.
 o1 pulse 8 60 pulsewidth=42 fine=-5
 o2 pulse 4 40 pulsewidth=55 fine=5
@@ -88,7 +88,7 @@ k Dream env1.release 15 env1.attack 10
 fx chorus 0.5 80 60
 fx phaser 0.14 55 35
 fx reverb hall 3.2 22
-v -12
+v -9.5
 # Low Cellos | poly dark warm | For the left hand. The bow bites a little when you play hard.
 o1 saw 16 80 fine=-3
 o2 saw 16 55 fine=4
@@ -102,7 +102,7 @@ m lfo1 pitch 11 fine
 k Bite filter.env 15
 k Vibrato matrix.1.amount 20
 fx reverb hall 2.4 22
-v -18
+v -16
 # Glassy Harmonics | poly bright soft | Flageolet tones: the string touched, not pressed.
 o1 sine 4 60
 o2 saw 2 24 fine=3
@@ -116,7 +116,7 @@ m lfo1 level 12
 m random pan 55 bi
 k Bow_Noise noise.level 35
 fx reverb hall 4.5 36
-v -16.5
+v -14
 # Film Strings Swell | poly evolving | The filter swells and falls back once, over four seconds.
 o1 saw 8 62 fine=-6
 o2 saw 8 62 fine=6
@@ -128,7 +128,7 @@ x mode=poly
 m random pan 50 bi
 k Swell filter.env 15
 fx reverb hall 4.2 32 predelay=30
-v -17.5
+v -14.5
 # Sul Ponticello | poly noisy bright | Bowed at the bridge: thin, whistling, nervous.
 o1 pulse 8 60 pulsewidth=9
 o2 saw 4 30 fine=7
@@ -142,7 +142,7 @@ m lfo1 cutoff 6
 m random pan 40 bi
 k Nerves matrix.1.amount 25 matrix.2.amount 12
 fx reverb hall 2 24
-v -8.5
+v -6.5
 # Paper Violins | poly vintage soft | As if from a small radio: only the middle remains.
 o1 saw 8 70 fine=-8
 o2 saw 8 60 fine=7
@@ -171,14 +171,14 @@ o3 saw 8 60
 ~ env1.out right.gain
 ~ left.out output.left
 ~ right.out output.right
-f 1600 6 0.8 40
+f 1600 6 0.8 40 drive=-9 gain=1.5
 e1 210 600 88 900
 x mode=poly
 l1 sine 5.1 mode=key fade=800
 m lfo1 pitch 7 fine
 k Brightness filter.cutoff 25
 fx reverb hall 3 26
-v -17
+v -16
 # Bow Pressure | poly hard | Press the keys: the bow digs in, the filter opens, the tone starts to growl.
 o1 saw 8 75
 o2 saw 8 45 fine=-5
@@ -193,7 +193,7 @@ m press drive 40
 m lfo1 pitch 9 fine
 k Pressure filter.cutoff 20 filter.drive 30
 fx reverb hall 2 20
-v -17
+v -15
 # Frozen Lake Strings | poly evolving dark | Notes appear after two seconds and leave after five.
 o1 saw 8 55 fine=-9
 o2 tri 8 55 fine=9
@@ -209,7 +209,7 @@ m lfo2 pan 45
 k Ice filter.resonance 30 vco3.level 30
 fx reverb shimmer 9 45 shimmer=30
 fx phaser 0.05 60 30
-v -13.5
+v -11
 # Spiccato Runs | poly percussive | Short, bouncing bow strokes. Repeats well.
 o1 saw 8 75 fine=-4
 o2 saw 8 55 fine=5
@@ -222,7 +222,7 @@ m random cutoff 6 bi
 m random pan 45 bi
 k Stroke env1.decay 12
 fx reverb hall 1.8 24
-v -7.5
+v -4
 # Unison Violins One Key | mono wide sustained | Eight players, one line.
 o1 saw 8 85
 f 2000 8 0.7 55
@@ -234,7 +234,7 @@ m lfo1 pitch 12 fine
 k Players unison.detune 20
 k Vibrato matrix.1.amount 20
 fx reverb hall 2.6 26
-v -13.5
+v -11
 # Hurdy Gurdy | mono vintage nasal patched | A wheel, two drones and a melody string whose bridge barks when you press.
 o1 pulse 8 75 pulsewidth=16
 o2 saw 16 32 keyboard=off
@@ -249,4 +249,4 @@ m lfo2 cutoff 5
 x glide.time=15
 k Drones vco2.level 30 vco3.level 30
 fx reverb room 1.2 16
-v -11
+v -9

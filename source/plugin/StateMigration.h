@@ -27,7 +27,7 @@ inline void migrateFrom1To2 (juce::ValueTree& parameters)
     range.setProperty ("value", static_cast<float> (range.getProperty ("value", 2.0f)) + 1.0f, nullptr);
 
     for (const auto& [id, value] : std::initializer_list<std::pair<const char*, float>> {
-             { "vco2.level", 0.0f }, { "analog.amount", 0.0f }, { "filter.cutoff", 20000.0f }, { "filter.resonance", 0.0f },
+             { "vco2.level", 0.0f }, { "filter.drive", 0.0f }, { "analog.amount", 0.0f }, { "filter.cutoff", 20000.0f }, { "filter.resonance", 0.0f },
              { "filter.track", 0.0f }, { "filter.env", 0.0f }, { "env1.attack", 3.0f }, { "env1.sustain", 100.0f },
              { "env1.release", 25.0f }, { "env1.velocity", 0.0f } })
         entry (id).setProperty ("value", value, nullptr);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "dsp/PeakLimiter.h"
 #include "dsp/Smoother.h"
 #include "effects/EffectsRack.h"
 #include "engine/Controllers.h"
@@ -179,6 +180,8 @@ private:
 
     EffectsRack effects_; ///< its tails outlive the voices and a change of patch
     Smoother masterGain_;
+    PeakLimiter limiter_;
+    bool limits_ = true;
     Buffer left_ {}, right_ {}, external_ {};
     std::atomic<float> peak_ { 0.0f };
     std::atomic<bool> gateOpen_ { false };

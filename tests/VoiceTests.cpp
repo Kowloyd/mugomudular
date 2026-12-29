@@ -346,7 +346,7 @@ MM_TEST ("Expression", "mod wheel brings in vibrato from VCO 3")
     Engine e;
     prepareSine (e, false, { { "wheel.vibrato", 30.0f }, { "vco3.range", 0.0f }, { "vco3.keyboard", 0.0f }, { "vco3.waveform", 4.0f }, { "vco3.semitone", 12.0f } });
     const auto still = render (e, 48000, 512, { noteOn (0, 69) });
-    CHECK (levelAt (still, 440.0) > 0.2);
+    CHECK (levelAt (still, 440.0) > 0.12);
     const auto moving = render (e, 48000, 512, { event (Type::modWheel, 1.0f) });
     CHECK (levelAt (moving, 440.0) < 0.6 * levelAt (still, 440.0)); // energy has moved to the sidebands
 }

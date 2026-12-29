@@ -99,11 +99,13 @@ void MatrixModule::prepare (double sampleRate)
 {
     for (auto& slot : slots_)
         slot.gain.prepare (sampleRate, 0.005);
+    rounding_ = -std::expm1 (-1.0 / (0.0006 * sampleRate));
     reset();
 }
 
 void MatrixModule::reset() noexcept
 {
+    isFresh_ = true;
     for (auto& slot : slots_)
     {
         slot.active = slot.wanted;
@@ -201,6 +203,20 @@ void MatrixModule::process (const ProcessArgs& args) noexcept
                 out[i] += gain * shape (in[i], slot.active);
         }
     }
+
+    for (auto& r : rounded_)
+        if (auto* const out = args.outputs[r.output])
+        {
+            if (isFresh_)
+                r.state.fill (out[0]);
+            for (std::size_t i = 0; i < frames; ++i)
+            {
+                r.state[0] += rounding_ * (out[i] - r.state[0]);
+                r.state[1] += rounding_ * (r.state[0] - r.state[1]);
+                out[i] = r.state[1];
+            }
+        }
+    isFresh_ = false;
 }
 
 } // namespace mm

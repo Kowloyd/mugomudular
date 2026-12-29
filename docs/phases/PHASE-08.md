@@ -18,13 +18,28 @@ bit, and the rack costs nothing.
 
 ## Measured locally on Linux x64
 
-150 core tests with GCC and Clang, Debug, address + undefined-behaviour and thread sanitizers; plugin and VST3 host tests.
+153 core tests with GCC and Clang, Debug, address + undefined-behaviour and thread sanitizers; plugin and VST3 host tests.
 
 * All nine effects together cost 3.8 % of a core at 48 kHz; the reverb alone 1.3 %.
 * Distortion at 18 dB of drive: the worst alias is 86 dB below the tone for the hard clip, more for the others.
 * Reverb times are within 11 % of the setting. The shimmer's octave is 25 dB above what lies beside it, and even at 30 s it dies away.
 * Echoes fall on their sample. Switching, reordering and changing types under a tone make no click.
 * The result is bit-identical for any block size, and the audio thread allocates nothing.
+
+## Corrected after listening
+
+A person heard the recordings and found that sounds spiked and distorted. Measured again, from the files back to the single voice:
+
+* **83 presets drove the ladder filter further than intended**, 49 of them audibly, because several oscillators together are
+  louder than the one for which 0 dB of drive was meant. The drive of each was lowered until what differs from a linear
+  signal lies 26 dB below it, except for sounds that are meant to be distorted, and those are milder too. The panel now starts
+  at -6 dB. The filter itself is unchanged.
+* **Basses** opened their filters by up to four octaves within a millisecond, which let the edges of the waves through as
+  spikes. They open less and more slowly now, and are 1 to 3 dB quieter, since their lows overloaded small speakers.
+* **An output limiter** at -1 dBFS, on by default, belongs to the studio settings. Sound below it passes untouched. Before it,
+  many loud notes at once could exceed what a sound card can play.
+* **Square waves, random steps and the sequencer on level and pan** clicked at every step; they are now rounded within a
+  millisecond.
 
 ## Not verified
 

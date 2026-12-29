@@ -369,6 +369,7 @@ MM_TEST ("Graph", "feedback delay is exactly one sample")
     plug (p, vca, "out", "output", "in");
     Engine e;
     set (e, "master.level", 0.0f);
+    set (e, "master.limiter", 0.0f);
     set (e, "analog.amount", 0.0f);
     e.prepare (48000.0);
     CHECK (e.setPatch (p).empty());

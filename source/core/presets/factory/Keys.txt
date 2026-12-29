@@ -2,7 +2,7 @@
 o1 sine 8 85 fmlin=48
 o3 sine 2 0 semitone=9
 f 6000 0 0 50
-e1 1 2200 0 260 velocity=60
+e1 3 2200 0 260 velocity=60
 x mode=poly amp.response=linear
 + tine env attack=0 decay=320 sustain=0 release=160 velocity=100
 + hit vca
@@ -17,12 +17,12 @@ m random pan 20 bi
 k Tine vco1.fmlin 35
 fx chorus 0.9 45 45
 fx reverb plate 1.6 14
-v -14
+v -11
 # Reed Piano | poly warm vintage | Hollow, a little dirty, with a stereo tremolo.
 o1 sqr 8 45
 o2 tri 8 65
-f 900 10 1.7 65 drive=9
-e1 1 1500 0 180 velocity=60
+f 900 10 1.7 65 drive=0 gain=4.5
+e1 3 1500 0 180 velocity=60
 e2 1 480 0 180 velocity=80
 l1 sine 5.6
 x mode=poly
@@ -31,7 +31,7 @@ k Tremolo matrix.1.amount 30 lfo1.rate 10
 k Dirt filter.drive 30
 fx sat analog 8 80
 fx phaser 0.5 50 35
-v -9
+v -10.5
 # Drawbar Jazz | poly bright sustained | Four sines, key click and nothing to hide behind.
 o1 sine 16 60
 o2 sine 8 60
@@ -39,7 +39,7 @@ o3 sine 4 45 semitone=7
 o4 sine 4 18
 n white 7 highpass=3000 lowpass=8000
 f 9000 0 0 30
-e1 1 50 92 25
+e1 3 50 92 25
 e2 0 14 0 10
 + click env attack=0 decay=9 sustain=0 release=5
 + gatek vca
@@ -55,14 +55,14 @@ m lfo1 pitch 0 fine
 k Percussion vco3.level 40 vco4.level 40
 k Rotary matrix.1.amount 20
 fx chorus 5.6 35 45 delay=6
-fx dist tube 6 40 tone=6000
-v -18
+fx dist tube 6 35 tone=6000
+v -17
 # Percussive Organ | poly bright percussive | The second harmonic speaks and stops; the foundation stays.
 o1 sine 16 65
 o2 sine 8 55
 o3 sine 4 0
 f 9000 0 0 40
-e1 1 100 90 40
+e1 2 100 90 40
 + perc env attack=0 decay=230 sustain=0 release=60
 + pv vca
 ~ keyboard.gate perc.gate
@@ -70,29 +70,29 @@ e1 1 100 90 40
 ~ vco3.out pv.in 0.9
 ~ perc.out pv.gain
 ~ pv.out amp.in
-x mode=poly mixer.saturation=35
+x mode=poly mixer.saturation=17
 c perc decay 1
 k Percussion control.1 25
 fx chorus 6.4 40 40 delay=5
 fx reverb room 1.1 14
-v -19.5
+v -16.5
 # Clavinet Comb | poly bright plucked | Two thin pulses, fast damping, and a fixed comb of bands for the pickup.
 o1 pulse 8 80 pulsewidth=13
 o2 pulse 8 45 pulsewidth=8 fine=3
 f 1700 26 2 65
 x mode=poly bank.on=on bank.mix=60 bank.low=35 bank.125=80 bank.175=15 bank.250=85 bank.350=20 bank.500=90 bank.700=25 bank.1000=95 bank.1400=30 bank.2000=95 bank.2800=35 bank.4000=80
-e1 0 620 0 45
-e2 0 240 0 45
+e1 2 620 0 45
+e2 3 240 0 45
 k Pickup bank.mix 40
 fx phaser 0.7 65 45
 fx sat analog 7 60
-v -4
+v -2
 # Toy Piano | poly bright metallic | Inharmonic and small. The hammer is audible.
 o1 sine 4 70
 o2 sine 2 36 semitone=11 fine=37
 n white 30 highpass=2500 lowpass=7000
 f 11000 0 0 50
-e1 0 520 0 240
+e1 3 520 0 240
 + ham env attack=0 decay=12 sustain=0 release=8
 + hv vca
 ! noise.out mixer.noise
@@ -104,46 +104,46 @@ e1 0 520 0 240
 x mode=poly
 k Hammer noise.level 40
 fx reverb room 1 18
-v -15
+v -12
 # Harpsichord Eight and Four | poly bright plucked vintage | Two registers. Touch makes no difference, as it should be.
 o1 pulse 8 60 pulsewidth=8
 o2 pulse 4 42 pulsewidth=11 fine=2
 f 5200 8 1 50
 x mode=poly multi.mode=high_pass_12 multi.cutoff=300
-e1 0 1100 0 70 velocity=0
+e1 2 1100 0 70 velocity=0
 e2 0 700 0 70 velocity=0
 k Four_Foot vco2.level 40
 fx reverb hall 1.7 20
-v -10.5
+v -8.5
 # Warm Electric Grand | poly warm percussive | Saw and triangle decaying together, the bright part first.
 o1 saw 8 55
 o2 tri 8 65 fine=3
 f 700 4 2.6 60
-e1 1 2600 0 320 velocity=65
-e2 1 900 0 320 velocity=80
+e1 2 2600 0 320 velocity=65
+e2 3 900 0 320 velocity=80
 x mode=poly
 m key pan 30
 k Lid filter.cutoff 20
 fx chorus 0.7 40 35
 fx reverb hall 1.8 16
-v -14
+v -11
 # Music Box in Snow | poly soft bright | High sines with long tails, each from another place.
 o1 sine 2 70
 o2 sine 2 22 semitone=12 fine=6
 f 12000 0 0 50
-e1 0 1500 0 1600
+e1 3 1500 0 1600
 x mode=poly
 m random pan 75 bi
 m random level 25 bi
 k Snow noise.level 6 env1.release 10
 fx delay ping_pong 1/4_T 45 24
 fx reverb hall 5 40
-v -15
+v -13
 # Marimba Bars | poly round percussive | A sine and its fourth harmonic, which is gone almost at once.
 o1 sine 8 85
 o2 sine 2 0
 f 7000 0 0 50
-e1 0 480 0 420 velocity=60
+e1 2 480 0 420 velocity=60
 + bar env attack=0 decay=55 sustain=0 release=50
 + bv vca
 ~ keyboard.gate bar.gate
@@ -155,19 +155,19 @@ x mode=poly
 c bar decay 1
 k Mallet control.1 20
 fx reverb room 1.4 20
-v -14
+v -10.5
 # Phase Keys | poly soft evolving | A slow notch wanders through the chord.
 o1 saw 8 50 fine=-3
 o2 tri 8 60 fine=4
 f 2200 6 1 50
 x mode=poly multi.mode=notch multi.cutoff=900 multi.resonance=15
-e1 2 1800 30 350
+e1 3 1800 30 350
 e2 2 900 20 350
 l1 tri 0.38
 m lfo1 multi 22
 k Phase matrix.1.amount 20 lfo1.rate 15
 fx reverb plate 2 18
-v -16
+v -12.5
 # Church at Dusk | poly sustained dark | Principal, octave and a stopped pipe, with a slow wind.
 o1 tri 16 60
 o2 sqr 8 28 fine=1
@@ -181,41 +181,41 @@ m lfo1 pitch 3 fine
 m lfo1 level 7
 k Mixture vco3.level 40 filter.cutoff 15
 fx reverb hall 6 38 predelay=40
-v -19
+v -17
 # Dulcimer Strike | poly metallic plucked | Four strings per note and not all in tune.
 o1 saw 8 45 fine=-9
 o2 saw 8 45 fine=8
 o3 tri 4 35 fine=-13
 o4 tri 4 30 fine=15
 f 1500 12 2.5 60
-e1 0 1300 0 900
-e2 0 260 0 400
+e1 2 1300 0 900
+e2 3 260 0 400
 x mode=poly
 k Strings vco1.fine -10 vco2.fine 10 vco3.fine -12 vco4.fine 12
 fx reverb room 1.8 20
-v -13
+v -9.5
 # Celesta Night | poly soft metallic fm | A gentle FM bell for the right hand.
 o1 sine 4 80 fmlin=22
 o3 sine 2 0 semitone=12
 f 9000 0 0 50
-e1 1 1300 0 900
+e1 3 1300 0 900
 x mode=poly
 m random pan 35 bi
 k Metal vco1.fmlin 25
 fx reverb hall 3.5 32
 fx delay stereo 1/8_D 30 12 offset=-25
-v -17
+v -14
 # Muted Pluck Keys | poly dark plucked | A palm lies on the strings. Lift it with the first macro.
 o1 saw 8 65 fine=-4
 o2 sqr 8 40 fine=4
 f 260 18 3 55
-e1 1 330 0 140
-e2 1 120 0 140
+e1 2 330 0 140
+e2 3 120 0 140
 x mode=poly
 k Palm env2.decay 25 env1.decay 25
 fx delay tape 1/8_D 40 20
 fx reverb plate 1.5 16
-v -6
+v -3
 # Accordion Street | poly vintage sustained | Three reeds, one flat, one sharp, bellows moving.
 o1 pulse 8 50 pulsewidth=30
 o2 pulse 8 45 pulsewidth=32 fine=14
@@ -228,12 +228,12 @@ m lfo1 level 10
 m press level 25
 k Musette vco2.fine 10
 fx reverb room 0.8 12
-v -22
+v -20
 # Prepared Piano | poly metallic percussive patched | A bolt between the strings: every note has its own wrong partial.
 o1 tri 8 65
 o2 sine 4 45 semitone=3 fine=21
 f 1800 18 1.8 60
-e1 0 950 0 260 velocity=60
+e1 2 950 0 260 velocity=60
 e2 0 180 0 200
 + rattle filter.multimode mode=band_pass cutoff=2400 resonance=84
 + re env attack=0 decay=60 sustain=0 release=40
@@ -249,4 +249,4 @@ x mode=poly
 m random p2 8 bi
 k Bolt vco2.level 35
 fx reverb room 1.5 18
-v -10
+v -6.5

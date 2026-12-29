@@ -41,7 +41,7 @@ MM_TEST ("Engine", "silent until played, silent again after release, at every sa
         engine.prepare (rate);
         const auto second = static_cast<int> (rate);
         CHECK (peakOf (render (engine, second / 10, 512, {})) == 0.0);
-        CHECK (peakOf (render (engine, second / 4, 512, { noteOn (0, 48) })) > 0.2);
+        CHECK (peakOf (render (engine, second / 4, 512, { noteOn (0, 48) })) > 0.12);
         const auto after = render (engine, second / 2, 512, { noteOff (0, 48) });
         CHECK (peakOf (after, after.size() / 2) == 0.0);
         CHECK (! engine.isGateOpen());

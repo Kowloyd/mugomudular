@@ -540,3 +540,61 @@ MM_TEST ("Effects", "any settings at any sample rate stay finite and bounded")
         CHECK (std::isfinite (energy (audio[0], 0, 40000)) && peak (audio[0]) < 2000.0); // +24 dB in and out are 48 dB
     }
 }
+
+MM_TEST ("Limiter", "below the ceiling nothing is touched; above it the sound is turned down, not cut off")
+{
+    PeakLimiter limiter;
+    limiter.prepare (48000);
+    const auto run = [&limiter] (double level, double cycles, std::size_t frames)
+    {
+        std::vector<double> out;
+        for (std::size_t i = 0; i < frames; ++i)
+        {
+            auto l = sine (cycles, level) (i), r = 0.5 * l;
+            limiter.process (l, r);
+            out.push_back (l);
+        }
+        return out;
+    };
+    const auto quiet = run (0.88, 0.01, 4800);
+    for (std::size_t i = 0; i < quiet.size(); ++i)
+        CHECK (quiet[i] == sine (0.01, 0.88) (i));
+
+    // Four times too loud, from high tones down to 40 Hz: at the ceiling, and still a sine.
+    for (const auto bin : { 7.0, 101.0, 1001.0 })
+    {
+        limiter.reset();
+        const auto loud = run (3.5, bin / 8192.0, 32768);
+        CHECK (peak (loud) <= PeakLimiter::kCeiling + 1.0e-12);
+        const auto s = powerSpectrum (std::vector<double> (loud.end() - 8192, loud.end()));
+        double rest  = 0.0;
+        for (std::size_t b = 1; b < s.size(); ++b)
+            rest += b == static_cast<std::size_t> (bin) ? 0.0 : s[b];
+        CHECK (decibels (rest / s[static_cast<std::size_t> (bin)]) < -60.0);
+    }
+
+    // It lets go again.
+    (void) run (0.1, 0.01, 96000);
+    CHECK (limiter.gain() == 1.0);
+}
+
+MM_TEST ("Limiter", "sixteen loud notes stay below full scale; without it they are untouched")
+{
+    std::vector<NoteEvent> notes;
+    for (int i = 0; i < 16; ++i)
+        notes.push_back (noteOn (i * 50, 36 + 3 * i));
+    const auto play = [&notes] (float on)
+    {
+        Engine e;
+        set (e, "voice.mode", 1.0f);
+        set (e, "master.level", 0.0f);
+        set (e, "master.limiter", on);
+        e.prepare (48000);
+        const auto a = render (e, 48000, 480, notes);
+        float most   = 0.0f;
+        for (const auto x : a)
+            most = std::max (most, std::abs (x));
+        return most;
+    };
+    CHECK (play (1.0f) < 0.892f && play (0.0f) > 1.2f);
+}

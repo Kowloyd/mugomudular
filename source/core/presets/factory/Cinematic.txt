@@ -11,7 +11,7 @@ m random pan 60 bi
 k Rise env2.attack -20
 fx reverb hall 5 34 predelay=30
 fx chorus 0.3 45 35
-v -14
+v -11.5
 # Distant Thunder | mono dark noisy | One low key is one far storm.
 o1 sine 32 45
 n pink 80 lowpass=500
@@ -24,7 +24,7 @@ m lfo1 cutoff 9
 m lfo1 pan 30
 k Nearness filter.cutoff 25
 fx reverb hall 8 40 predelay=80 damping=2500
-v -3
+v -1
 # Suspense Cluster | poly dark evolving | Semitones and a tritone, trembling quietly.
 o1 saw 8 45
 o2 saw 8 40 semitone=1 fine=6
@@ -39,7 +39,7 @@ m lfo1 level 24
 m lfo2 cutoff 8
 k Fear vco2.level 30 filter.resonance 20
 fx reverb hall 5 34
-v -15
+v -12.5
 # Heroic Low Brass and Strings | poly warm wide | Two sections on one key: horns that open late, strings above.
 o1 saw 16 65 fine=-5
 o2 saw 8 50 fine=6
@@ -53,13 +53,13 @@ m lfo1 width 25
 m random pan 45 bi
 k Courage filter.env 12 filter.drive 20
 fx reverb hall 3 24 predelay=25
-v -15.5
+v -13.5
 # Glass Horizon | poly soft bright evolving | High sines that appear one after another within the same key.
 o1 sine 8 55
 o2 sine 4 0 semitone=7 fine=3
 o3 sine 2 0 fine=-4
 o4 sine 2 0 semitone=4 fine=5
-f 9000 0 0 40
+f 9000 0 0 40 drive=-9 gain=1.5
 + a stages time1=1400 level1=100 time2=1500 level2=40 time3=1500 level3=80 time4=1500 level4=60 time5=2500
 + b stages time1=2900 level1=100 time2=1500 level2=50 time3=1500 level3=90 time4=1500 level4=50 time5=2500
 + c stages time1=4300 level1=100 time2=1500 level2=60 time3=1500 level3=90 time4=1500 level4=60 time5=2500
@@ -86,12 +86,12 @@ x mode=poly
 m random pan 40 bi
 k Horizon env1.release 15
 fx reverb shimmer 8 42 shimmer=45
-v -20.5
+v -20
 # Ticking Bomb | mono sequence percussive | A clock, a low pulse, and less and less air.
 o1 sqr 2 40
 o2 sine 16 70
 f 3500 30 0 0
-e1 0 55 0 40
+e1 2 55 0 40
 q key 1/8 seq.root=36
 s A 0! 12, 0, 12, 0 12, 0, 12,
 sc A 0 60 20 60 5 60 20 60
@@ -100,7 +100,7 @@ l1 rsaw 4_Bars mode=key
 m lfo1 reso -30
 k Fuse vco1.level 35
 fx reverb hall 2.4 18
-v -3
+v -2
 # Sunken City | poly dark evolving noisy | Water, old bells and a chord that has forgotten its third.
 o1 tri 16 60 fine=-6
 o2 sine 4 25 semitone=2 fmlin=18
@@ -117,20 +117,20 @@ m lfo2 pan 45
 k Water noise.level 40 matrix.1.amount 10
 fx chorus 0.15 70 45
 fx reverb hall 9 42 damping=2800
-v -8.5
+v -6
 # Chase Ostinato | mono sequence hard | Running sixteenths in the low strings. Hold and change the key on the bar.
 o1 saw 16 70 fine=-7
 o2 saw 16 65 fine=7
 n pink 10 highpass=1500
-f 480 16 2.6 35 drive=6
+f 480 16 2.6 35 drive=-3 gain=4.5
 e1 3 130 25 60
-e2 2 100 12 70
+e2 5 100 12 70
 q key 1/16 seq.root=36
 s A 0! 0 0 3! 0 0 5! 0 0! 0 7! 0 5 3! 0 -2
 x clock.tempo=140
 k Panic filter.env 15 filter.cutoff 10
 fx reverb hall 1.6 14
-v -7.5
+v -9
 # Lonely Planet | mono soft evolving sustained | One voice, a very long glide, and stars.
 o1 sine 8 70
 o2 tri 4 20 fine=4
@@ -145,7 +145,7 @@ m lfo2 pan 50
 k Stars vco3.level 40
 fx delay tape 1/4_D 55 24
 fx reverb shimmer 7 36 shimmer=25
-v -12.5
+v -10
 # Reverse Impact | mono noisy evolving | Two seconds of suction and then nothing. Release on the beat.
 o1 saw 16 40
 n white 70
@@ -155,20 +155,20 @@ e2 2000 10 0 30
 m env2 pitch 15
 k Suction filter.resonance 30 noise.level 15
 fx reverb hall 3 20
-v -1
+v 0.5
 # Battle Drums | mono percussive hard | Pitch, skin and a room full of noise.
 o1 sine 16 90 pitchenv=16
 o2 tri 16 45 semitone=4 pitchenv=10
 n pink 45 lowpass=1600
-f 900 8 3 20 drive=12
-e1 0 520 0 420
-e2 0 130 0 200
+f 900 8 3 20 drive=0 gain=6
+e1 2 520 0 420
+e2 3 130 0 200
 e3 0 95 0 90
 k Skin noise.level 25 filter.env 10
 k Tune vco1.pitchenv 20
 fx reverb hall 3.2 26 predelay=15
 fx sat transformer 8 70
-v -11
+v -13
 # Winter Requiem | poly dark soft sustained | A men's choir seen through a frozen window.
 o1 saw 16 45 fine=-8
 o2 pulse 16 45 pulsewidth=35 fine=8
@@ -180,7 +180,7 @@ m lfo1 pitch 8 fine
 m random pan 55 bi
 k Window filter.cutoff 15
 fx reverb hall 8 42 predelay=50
-v -19.5
+v -17.5
 # Alien Transmission | mono fm metallic random | A message in frequencies that jump. It means something to somebody.
 o1 sine 4 80 fmlin=55
 o3 sine 8 0 semitone=3 fine=40
@@ -194,12 +194,12 @@ m lfo1 level 30
 k Message matrix.1.amount 25 vco1.fmlin 20
 fx delay stereo 230 55 26 offset=37
 fx crush 10 14000 35
-v -12
+v -9.5
 # Tension Riser | mono evolving hard | Eight seconds upwards in pitch, filter and nerve.
 o1 saw 16 60 fine=-9
 o2 saw 16 60 semitone=1 fine=9
 n white 15
-f 200 34 5 10 drive=6
+f 200 34 5 10 gain=6
 e1 300 500 95 400
 e2 8000 1000 100 400 curve=linear
 l1 tri 3
@@ -209,14 +209,14 @@ m lfo1 level 45
 k Nerve matrix.3.amount 25
 fx reverb hall 3 20
 fx flanger 0.05 80 35
-v -7.5
+v -9
 # Farewell Piano | poly soft warm | Felt on the hammers and a dark room; the end of a film.
 o1 tri 8 75 fine=-2
 o2 saw 8 18 fine=3
 n pink 18 lowpass=1000
 f 420 2 2 65
-e1 2 2800 0 500 velocity=65
-e2 1 420 0 400 velocity=80
+e1 3 2800 0 500 velocity=65
+e2 5 420 0 400 velocity=80
 x mode=poly
 + thud env attack=0 decay=45 sustain=0 release=40
 + tv vca
@@ -230,11 +230,11 @@ m key pan 25
 k Felt noise.level 30
 fx reverb hall 3.4 26 predelay=20
 fx sat tape 5 60
-v -12.5
+v -10.5
 # Machine Awakening | mono dark evolving patched | Relays, a rotor, then a voice: each stage starts the next.
 o1 saw 32 60
 o2 sqr 16 30 fine=11
-f 160 36 0 10 drive=9
+f 160 36 0 10 drive=0 gain=4.5
 + wake stages time1=1500 level1=20 time2=1500 level2=45 time3=2500 level3=100 time4=1500 level4=80 time5=2500
 + rotor lfo wave=reverse_saw rate=1.5
 + depth vca
@@ -249,6 +249,6 @@ f 160 36 0 10 drive=9
 e1 200 500 95 1800
 c rotor rate 1
 k Rotor control.1 25
-fx dist tube 10 45 tone=4500
+fx dist tube 8 35 tone=4500
 fx reverb hall 4 20
-v -12
+v -13

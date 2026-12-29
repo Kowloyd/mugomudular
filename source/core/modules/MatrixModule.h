@@ -47,6 +47,17 @@ private:
 
     static double shape (double x, const Routing&) noexcept;
 
+    /** Level and pan act on the sound directly, where a step of a square wave or of the sequencer would be a click.
+        Rounded off within about a millisecond. */
+    struct Rounded
+    {
+        std::size_t output;
+        std::array<double, 2> state {};
+    };
+    std::array<Rounded, 2> rounded_ {{ { 10 }, { 11 } }}; ///< numbers of the jacks "level" and "pan"
+    double rounding_ = 1.0;
+    bool isFresh_    = true;
+
     std::array<Slot, kNumMatrixSlots> slots_;
 };
 

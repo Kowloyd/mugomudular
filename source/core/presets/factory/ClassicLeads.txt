@@ -10,14 +10,14 @@ x glide.time=70
 k Vibrato matrix.1.amount 25
 fx delay stereo 1/4 30 18 offset=-25
 fx reverb plate 1.8 18
-v -11.5
+v -9
 # Prog Hero | mono hard | Square and saw an octave apart, slightly driven, fast glide.
 o1 sqr 8 75
 o2 saw 4 50 fine=5
 o3 saw 8 45 fine=-7
-f 1100 30 2.5 45 drive=9
+f 1100 30 2.5 45 drive=-3 gain=6
 e1 3 400 90 180
-e2 3 500 40 200
+e2 5 500 40 200
 l1 tri 6 mode=key fade=900
 m lfo1 pitch 10 fine
 x glide.time=45
@@ -25,7 +25,7 @@ k Vibrato matrix.1.amount 25
 k Grit filter.drive 35 mixer.saturation 40
 fx delay tape 380 35 16
 fx reverb hall 1.6 14
-v -17
+v -19.5
 # Whistle at Noon | mono soft resonant | No oscillator at all: the filter itself whistles, tuned by the keys.
 n pink 5
 f 523.25 100 0 100
@@ -37,17 +37,17 @@ k Vibrato matrix.1.amount 20
 k Breath noise.level 40
 fx reverb hall 3.2 32 predelay=30
 fx delay stereo 1/4_D 30 15
-v -11.5
+v -14
 # Hard Sync Scream | mono hard sync bright | The classic scream: a synced saw dragged up by an envelope.
 o1 saw 8 25
 o2 saw 8 85 sync=hard pitchenv=26
-f 3800 14 1.2 50 drive=5
+f 3800 14 1.2 50 drive=-1 gain=3
 e1 3 400 90 200
 e3 6 900 25 300
 k Scream vco2.pitchenv 23
-fx dist tube 8 50 tone=9000
+fx dist tube 8 35 tone=9000
 fx delay stereo 1/8_D 30 16
-v -14.5
+v -15.5
 # Soft Triangle Flute | mono soft round | Triangle with a trace of breath. Plays well very legato.
 o1 tri 4 85
 o2 sine 8 25
@@ -61,19 +61,19 @@ m lfo1 level 9
 k Breath noise.level 35
 k Vibrato matrix.1.amount 25 matrix.2.amount 10
 fx reverb hall 2.6 30 predelay=25
-v -12.5
+v -9.5
 # Fifth Lead | mono bright vintage | Every key plays a bare fifth. Good for simple, large melodies.
 o1 saw 8 70
 o2 saw 8 65 semitone=7 fine=3
 o3 sqr 16 40
-f 1300 24 2.2 40 drive=3
+f 1300 24 2.2 40 drive=-3 gain=3
 e1 5 400 85 200
 e2 8 500 40 250
 x glide.time=30
 k Fifth vco2.level 30
 fx chorus 0.7 45 35
 fx reverb plate 1.4 14
-v -9.5
+v -10.5
 # Solo Pulse | mono pwm nasal | A narrow pulse that breathes. Between oboe and guitar.
 o1 pulse 8 85 pulsewidth=22
 o2 pulse 8 45 pulsewidth=30 fine=-5
@@ -88,7 +88,7 @@ k Vibrato matrix.1.amount 25
 k Nasal vco1.pulsewidth -15 vco2.pulsewidth -20
 fx delay tape 320 30 15
 fx reverb room 0.9 12
-v -15.5
+v -13
 # Portamento Queen | mono sustained warm | Long, constant glide. The journey between two notes is the point.
 o1 saw 8 75 fine=-4
 o2 sqr 16 50 fine=4
@@ -102,11 +102,11 @@ k Journey glide.time 30
 k Vibrato matrix.1.amount 25
 fx reverb hall 3 28
 fx chorus 0.4 40 30
-v -9.5
+v -7
 # Fat Unison Solo | mono wide hard | Eight voices on one key.
 o1 saw 8 80
 o2 pulse 8 40 pulsewidth=40 fine=8
-f 1800 12 1.6 35 drive=4
+f 1800 12 1.6 35 drive=1 gain=1.5
 e1 5 400 90 220
 e2 10 600 50 260
 x unison.voices=8 unison.detune=21 unison.spread=80 glide.time=40
@@ -126,7 +126,7 @@ m lfo1 cutoff 2
 k Vibrato matrix.1.amount 25 matrix.2.amount 5
 k Lips env2.attack 20
 fx reverb hall 1.8 18
-v -13
+v -10.5
 # Ring Mod Lead | mono ring metallic | Two sines multiplied, a clangorous line with a pure tone in the middle.
 o1 sine 8 40
 o2 sine 4 0 semitone=5 fine=12
@@ -136,7 +136,7 @@ e1 4 700 60 260
 k Clang mixer.ring 15 vco2.semitone 20
 fx delay stereo 1/8_T 45 22 offset=33
 fx reverb plate 2 16
-v -10.5
+v -8.5
 # Clarinet Machine | mono soft hollow | A plain square through a gentle filter, closing with the breath.
 o1 sqr 8 90
 f 1100 6 0.9 65
@@ -147,18 +147,18 @@ m lfo1 pitch 6 fine
 m press cutoff 20
 k Vibrato matrix.1.amount 20
 fx reverb room 1.2 24
-v -18.5
+v -16
 # Octave Jumper | mono sequence bright | Hold a key: the upper octave answers in sixteenths.
 o1 saw 8 75
 o2 sqr 8 45 fine=5
 f 1200 35 2.6 40
-e1 2 220 50 70
-e2 2 160 20 80
+e1 3 220 50 70
+e2 5 160 20 80
 q key 1/16 seq.root=60
 s A 0! 12' 0' 12 0! 12' 7' 12
 k Snap filter.resonance 30 filter.env 15
 fx delay ping_pong 1/8_D 45 22 lowcut=250
-v -6.5
+v -4
 # Feedback Violin | mono hard sustained | The output returns to the mixer; the tone thickens as you hold it.
 o1 saw 8 80
 f 1400 26 1.4 55 drive=10 gain=-4
@@ -170,25 +170,25 @@ m lfo1 pitch 20 fine
 k Bow mixer.feedback 45
 k Vibrato matrix.1.amount 25
 fx reverb hall 2.4 26
-v -10
+v -10.5
 # Sub Oscillator Lead | mono round dark | A saw doubled two octaves below: heavy, vocal and slow.
 o1 saw 8 70
 o2 sqr 32 60
 o3 sqr 16 45 fine=3
-f 700 30 2.4 45 drive=5
+f 700 30 2.4 45 drive=-4 gain=4.5
 e1 6 400 85 200
 e2 14 450 35 240
 x glide.time=65
 k Weight vco2.level 35
 fx phaser 0.18 60 35
 fx reverb plate 1.3 12
-v -10
+v -12
 # Duck Whistle | mono resonant plucked | Two resonant filters in a row, tuned a third apart, both tracking.
 o1 pulse 8 80 pulsewidth=15
-f 700 70 1.8 100
+f 700 70 1.8 100 drive=-12 gain=3
 x multi.mode=band_pass multi.cutoff=880 multi.resonance=70 multi.track=100
 e1 5 380 55 150
 e2 28 200 20 150
 k Beak multi.cutoff 12 multi.resonance 20
 fx delay tape 1/8 45 20
-v -2.5
+v -1.5

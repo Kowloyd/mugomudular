@@ -565,3 +565,27 @@ MM_TEST ("Modulation", "patches from before the matrix are connected to it when 
     CHECK (std::any_of (read.cables.begin(), read.cables.end(), [] (const Cable& c) { return c.joins ({ "matrix", "cutoff" }, { "filter", "cutoff" }); }));
     CHECK (fromText ("moog-patch 3\ncable vco1 out output in 1\n", read, problems) && read.cables.size() == 1);
 }
+
+MM_TEST ("Modulation", "a square wave on the level switches the sound without a click")
+{
+    // Between two states of a steady low tone the output may not move faster than within a millisecond.
+    const auto steepest = [] (float amount)
+    {
+        Engine e;
+        mmtest::makeBare (e);
+        mmtest::set (e, "vco1.waveform", 4.0f);
+        mmtest::set (e, "lfo1.wave", 4.0f);
+        mmtest::set (e, "lfo1.rate", 7.3f);
+        mmtest::set (e, "matrix.1.source", 1.0f);
+        mmtest::set (e, "matrix.1.target", 11.0f);
+        mmtest::set (e, "matrix.1.amount", amount);
+        mmtest::set (e, "master.level", -12.0f);
+        e.prepare (48000);
+        const auto x = mmtest::render (e, 48000, 480, { mmtest::noteOn (0, 36) });
+        float most   = 0.0f;
+        for (std::size_t i = 4800; i < x.size(); ++i)
+            most = std::max (most, std::abs (x[i] - x[i - 1]));
+        return most;
+    };
+    CHECK (steepest (100.0f) < 0.03f && steepest (100.0f) > steepest (0.0f));
+}

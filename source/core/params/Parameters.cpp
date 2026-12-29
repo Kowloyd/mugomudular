@@ -139,7 +139,7 @@ namespace
         { .id = "filter.cutoff", .name = "Filter Cutoff", .unit = "Hz", .min = 8.0f, .max = 20000.0f, .def = 700.0f, .scale = ParamScale::logarithmic, .decimals = 0 },
         { .id = "filter.width", .name = "Filter Bandwidth", .unit = "oct", .min = 0.0f, .max = 8.0f, .def = 2.0f, .decimals = 2 },
         { .id = "filter.resonance", .name = "Filter Resonance", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 25.0f, .decimals = 0 },
-        { .id = "filter.drive", .name = "Filter Drive", .unit = "dB", .min = -12.0f, .max = 30.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "filter.drive", .name = "Filter Drive", .unit = "dB", .min = -12.0f, .max = 30.0f, .def = -6.0f, .decimals = 1 },
         { .id = "filter.bass", .name = "Filter Bass Compensation", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
         { .id = "filter.track", .name = "Filter Key Tracking", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 33.0f, .decimals = 0 },
         { .id = "filter.env", .name = "Filter Envelope 2 Amount", .unit = "oct", .min = -8.0f, .max = 8.0f, .def = 3.0f, .decimals = 2 },
@@ -548,6 +548,7 @@ namespace
         { .id = "stereo.pan", .name = "Stereo Pan", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
         { .id = "stereo.rotation", .name = "Stereo Rotation", .unit = "deg", .min = -180.0f, .max = 180.0f, .def = 0.0f, .decimals = 0 },
         { .id = "stereo.speed", .name = "Stereo Rotation Speed", .unit = "Hz", .min = 0.0f, .max = 10.0f, .def = 0.0f, .scale = ParamScale::power, .curve = 3.0f, .decimals = 2 },
+        { .id = "master.limiter", .name = "Output Limiter", .unit = "", .min = 0.0f, .max = 1.0f, .def = 1.0f, .scale = ParamScale::choice, .choices = kSwitch },
     }};
 
     constexpr bool tableIsValid() noexcept

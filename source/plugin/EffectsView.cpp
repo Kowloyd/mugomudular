@@ -183,7 +183,7 @@ EffectsView::EffectsView (juce::AudioProcessorValueTreeState& state) : chain_ (s
                             { ParamId::flangerFeedback, "FEEDBACK" }, { ParamId::flangerSpread, "SPREAD" }, { ParamId::flangerMix, "MIX" } });
     add (2, 5, "CHORUS", { { ParamId::chorusSwitch, "ON" }, { ParamId::chorusRate, "RATE" }, { ParamId::chorusDepth, "DEPTH" }, { ParamId::chorusDelay, "DELAY" }, { ParamId::chorusMix, "MIX" } });
     add (2, 8, "STEREO FIELD", { { ParamId::stereoSwitch, "ON" }, { ParamId::stereoWidth, "WIDTH" }, { ParamId::stereoPan, "PAN" }, { ParamId::stereoRotation, "ROTATION" }, { ParamId::stereoSpeed, "SPEED" } });
-    add (2, std::nullopt, "RACK", { { ParamId::fxSwitch, "ALL EFFECTS" }, { ParamId::fxInput, "INPUT" }, { ParamId::fxOutput, "OUTPUT" }, { ParamId::fxMix, "MIX" } });
+    add (2, std::nullopt, "RACK", { { ParamId::fxSwitch, "ALL EFFECTS" }, { ParamId::fxInput, "INPUT" }, { ParamId::fxOutput, "OUTPUT" }, { ParamId::fxMix, "MIX" }, { ParamId::masterLimiter, "LIMITER" } });
     add (3, 6, "DELAY", { { ParamId::delaySwitch, "ON" }, { ParamId::delayType, "TYPE" }, { ParamId::delaySync, "SYNC" }, { ParamId::delayTime, "TIME" }, { ParamId::delayOffset, "RIGHT" },
                           { ParamId::delayFeedback, "FEEDBACK" }, { ParamId::delayLowCut, "LOW CUT" }, { ParamId::delayHighCut, "HIGH CUT" }, { ParamId::delayMix, "MIX" } });
     add (3, 7, "REVERB", { { ParamId::reverbSwitch, "ON" }, { ParamId::reverbType, "TYPE" }, { ParamId::reverbDecay, "DECAY" }, { ParamId::reverbSize, "SIZE" }, { ParamId::reverbPreDelay, "PRE-DELAY" },

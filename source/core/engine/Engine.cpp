@@ -50,6 +50,7 @@ void Engine::prepare (double sampleRate)
     masterGain_.prepare (sampleRate, 0.010);
     timeline_.prepare (sampleRate);
     effects_.prepare (sampleRate);
+    limiter_.prepare (sampleRate);
     dipStep_ = 1.0 / (0.003 * sampleRate);
     for (auto& voice : voices_)
         voice.prepare (sampleRate);
@@ -95,6 +96,7 @@ void Engine::reset() noexcept
     program_->wake (kSharedInstance, clock_);
     masterGain_.snapTo (masterGain_.target());
     effects_.reset();
+    limiter_.reset();
     peak_.store (0.0f, std::memory_order_relaxed);
     gateOpen_.store (false, std::memory_order_relaxed);
     active_.store (0, std::memory_order_relaxed);
@@ -331,6 +333,7 @@ void Engine::applyParameters() noexcept
         mono_.controllersChanged();
 
     effects_.apply (applied_, { timeline_.tempo(), context_.oversampling });
+    limits_ = isOn (ParamId::masterLimiter);
     masterGain_.setTarget (decibelsToGain (value (ParamId::masterLevel)));
 }
 
@@ -533,8 +536,12 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
             const auto gain = masterGain_.next() * (hasEffects ? 1.0 : dip_);
             if (numChannels == 1)
                 left_[i] = right_[i] = 0.5 * (left_[i] + right_[i]);
-            left_[i]  = protect (left_[i] * gain);
-            right_[i] = protect (right_[i] * gain);
+            left_[i] *= gain;
+            right_[i] *= gain;
+            if (limits_)
+                limiter_.process (left_[i], right_[i]);
+            left_[i]  = protect (left_[i]);
+            right_[i] = protect (right_[i]);
             finite = finite && std::isfinite (left_[i]) && std::isfinite (right_[i]);
             peak   = std::max (peak, static_cast<float> (std::max (std::abs (left_[i]), std::abs (right_[i]))));
         }

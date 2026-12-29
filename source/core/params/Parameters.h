@@ -107,6 +107,7 @@ enum class ParamId : std::size_t
     delaySwitch, delayType, delaySync, delayTime, delayOffset, delayFeedback, delayLowCut, delayHighCut, delayMix,
     reverbSwitch, reverbType, reverbDecay, reverbSize, reverbPreDelay, reverbDamping, reverbLowCut, reverbShimmer, reverbMix,
     stereoSwitch, stereoWidth, stereoPan, stereoRotation, stereoSpeed,
+    masterLimiter,
 
     count
 };
@@ -164,7 +165,7 @@ inline constexpr std::size_t kNumParams = static_cast<std::size_t> (ParamId::cou
 /** Settings of the studio rather than of the sound. Presets neither contain nor change them. */
 [[nodiscard]] constexpr bool isSetup (ParamId id) noexcept
 {
-    return id == ParamId::oversampling || id == ParamId::midiOutput || id == ParamId::clockSource || id == ParamId::masterTune
+    return id == ParamId::oversampling || id == ParamId::midiOutput || id == ParamId::clockSource || id == ParamId::masterTune || id == ParamId::masterLimiter
         || id == ParamId::mpeSwitch || id == ParamId::mpeBendRange;
 }
 

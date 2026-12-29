@@ -1,33 +1,33 @@
 # Acid Line Saw | mono acid resonant sequence | Hold a key for a sliding, squelching sixteenth line.
 o1 saw 16 90
-f 210 80 3.1 20 drive=3 bass=5
-e1 1 280 0 40 velocity=25
-e2 1 210 0 80 velocity=80
+f 210 80 3.1 20 bass=5 drive=-12 gain=7.5
+e1 3 280 0 40 velocity=25
+e2 5 210 0 80 velocity=80
 q key 1/16 seq.root=36 seq.glide=70
 s A 0! 0 12_ 12~ . 0 3! 0 10_ 7~ 0 . 0! -2 0x2 5
 sc A 0 5 10 20 0 15 25 20 30 35 20 0 10 5 15 25
 k Squelch filter.resonance 15 filter.env 20
 k Decay env2.decay 25 env1.decay 25
 fx delay ping_pong 1/8_D 35 14 lowcut=400 highcut=4000
-v 1
+v -2.5
 # Acid Line Square | mono acid dark sequence | The hollow sister of the saw: rounder, lower, with rests.
 o1 sqr 16 90
-f 170 76 3.4 15 drive=2 bass=5
-e1 1 300 0 50
-e2 1 250 0 90 velocity=85
+f 170 76 3.4 15 bass=5 drive=-12 gain=7
+e1 3 300 0 50
+e2 5 250 0 90 velocity=85
 q key 1/16 seq.root=36 seq.glide=85 seq.swing=56
 s A 0! . 0 -5 . 0_ 3~ . 7! . 0 0_ -2~ . 0 12!
 k Squelch filter.resonance 18 filter.env 18
 fx delay tape 1/8 40 14 lowcut=300 highcut=3000
-v 0
+v -3
 # Deep House Organ | mono round soft | Sines at octave and twelfth with a short click. No filter movement at all.
 o1 sine 16 80
 o2 sine 8 60
 o3 sine 4 42 semitone=7
 f 5000 0 0 50
-e1 1 420 55 60
+e1 3 420 55 60
 k Harmonics vco2.level 30 vco3.level 40
-v -6
+v -4.5
 # FM Rubber | mono fm modern | A sine bent by another sine whose level dies away first.
 o1 sine 16 90 fmlin=70
 + op vco waveform=sine range=16
@@ -42,16 +42,16 @@ o1 sine 16 90 fmlin=70
 ~ opvca.out vco1.fm.lin 3.5
 ! vco3.out vco1.fm.lin
 f 9000 0 0 50
-e1 1 700 65 90
+e1 3 700 65 90
 c openv decay 1
 k Rubber vco1.fmlin 30
 k Length control.1 30
-v -5.5
+v -3.5
 # Reese Engine | mono dark wide | Two saws thirty cents apart under a nearly closed notch. Movement without modulation.
 o1 saw 16 80 fine=-15
 o2 saw 16 80 fine=15
 o3 sine 32 50
-f 1771 12 0.6 30 drive=8
+f 1771 12 0.6 30 drive=2 gain=3
 e1 6 500 95 130
 x multi.mode=notch multi.cutoff=420 multi.resonance=35
 l1 sine 0.13
@@ -59,24 +59,23 @@ m lfo1 multi 16
 k Growl filter.drive 35 filter.cutoff 15
 fx chorus 0.23 60 35
 fx reverb room 0.9 8
-v -3.5
+v -7.5
 # Wobble Eighths | mono modern resonant | The filter opens on every eighth note, in time with the song.
 o1 saw 16 80 fine=-6
 o2 sqr 16 60 fine=7
 o3 sine 32 45
-f 417 42 0.4 25 drive=11
+f 417 42 0.4 25 drive=-1 gain=6
 e1 4 500 95 100
 l1 sine 1/8 mode=key phase=270
 m lfo1 cutoff 34 uni
 k Wobble matrix.1.amount 22
 k Grit mixer.saturation 80
-fx sat analog 6 60
-v -6
+v -10.5
 # Triplet Wobble | mono modern resonant | A lazier triplet wobble with a band-pass throat.
 o1 saw 16 85
 o2 saw 8 45 fine=-9
 o3 sine 32 60
-f 240 30 0.2 20 drive=2 gain=8 bass=10
+f 240 30 0.2 20 bass=10 drive=-7 gain=12
 e1 4 500 95 100
 x multi.mode=band_pass multi.cutoff=500 multi.resonance=45
 l1 tri 1/4_T mode=key
@@ -86,100 +85,100 @@ k Throat multi.resonance 40
 v -2
 # Pulse Width Crawler | mono pwm warm | One wide pulse, its width crawling under a slow sine.
 o1 pulse 16 90 pulsewidth=50
-f 910 14 1.5 30
+f 375 14 1.6 30
 e1 4 600 85 160
 l1 sine 0.7
 m lfo1 width 62
 k Crawl matrix.1.amount 18 lfo1.rate 20
-v -5
+v -3
 # Tight Synth Punch | mono percussive bright | Everything at zero attack; a falling pitch gives the punch.
 o1 sqr 16 75 pitchenv=12
 o2 saw 16 55 pitchenv=24
-f 1977 18 2.4 35 drive=6
-e1 0 230 30 45
-e2 0 120 20 45
+f 600 18 2 35 drive=0 gain=3
+e1 3 230 30 45
+e2 5 120 20 45
 e3 0 38 0 30
 k Punch vco1.pitchenv 20 vco2.pitchenv 20
-v -1.5
+v -3.5
 # Ring Tar | mono ring dark | The product of two squares a fourth apart, kept in the dark.
 o1 sqr 16 40
 o2 sqr 16 0 semitone=5
 x mixer.ring=80
-f 390 26 2.4 30 drive=6
-e1 2 480 55 110
-e2 2 260 12 110
+f 375 26 2 30 gain=6
+e1 3 480 55 110
+e2 5 260 12 110
 k Metal filter.cutoff 30 mixer.ring 20
 fx reverb room 0.7 14
-v -4
+v -8.5
 # Glass Bottom | mono bright soft | A triangle through the high-pass side of a coupler, over a clean sine sub.
 o1 tri 8 60
 o2 saw 8 35 fine=6
 o4 sine 32 60
 x mixer.routing=VCO_4_to_Amp filter.mode=904C_BP filter.width=3
-f 600 20 2 60
+f 375 20 2 60
 e1 3 600 65 140
-e2 3 300 25 150
+e2 5 300 25 150
 k Glass filter.width 30
 fx chorus 0.6 40 35
-v 4
+v 2.5
 # Two Stage Filter | mono hard modern | A ladder and a 12 dB high-pass moving in opposite directions.
 o1 saw 16 85
 o2 saw 16 60 fine=9
-f 1001 35 3.5 25 drive=7
+f 375 35 2 25 drive=-2 gain=4.5
 x multi.mode=high_pass_12 multi.cutoff=60 multi.resonance=55 multi.env=2.4
-e1 1 380 50 70
-e2 1 240 10 80
+e1 3 380 50 70
+e2 5 240 10 80
 e4 60 160 0 100
 k Opposition multi.env 25 filter.env 10
-v 2.5
+v 0
 # Broken Speaker | mono hard noisy | A little noise shakes the filter, so that the tone frays at the edges. The macro tears it.
 o1 sqr 16 80
 o2 saw 32 60
 n pink 5
-f 620 26 2.2 40 drive=2 fmnoise=12
-e1 1 420 70 80
-e2 2 260 30 90
+f 375 26 2 40 fmnoise=12 drive=2
+e1 3 420 70 80
+e2 5 260 30 90
 x mixer.saturation=15
 k Tear filter.fmnoise 40 filter.drive 35 mixer.saturation 50
-v -2.5
+v -3
 # Velvet Upright | mono soft round | A warm triangle with a finger sound and a small slide into each note.
 o1 tri 16 90 pitchenv=-1
 o2 sine 32 28
 o3 saw 16 34
 n pink 16 highpass=900 lowpass=2600
-f 1200 6 2.1 55
+f 375 6 2 55
 e1 6 1100 18 130 velocity=55
-e2 2 200 6 120 velocity=70
+e2 5 200 6 120 velocity=70
 e3 0 60 0 60
 k Finger noise.level 25 filter.env 8
-v 0
+v 1
 # Digital Zap Bass | mono hard percussive | A one-shot saw falls through four octaves at each key.
 o1 saw 16 80 pitchenv=36
 o2 sqr 32 55
-f 1500 15 1.5 40 drive=5
-e1 1 350 40 60
+f 650 15 1.6 40 drive=-1 gain=3
+e1 3 350 40 60
 e2 1 200 30 70
 e3 0 26 0 20 curve=linear
 k Zap env3.decay 22 vco1.pitchenv 15
 fx crush 9 16000 35
-v -1.5
+v -4
 # Offbeat Donk | mono percussive resonant | A resonant ping with a hard square in front, for the off-beat.
 o1 sqr 16 70 
-f 558 84 2.2 100 bass=10 drive=-4
-e1 0 210 0 60
-e2 0 60 0 60
+f 375 84 2 100 bass=10 drive=-12 gain=4
+e1 3 210 0 60
+e2 5 60 0 60
 k Ping filter.resonance 6 env1.decay 20
-v 6
+v 4.5
 # Random Walker | mono sequence random | Hold a key: steps come and go by chance, but stay in the scale.
 o1 saw 16 75
 o2 pulse 16 50 pulsewidth=35
-f 260 48 2.9 25 drive=5
-e1 1 260 25 60
-e2 1 180 6 70
+f 260 48 2.5 25 drive=-1 gain=3
+e1 3 260 25 60
+e2 5 180 6 70
 q key 1/16 seq.root=36
 s A 0! 0?60 3?50 . 5?70 0 7?40x2 . 0! 10?50 . 12?60 7?50 . 3 5?40x3
 sa A 0 40 -30 60 10 -50 80 0 20 -60 30 70
 m seqa cutoff 22
 k Movement matrix.1.amount 25
 fx delay ping_pong 1/8_D 40 16 lowcut=350
-v 0
+v -1.5

@@ -7,7 +7,7 @@ e2 75 420 58 220 velocity=50
 x mode=poly
 k Lips env2.attack 20 filter.env 10
 fx reverb hall 2 20 predelay=20
-v -19
+v -16.5
 # Soft Horns | poly warm dark | Four horns in the back row. Never bright, even when loud.
 o1 saw 8 60 fine=-3
 o2 tri 8 60 fine=3
@@ -17,7 +17,7 @@ e2 140 600 55 340
 x mode=poly
 k Mute filter.env -12
 fx reverb hall 2.8 30 predelay=30
-v -17
+v -15
 # Solo Trumpet | mono bright | One player: the pitch dips into the note, vibrato comes late.
 o1 pulse 8 85 pulsewidth=28 pitchenv=-2
 o2 saw 8 35
@@ -32,40 +32,40 @@ x glide.time=25
 k Vibrato matrix.1.amount 25
 fx reverb hall 1.9 22 predelay=20
 fx delay stereo 1/4 20 8
-v -13.5
+v -11.5
 # Low Trombones | poly dark hard | Heavy, with a rasp from the drive when played hard.
 o1 saw 16 80 fine=-6
 o2 saw 16 65 fine=6
-f 240 14 3.3 35 drive=8
+f 240 14 3.3 35 drive=-7 gain=7.5
 e1 32 500 88 260
 e2 95 520 50 280 velocity=80
 x mode=poly
 m vel drive 35
 k Rasp filter.drive 30 mixer.saturation 50
 fx reverb hall 1.8 16
-v -20
+v -26
 # Synth Brass Stab | poly percussive | Short and square on the beat.
 o1 saw 8 75 fine=-8
 o2 saw 8 75 fine=8
 o3 sqr 16 30
-f 520 20 3.3 40 drive=4
+f 520 20 3.3 40 drive=-5 gain=4.5
 e1 3 300 30 140
 e2 12 230 10 150
 x mode=poly
 k Punch env2.decay 15
 fx reverb plate 1.4 20
-v -13
+v -14
 # Growling Tuba | mono dark noisy | The filter flutters with the player's tongue.
 o1 saw 16 85
 o2 sqr 32 45
-f 260 20 2.1 35 drive=6
+f 260 20 2.1 35 drive=-3 gain=4.5
 e1 28 400 88 180
 e2 70 400 50 200
 l1 tri 27 mode=key fade=150
 m lfo1 cutoff 7
 k Flutter matrix.1.amount 25
 fx reverb room 0.9 12
-v -11
+v -13
 # Swell Section | poly evolving | Forte-piano: hits, falls back, then grows for three seconds.
 o1 saw 8 70 fine=-6
 o2 saw 8 65 fine=6
@@ -80,7 +80,7 @@ x mode=poly
 c shape time3 1
 k Growth control.1 25
 fx reverb hall 2.4 22
-v -20
+v -17.5
 # Cup Mute | mono nasal soft | A cup in front of the bell, which is a job for the fixed filter bank.
 o1 pulse 8 80 pulsewidth=20
 o2 saw 8 35 fine=4
@@ -93,13 +93,13 @@ m lfo1 pitch 8 fine
 k Cup bank.mix -50
 k Vibrato matrix.1.amount 25
 fx reverb room 1.3 22
-v -12
+v -9.5
 # Octave Brass Hits | poly wide bright | Three octaves at once. One chord per bar is enough.
 o1 saw 16 55 fine=-4
 o2 saw 8 65 fine=4
 o3 saw 4 40 fine=-6
 o4 sqr 8 25 fine=7
-f 600 12 3 35 drive=5
+f 600 12 3 35 drive=-4 gain=4.5
 e1 4 700 55 300
 e2 25 600 25 320
 x mode=poly
@@ -107,7 +107,7 @@ m random pan 40 bi
 k Size vco1.level 25 vco3.level 30
 fx delay ping_pong 1/8_D 30 14
 fx reverb hall 2.2 18
-v -15.5
+v -16.5
 # Falling Off | poly vintage | Let the key go and the section slides down, laughing.
 o1 saw 8 75 fine=-6
 o2 saw 8 65 fine=6
@@ -125,31 +125,31 @@ x mode=poly
 c hold release 1
 k Laugh control.1 15
 fx reverb room 1 14
-v -18.5
+v -16
 # Muted Funk Section | poly percussive nasal | Tight little answers behind a singer.
 o1 pulse 8 70 pulsewidth=26 fine=-5
 o2 pulse 8 60 pulsewidth=33 fine=6
-f 700 24 2.4 45
+f 700 24 2.4 45 drive=-9 gain=1.5
 x mode=poly multi.mode=high_pass_12 multi.cutoff=350 multi.resonance=25
 e1 5 160 35 80
 e2 16 140 15 90
 k Tightness env1.decay -12 env2.decay -10
 fx delay tape 1/8 25 11
 fx reverb room 0.7 10
-v -10
+v -7.5
 # Cinematic Braams | mono dark hard sustained | One very large, very low instrument with a slow rasp.
 o1 saw 32 75 fine=-12
 o2 saw 16 75 fine=11
 o3 saw 32 60 semitone=7
 o4 saw 16 40 fine=-19
-f 130 16 4.2 10 drive=18 gain=-6
+f 130 16 4.2 10 drive=6
 e1 60 1500 80 1800
 e2 380 2600 30 1800
-x mixer.saturation=60 unison.voices=3 unison.detune=22 unison.spread=100
+x mixer.saturation=50 unison.voices=3 unison.detune=22 unison.spread=100
 k Doom filter.env 12 filter.drive 20
 fx reverb hall 5 30
 fx sat transformer 9 70
-v -7.5
+v -15
 # Flugel Ballad | mono soft round | Breath first, then a round tone.
 o1 tri 8 70
 o2 saw 8 34 fine=-3
@@ -165,18 +165,18 @@ x glide.time=30
 k Breath noise.level 30
 k Vibrato matrix.1.amount 25
 fx reverb hall 3 30 predelay=25
-v -11
+v -8
 # Unison Bones | mono wide hard | Six trombones on one note, all slightly wrong.
 o1 saw 16 80 pitchenv=-1
 o2 pulse 16 35 pulsewidth=40
-f 330 12 2.9 40 drive=7
+f 330 12 2.9 40 drive=-2 gain=4.5
 e1 30 400 90 240
 e2 85 500 55 260
 e3 0 130 0 100
 x unison.voices=6 unison.detune=19 unison.spread=85 glide.time=55
 k Wrongness unison.detune 25
 fx reverb hall 1.8 16
-v -14.5
+v -16.5
 # Calliope Pipes | poly bright vintage | Steam whistles: square, a little sharp, chuffing at the start.
 o1 sqr 4 65 fine=6
 o2 sine 2 25 fine=-5
@@ -197,7 +197,7 @@ m lfo1 pitch 6 fine
 x mode=poly
 k Steam noise.level 40
 fx reverb room 1.8 22
-v -20
+v -18
 # Brass Pad Glow | poly soft warm evolving | Horns turned into a pad: the filter glows and dims.
 o1 saw 8 55 fine=-7
 o2 saw 8 55 fine=7
@@ -212,11 +212,11 @@ m random pan 45 bi
 k Glow matrix.1.amount 12 filter.env 8
 fx chorus 0.3 40 35
 fx reverb hall 3.4 26
-v -13
+v -10.5
 # Didgeridoo Circle | mono dark evolving resonant patched | Circular breathing: the mouth moves through its vowels, eighth by eighth.
 o1 pulse 32 80 pulsewidth=24
 n pink 9 lowpass=1500
-f 420 40 0 10 drive=9
+f 420 40 0 10 drive=3 gain=3
 + mouth filter.multimode mode=band_pass cutoff=700 resonance=72
 ~ mixer.out mouth.in 0.5
 ~ lfo1.out mouth.cutoff 0.8
@@ -228,4 +228,4 @@ m lfo1 cutoff 9
 m lfo2 level 18
 k Vowels matrix.1.amount 20
 fx reverb hall 2.6 22
-v -11
+v -13
