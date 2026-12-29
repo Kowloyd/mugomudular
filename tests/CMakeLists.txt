@@ -2,15 +2,18 @@ find_package(Threads REQUIRED)
 
 add_executable(mm_tests
     EngineTests.cpp
+    EnvelopeTests.cpp
+    FilterTests.cpp
     main.cpp
     OscillatorTests.cpp
     ParameterTests.cpp
+    PatchTests.cpp
     TestFramework.h
     TestSupport.cpp
     TestSupport.h)
 target_link_libraries(mm_tests PRIVATE mm::core mm_warnings Threads::Threads)
 
-foreach(suite Parameters Oscillator Engine Stress)
+foreach(suite Parameters Oscillator Noise Filter Envelope Engine Patch Stress)
     add_test(NAME core.${suite} COMMAND mm_tests ${suite})
 endforeach()
 

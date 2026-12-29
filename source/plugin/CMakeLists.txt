@@ -30,7 +30,8 @@ target_sources(MoogModular PRIVATE
     PluginEditor.cpp
     PluginEditor.h
     PluginProcessor.cpp
-    PluginProcessor.h)
+    PluginProcessor.h
+    StateMigration.h)
 
 target_compile_definitions(MoogModular PUBLIC
     JUCE_WEB_BROWSER=0

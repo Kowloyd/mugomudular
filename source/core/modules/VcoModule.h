@@ -1,5 +1,7 @@
 #pragma once
 
+#include "base/Random.h"
+#include "dsp/Drift.h"
 #include "dsp/Smoother.h"
 #include "dsp/VcoCore.h"
 #include "graph/Module.h"
@@ -9,13 +11,13 @@
 namespace mm
 {
 
-/** Voltage-controlled oscillator, 1 V/octave, with a selected output and
-    individual waveform outputs that can all be used at once. */
+/** Voltage-controlled oscillator, 1 V/octave, with a selected output, individual
+    waveform outputs that can all be used at once, and sync in and out. */
 class VcoModule final : public Module
 {
 public:
-    enum Input : std::size_t { pitchIn, numInputs };
-    enum Output : std::size_t { mainOut, sawOut, triangleOut, pulseOut, sineOut, numOutputs };
+    enum Input : std::size_t { pitchIn, expFmIn, linFmIn, pwmIn, syncIn, numInputs };
+    enum Output : std::size_t { mainOut, sawOut, triangleOut, pulseOut, sineOut, syncOut, numOutputs };
     enum class Waveform { sawtooth, square, triangle, pulse, sine };
 
     struct Settings
@@ -25,8 +27,16 @@ public:
         int semitones        = 0;
         double fineCents     = 0.0;
         double pulseWidth    = 0.25;  ///< 0..1, ignored by Waveform::square
-        double level         = 1.0;   ///< main output only
+        double resetPhase    = 0.0;   ///< 0..1
+        VcoCore::Sync sync   = VcoCore::Sync::off;
+        double expFm         = 0.0;   ///< octaves of deviation per unit of input
+        double linFm         = 0.0;   ///< relative deviation per unit of input
+        double driftCents    = 0.0;   ///< hard limit of drift plus fixed tolerance, 0 = perfectly stable
+        double jitter        = 0.0;   ///< random relative frequency deviation per sample
     };
+
+    /** Distinct seeds make the "components" of each oscillator different, repeatably. */
+    explicit VcoModule (std::uint64_t seed = 1) : seed_ (seed) {}
 
     [[nodiscard]] const ModuleInfo& info() const noexcept override;
     void prepare (double sampleRate) override;
@@ -34,14 +44,19 @@ public:
     void process (const ProcessArgs&) noexcept override;
 
     void set (const Settings&) noexcept;
+    void restartPhase() noexcept { core_.restart(); }
 
 private:
     using Buffer = std::array<double, static_cast<std::size_t> (kMaxModuleFrames)>;
 
     VcoCore core_;
+    Drift drift_;
+    Random jitterNoise_;
+    std::uint64_t seed_;
+    Settings settings_;
     double sampleRate_ = 44100.0;
     double switchedVolts_ = 0.0;
-    Smoother fineVolts_, width_, level_;
+    Smoother fineVolts_, width_, expFm_, linFm_, driftVolts_;
     std::array<Smoother, VcoCore::numWaves> waveGain_;
     std::array<bool, VcoCore::numWaves> running_ {};
     std::array<int, VcoCore::numWaves> warmUp_ {}; ///< samples until a waveform that has just joined is valid

@@ -29,7 +29,15 @@ public:
         each takes effect at its exact sample. Any channel count is accepted and every
         channel receives the same signal. Instantiated for float and double. */
     template <typename Sample>
-    void process (Sample* const* outputs, int numChannels, int numFrames,
+    void process (Sample* const* outputs, int numChannels, int numFrames, std::span<const NoteEvent> events) noexcept
+    {
+        process (static_cast<const Sample* const*> (nullptr), 0, outputs, numChannels, numFrames, events);
+    }
+
+    /** As above, with audio for the mixer's external input. Channels are averaged to mono.
+        Inputs may share memory with the outputs. */
+    template <typename Sample>
+    void process (const Sample* const* inputs, int numInputs, Sample* const* outputs, int numChannels, int numFrames,
                   std::span<const NoteEvent> events) noexcept;
 
     [[nodiscard]] ParameterStore& parameters() noexcept { return parameters_; }
@@ -48,7 +56,7 @@ private:
     ParameterStore parameters_;
     MonoVoice voice_;
     Smoother masterGain_;
-    std::array<double, static_cast<std::size_t> (kMaxModuleFrames)> buffer_ {};
+    std::array<double, static_cast<std::size_t> (kMaxModuleFrames)> buffer_ {}, external_ {};
     std::atomic<float> peak_ { 0.0f };
     std::atomic<bool> gateOpen_ { false };
     std::atomic<std::uint32_t> faults_ { 0 };

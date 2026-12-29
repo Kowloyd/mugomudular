@@ -10,20 +10,50 @@
 namespace mm
 {
 
+inline constexpr std::size_t kNumVcos      = 4;
+inline constexpr std::size_t kNumEnvelopes = 4;
+inline constexpr std::size_t kNumBankBands = 14;
+
+/** Controls that every VCO has, in table order. */
+enum class VcoParam : std::size_t
+{
+    waveform, range, semitone, fine, pulseWidth, level, phase, keyboard,
+    fmExp, fmLin, pwmEnv, pwmOsc, pitchEnv, count
+};
+
+/** Controls that every envelope has, in table order. */
+enum class EnvParam : std::size_t { attack, decay, sustain, release, velocity, type, trigger, curve, count };
+
+inline constexpr std::size_t kVcoParams = static_cast<std::size_t> (VcoParam::count);
+inline constexpr std::size_t kEnvParams = static_cast<std::size_t> (EnvParam::count);
+
 /** Dense runtime index. The order may change between releases;
     ParameterSpec::id is the persistent name and may not. */
 enum class ParamId : std::size_t
 {
-    vco1Waveform,
-    vco1Range,
-    vco1Semitone,
-    vco1Fine,
-    vco1PulseWidth,
-    vco1Level,
-    glideTime,
-    pitchBendRange,
-    masterTune,
-    masterLevel,
+    vcoFirst,
+    vcoLast = vcoFirst + kNumVcos * kVcoParams - 1,
+    vco1Sync, vco2Sync, vco3Sync,
+
+    noiseType, noiseLowPass, noiseHighPass, noiseLevel,
+    ringLevel, externalLevel, feedback, saturation, mixerRouting,
+
+    filterMode, filterCutoff, filterWidth, filterResonance, filterDrive, filterBass,
+    filterTrack, filterEnv, filterFmOsc, filterFmNoise, filterGain,
+
+    multiMode, multiCutoff, multiResonance, multiTrack, multiEnv,
+
+    bankSwitch, bankMix,
+    bankFirst,
+    bankLast = bankFirst + kNumBankBands - 1,
+
+    ampResponse, ampModulation,
+
+    envFirst,
+    envLast = envFirst + kNumEnvelopes * kEnvParams - 1,
+
+    glideTime, pitchBendRange, keyReset, analogAmount, analogJitter, oversampling,
+    masterTune, masterLevel,
     count
 };
 
@@ -31,66 +61,28 @@ inline constexpr std::size_t kNumParams = static_cast<std::size_t> (ParamId::cou
 
 [[nodiscard]] constexpr std::size_t indexOf (ParamId id) noexcept { return static_cast<std::size_t> (id); }
 
-inline constexpr std::array<std::string_view, 5> kWaveformNames { "Sawtooth", "Square", "Triangle", "Pulse", "Sine" };
-inline constexpr std::array<std::string_view, 5> kRangeNames { "32'", "16'", "8'", "4'", "2'" };
-
-inline constexpr std::array<ParameterSpec, kNumParams> kParameters
-{{
-    { .id = "vco1.waveform",   .name = "VCO 1 Waveform",    .unit = "",   .min = 0.0f,    .max = 4.0f,   .def = 0.0f,
-      .scale = ParamScale::choice, .choices = kWaveformNames },
-    { .id = "vco1.range",      .name = "VCO 1 Range",       .unit = "",   .min = 0.0f,    .max = 4.0f,   .def = 2.0f,
-      .scale = ParamScale::choice, .choices = kRangeNames },
-    { .id = "vco1.semitone",   .name = "VCO 1 Semitone",    .unit = "st", .min = -12.0f,  .max = 12.0f,  .def = 0.0f,
-      .scale = ParamScale::integer },
-    { .id = "vco1.fine",       .name = "VCO 1 Fine Tune",   .unit = "ct", .min = -100.0f, .max = 100.0f, .def = 0.0f,
-      .decimals = 1 },
-    { .id = "vco1.pulsewidth", .name = "VCO 1 Pulse Width", .unit = "%",  .min = 3.0f,    .max = 97.0f,  .def = 25.0f,
-      .decimals = 1 },
-    { .id = "vco1.level",      .name = "VCO 1 Level",       .unit = "%",  .min = 0.0f,    .max = 100.0f, .def = 100.0f,
-      .decimals = 0 },
-    { .id = "glide.time",      .name = "Glide",             .unit = "ms", .min = 0.0f,    .max = 5000.0f, .def = 0.0f,
-      .scale = ParamScale::power, .curve = 3.0f, .decimals = 0 },
-    { .id = "bend.range",      .name = "Pitch Bend Range",  .unit = "st", .min = 0.0f,    .max = 24.0f,  .def = 2.0f,
-      .scale = ParamScale::integer },
-    { .id = "master.tune",     .name = "Master Tune",       .unit = "ct", .min = -100.0f, .max = 100.0f, .def = 0.0f,
-      .decimals = 1 },
-    { .id = "master.level",    .name = "Master Level",      .unit = "dB", .min = -60.0f,  .max = 6.0f,   .def = -12.0f,
-      .decimals = 1 },
-}};
-
-[[nodiscard]] constexpr const ParameterSpec& specFor (ParamId id) noexcept { return kParameters[indexOf (id)]; }
-
-[[nodiscard]] constexpr std::optional<ParamId> findParameter (std::string_view id) noexcept
+/** @param vco  0..3 */
+[[nodiscard]] constexpr ParamId vcoParam (std::size_t vco, VcoParam p) noexcept
 {
-    for (std::size_t i = 0; i < kNumParams; ++i)
-        if (kParameters[i].id == id)
-            return static_cast<ParamId> (i);
-    return std::nullopt;
+    return static_cast<ParamId> (indexOf (ParamId::vcoFirst) + vco * kVcoParams + static_cast<std::size_t> (p));
 }
 
-namespace detail
+/** @param env  0..3 */
+[[nodiscard]] constexpr ParamId envParam (std::size_t env, EnvParam p) noexcept
 {
-    constexpr bool parameterTableIsValid() noexcept
-    {
-        for (std::size_t i = 0; i < kNumParams; ++i)
-        {
-            const auto& p = kParameters[i];
-
-            if (p.id.empty() || p.name.empty() || ! (p.min < p.max) || p.def < p.min || p.def > p.max)
-                return false;
-            if (p.scale == ParamScale::power && ! (p.curve > 0.0f))
-                return false;
-            if (p.scale == ParamScale::choice && p.choices.size() != static_cast<std::size_t> (p.max) + 1)
-                return false;
-            for (std::size_t j = i + 1; j < kNumParams; ++j)
-                if (p.id == kParameters[j].id)
-                    return false;
-        }
-        return true;
-    }
+    return static_cast<ParamId> (indexOf (ParamId::envFirst) + env * kEnvParams + static_cast<std::size_t> (p));
 }
 
-static_assert (detail::parameterTableIsValid(), "Parameter table: duplicate ID, bad range, default or choice list");
+[[nodiscard]] constexpr ParamId bankParam (std::size_t band) noexcept
+{
+    return static_cast<ParamId> (indexOf (ParamId::bankFirst) + band);
+}
+
+using ParameterTable = std::array<ParameterSpec, kNumParams>;
+extern const ParameterTable kParameters;
+
+[[nodiscard]] inline const ParameterSpec& specFor (ParamId id) noexcept { return kParameters[indexOf (id)]; }
+[[nodiscard]] std::optional<ParamId> findParameter (std::string_view id) noexcept;
 
 /** Plain (denormalised) values shared between the control threads and the audio
     thread. Values are independent, so relaxed atomics are sufficient. */

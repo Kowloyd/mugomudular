@@ -1,10 +1,21 @@
 # The instrument itself. This target must never link JUCE or include a GUI header.
 add_library(mm_core STATIC
     base/Math.h
+    base/Random.h
     base/ScopedFlushToZero.h
     dsp/BlepTable.cpp
     dsp/BlepTable.h
+    dsp/Drift.h
+    dsp/Envelope.cpp
+    dsp/Envelope.h
+    dsp/Ladder.h
+    dsp/NoiseSource.cpp
+    dsp/NoiseSource.h
+    dsp/Oversampler.cpp
+    dsp/Oversampler.h
+    dsp/Saturator.h
     dsp/Smoother.h
+    dsp/StateVariable.h
     dsp/VcoCore.cpp
     dsp/VcoCore.h
     engine/Engine.cpp
@@ -14,12 +25,23 @@ add_library(mm_core STATIC
     graph/Module.h
     midi/NoteEvent.h
     midi/NoteStack.h
+    modules/FilterBankModule.cpp
+    modules/FilterBankModule.h
+    modules/LadderFilterModule.cpp
+    modules/LadderFilterModule.h
+    modules/MixerModule.cpp
+    modules/MixerModule.h
+    modules/MultimodeFilterModule.cpp
+    modules/MultimodeFilterModule.h
+    modules/NoiseModule.cpp
+    modules/NoiseModule.h
     modules/VcaModule.cpp
     modules/VcaModule.h
     modules/VcoModule.cpp
     modules/VcoModule.h
     params/ParameterSpec.cpp
     params/ParameterSpec.h
+    params/Parameters.cpp
     params/Parameters.h)
 
 add_library(mm::core ALIAS mm_core)

@@ -17,6 +17,7 @@ public:
     PanelLookAndFeel();
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float position,
                            float startAngle, float endAngle, juce::Slider&) override;
+    juce::Label* createSliderTextBox (juce::Slider&) override;
 };
 
 /** One labelled knob bound to one parameter. Stepped parameters use it too, as rotary switches. */
@@ -32,9 +33,43 @@ private:
     juce::AudioProcessorValueTreeState::SliderAttachment attachment_;
 };
 
-/** Phase 1 panel: every parameter that exists, a gate lamp, a level meter and a keyboard.
-    Phase 9 replaces it with the modular cabinet. */
-class PluginEditor final : public juce::AudioProcessorEditor, private juce::Timer
+/** One module front panel. */
+class ModulePanel final : public juce::Component
+{
+public:
+    using Items = std::vector<std::pair<ParamId, const char*>>;
+
+    /** @param columns  knob columns; three rows are always reserved so that rows line up */
+    ModulePanel (juce::AudioProcessorValueTreeState&, const juce::String& title, int columns, const Items&);
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    [[nodiscard]] int columns() const noexcept { return columns_; }
+
+private:
+    juce::String title_;
+    int columns_;
+    std::vector<std::unique_ptr<ParameterKnob>> knobs_;
+};
+
+/** Gate lamp and level meter. */
+class StatusDisplay final : public juce::Component, private juce::Timer
+{
+public:
+    explicit StatusDisplay (Engine&);
+    void paint (juce::Graphics&) override;
+
+private:
+    void timerCallback() override;
+
+    Engine& engine_;
+    float levelDb_ = -60.0f;
+    bool lit_ = false;
+};
+
+/** Fixed-wiring panel of Phase 2: every parameter that exists, in signal order. It is laid out
+    once at a design size and scaled as a whole. Phase 9 replaces it with the modular cabinet. */
+class PluginEditor final : public juce::AudioProcessorEditor
 {
 public:
     explicit PluginEditor (PluginProcessor&);
@@ -44,22 +79,16 @@ public:
     void resized() override;
 
 private:
-    struct Section
+    struct Cabinet final : public juce::Component
     {
-        juce::String title;
-        juce::Rectangle<int> bounds;
-        std::vector<std::unique_ptr<ParameterKnob>> knobs;
+        void paint (juce::Graphics&) override;
     };
 
-    void timerCallback() override;
-
-    PluginProcessor& processor_;
     PanelLookAndFeel lookAndFeel_;
-    std::vector<Section> sections_;
+    Cabinet cabinet_;
+    std::vector<std::vector<std::unique_ptr<ModulePanel>>> rows_;
+    StatusDisplay status_;
     juce::MidiKeyboardComponent keyboardView_;
-    juce::Rectangle<int> meterArea_, lampArea_;
-    float meterDb_ = -60.0f;
-    bool gateLit_  = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)
 };

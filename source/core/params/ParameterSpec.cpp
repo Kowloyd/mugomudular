@@ -20,7 +20,11 @@ float sanitise (const ParameterSpec& spec, float plain) noexcept
 
 float toNormalised (const ParameterSpec& spec, float plain) noexcept
 {
-    const auto linear = (sanitise (spec, plain) - spec.min) / (spec.max - spec.min);
+    const auto clean = sanitise (spec, plain);
+    if (spec.scale == ParamScale::logarithmic)
+        return std::log (clean / spec.min) / std::log (spec.max / spec.min);
+
+    const auto linear = (clean - spec.min) / (spec.max - spec.min);
     return spec.scale == ParamScale::power ? std::pow (linear, 1.0f / spec.curve) : linear;
 }
 
@@ -29,7 +33,10 @@ float fromNormalised (const ParameterSpec& spec, float normalised) noexcept
     if (std::isnan (normalised))
         return spec.def;
 
-    const auto n      = std::clamp (normalised, 0.0f, 1.0f);
+    const auto n = std::clamp (normalised, 0.0f, 1.0f);
+    if (spec.scale == ParamScale::logarithmic)
+        return sanitise (spec, spec.min * std::pow (spec.max / spec.min, n));
+
     const auto shaped = spec.scale == ParamScale::power ? std::pow (n, spec.curve) : n;
     return sanitise (spec, spec.min + (spec.max - spec.min) * shaped);
 }

@@ -11,7 +11,11 @@ namespace
 {
     constexpr std::array<PortInfo, VcoModule::numInputs> kInputs
     {{
-        { "pitch", "1V/Oct", SignalType::cv },
+        { "pitch",  "1V/Oct", SignalType::cv },
+        { "fm.exp", "Exp FM", SignalType::audio },
+        { "fm.lin", "Lin FM", SignalType::audio },
+        { "pwm",    "PWM",    SignalType::cv },
+        { "sync",   "Sync",   SignalType::trigger },
     }};
 
     constexpr std::array<PortInfo, VcoModule::numOutputs> kOutputs
@@ -21,6 +25,7 @@ namespace
         { "triangle", "Triangle", SignalType::audio },
         { "pulse",    "Pulse",    SignalType::audio },
         { "sine",     "Sine",     SignalType::audio },
+        { "sync",     "Sync",     SignalType::trigger },
     }};
 
     constexpr ModuleInfo kInfo { "vco", "Voltage Controlled Oscillator", kInputs, kOutputs };
@@ -49,7 +54,10 @@ void VcoModule::prepare (double sampleRate)
     sampleRate_ = sampleRate;
     fineVolts_.prepare (sampleRate, kKnobSmoothing);
     width_.prepare (sampleRate, kKnobSmoothing);
-    level_.prepare (sampleRate, kKnobSmoothing);
+    expFm_.prepare (sampleRate, kKnobSmoothing);
+    linFm_.prepare (sampleRate, kKnobSmoothing);
+    driftVolts_.prepare (sampleRate, 0.05);
+    drift_.prepare (sampleRate, seed_);
     for (auto& gain : waveGain_)
         gain.prepare (sampleRate, kSwitchCrossfade);
     reset();
@@ -62,18 +70,26 @@ void VcoModule::reset() noexcept
     warmUp_.fill (0);
     fineVolts_.snapTo (fineVolts_.target());
     width_.snapTo (width_.target());
-    level_.snapTo (level_.target());
+    expFm_.snapTo (expFm_.target());
+    linFm_.snapTo (linFm_.target());
+    driftVolts_.snapTo (driftVolts_.target());
+    drift_.reset();
+    jitterNoise_.seed (seed_ + 1000);
     for (auto& gain : waveGain_)
         gain.snapTo (gain.target());
 }
 
 void VcoModule::set (const Settings& s) noexcept
 {
+    settings_ = s;
+
     // Range and semitone are switches on the panel: they jump, as the hardware does.
     switchedVolts_ = s.octave + s.semitones / 12.0;
     fineVolts_.setTarget (s.fineCents / 1200.0);
     width_.setTarget (s.waveform == Waveform::square ? 0.5 : s.pulseWidth);
-    level_.setTarget (s.level);
+    expFm_.setTarget (s.expFm);
+    linFm_.setTarget (s.linFm);
+    driftVolts_.setTarget (s.driftCents / 1200.0);
 
     const auto selected = coreWaveFor (s.waveform);
     for (std::size_t w = 0; w < waveGain_.size(); ++w)
@@ -85,15 +101,35 @@ void VcoModule::process (const ProcessArgs& args) noexcept
     assert (args.numFrames <= kMaxModuleFrames);
     assert (args.inputs.size() == numInputs && args.outputs.size() == numOutputs);
 
-    const auto frames  = static_cast<std::size_t> (args.numFrames);
-    const auto* pitch  = args.inputs[pitchIn];
-    auto* const main   = args.outputs[mainOut];
+    const auto frames   = static_cast<std::size_t> (args.numFrames);
+    const auto* pitch   = args.inputs[pitchIn];
+    const auto* expFm   = args.inputs[expFmIn];
+    const auto* linFm   = args.inputs[linFmIn];
+    const auto* pwm     = args.inputs[pwmIn];
+    auto* const main    = args.outputs[mainOut];
 
     for (std::size_t i = 0; i < frames; ++i)
     {
-        const auto volts = switchedVolts_ + fineVolts_.next() + (pitch != nullptr ? pitch[i] : 0.0);
-        increment_[i]    = voltsToHz (volts) / sampleRate_;
-        widths_[i]       = width_.next();
+        // Half fixed tolerance, half slow wandering: the sum can never exceed driftCents.
+        const auto wander = drift_.next();
+        const auto drift  = driftVolts_.next() * 0.5 * (drift_.tolerance() + wander);
+        const auto depth  = expFm_.next();
+        const auto linear = linFm_.next();
+
+        auto volts = switchedVolts_ + fineVolts_.next() + drift;
+        if (pitch != nullptr)
+            volts += pitch[i];
+        if (expFm != nullptr)
+            volts += depth * expFm[i];
+
+        auto increment = voltsToHz (volts) / sampleRate_;
+        if (linFm != nullptr)
+            increment *= std::max (0.0, 1.0 + linear * linFm[i]);
+        if (settings_.jitter > 0.0)
+            increment *= 1.0 + settings_.jitter * jitterNoise_.bipolar();
+
+        increment_[i] = increment;
+        widths_[i]    = width_.next() + (pwm != nullptr ? pwm[i] : 0.0);
     }
 
     VcoCore::Outputs coreOut {};
@@ -115,7 +151,8 @@ void VcoModule::process (const ProcessArgs& args) noexcept
         running_[w] = runs;
     }
 
-    core_.process (increment_.data(), widths_.data(), coreOut, args.numFrames);
+    core_.process ({ increment_.data(), widths_.data(), args.inputs[syncIn], settings_.sync, settings_.resetPhase },
+                   coreOut, args.outputs[syncOut], args.numFrames);
 
     if (main != nullptr)
         std::fill_n (main, frames, 0.0);
@@ -132,13 +169,6 @@ void VcoModule::process (const ProcessArgs& args) noexcept
 
         if (auto* const direct = args.outputs[w + sawOut])
             std::copy_n (waves_[w].begin(), frames, direct);
-    }
-
-    for (std::size_t i = 0; i < frames; ++i)
-    {
-        const auto level = level_.next();
-        if (main != nullptr)
-            main[i] *= level;
     }
 }
 

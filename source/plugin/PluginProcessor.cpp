@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 
 #include "PluginEditor.h"
+#include "StateMigration.h"
 
 namespace mm
 {
@@ -12,14 +13,16 @@ namespace
     constexpr std::size_t kMaxEventsPerBlock = 4096;
     constexpr std::size_t kReservedForNoteOffs = 512;
 
-    constexpr int kStateVersion = 1;
+    constexpr int kStateVersion = 2;
     const juce::Identifier kStateTag { "MM_STATE" };
     const juce::Identifier kVersionAttribute { "version" };
     const juce::Identifier kParametersTag { "PARAMETERS" };
 }
 
 PluginProcessor::PluginProcessor()
-    : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+    : AudioProcessor (BusesProperties()
+                          .withInput ("External", juce::AudioChannelSet::stereo(), false)
+                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       hostParameters_ (*this, nullptr, kParametersTag, createHostParameters())
 {
     for (std::size_t i = 0; i < kNumParams; ++i)
@@ -32,7 +35,10 @@ PluginProcessor::PluginProcessor()
 
 bool PluginProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
 {
+    const auto input  = layout.getMainInputChannelSet();
     const auto output = layout.getMainOutputChannelSet();
+    if (! input.isDisabled() && input != juce::AudioChannelSet::mono() && input != juce::AudioChannelSet::stereo())
+        return false;
     return output == juce::AudioChannelSet::mono() || output == juce::AudioChannelSet::stereo();
 }
 
@@ -109,7 +115,8 @@ void PluginProcessor::processAny (juce::AudioBuffer<Sample>& buffer, juce::MidiB
     for (std::size_t i = 0; i < kNumParams; ++i)
         engine_.parameters().set (static_cast<ParamId> (i), hostValues_[i]->load (std::memory_order_relaxed));
 
-    engine_.process (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), frames,
+    engine_.process (buffer.getArrayOfReadPointers(), getTotalNumInputChannels(),
+                     buffer.getArrayOfWritePointers(), getTotalNumOutputChannels(), frames,
                      std::span<const NoteEvent> (events_));
 }
 
@@ -144,9 +151,12 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
     if (! state.hasType (kStateTag) || version < 1 || ! parameters.isValid())
         return;
 
-    // Migrations from older versions go here, one step per version. State from a newer
-    // release loads too: unknown parameters are ignored, missing ones take defaults.
-    hostParameters_.replaceState (parameters.createCopy());
+    // One step per version. State from a newer release loads too: unknown parameters are
+    // ignored, missing ones take defaults.
+    auto migrated = parameters.createCopy();
+    if (version < 2)
+        migrateFrom1To2 (migrated);
+    hostParameters_.replaceState (migrated);
 }
 
 } // namespace mm

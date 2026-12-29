@@ -45,6 +45,7 @@ namespace
 
             case ParamScale::linear:
             case ParamScale::power:
+            case ParamScale::logarithmic:
                 break;
         }
 

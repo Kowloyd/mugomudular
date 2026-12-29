@@ -1,0 +1,38 @@
+#pragma once
+
+#include "dsp/Smoother.h"
+#include "dsp/StateVariable.h"
+#include "graph/Module.h"
+#include "params/Parameters.h"
+
+#include <array>
+
+namespace mm
+{
+
+/** Fixed filter bank with the 914's bands: a low-pass, twelve band-passes half an octave
+    apart from 125 Hz to 5.6 kHz, and a high-pass, each with its own level. The two outer
+    filters are first-order, which keeps them in phase with their neighbours where they overlap. */
+class FilterBankModule final : public Module
+{
+public:
+    enum Input : std::size_t { audioIn, numInputs };
+    enum Output : std::size_t { audioOut, numOutputs };
+
+    struct Settings { bool on = false; double mix = 1.0; std::array<double, kNumBankBands> levels {}; };
+
+    [[nodiscard]] const ModuleInfo& info() const noexcept override;
+    void prepare (double sampleRate) override;
+    void reset() noexcept override;
+    void process (const ProcessArgs&) noexcept override;
+    void set (const Settings&) noexcept;
+
+private:
+    std::array<StateVariable, kNumBankBands> bands_; ///< the first and last are unused
+    double lowState_ = 0.0, highState_ = 0.0;
+    std::array<double, kNumBankBands> g_ {};
+    std::array<Smoother, kNumBankBands> levels_;
+    Smoother wet_;
+};
+
+} // namespace mm

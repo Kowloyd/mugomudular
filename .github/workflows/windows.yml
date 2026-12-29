@@ -1,0 +1,22 @@
+# Started by hand only (Actions tab -> Windows build -> Run workflow). Pushing never starts a build.
+name: Windows build
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset windows -DMM_WARNINGS_AS_ERRORS=ON
+      - run: cmake --build --preset windows --parallel
+      - run: ctest --preset windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moog-modular-windows
+          path: |
+            build/windows/source/plugin/MoogModular_artefacts/Release/VST3
+            build/windows/source/plugin/MoogModular_artefacts/Release/Standalone

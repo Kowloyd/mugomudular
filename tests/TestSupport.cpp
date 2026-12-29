@@ -4,6 +4,8 @@
 
 #include <cstdlib>
 #include <new>
+#include <stdexcept>
+#include <string>
 
 namespace
 {
@@ -79,6 +81,25 @@ std::vector<double> powerSpectrum (const std::vector<double>& signal)
         power[i] = amplitude * amplitude;
     }
     return power;
+}
+
+void set (mm::Engine& engine, const char* id, float plain)
+{
+    const auto found = mm::findParameter (id);
+    if (! found)
+        throw std::runtime_error (std::string ("no such parameter: ") + id);
+    engine.parameters().set (*found, plain);
+}
+
+void makeBare (mm::Engine& engine)
+{
+    for (const auto* id : { "vco2.level", "vco3.level", "vco4.level", "analog.amount", "vco1.fine", "filter.resonance",
+                            "filter.track", "filter.env", "env1.velocity", "env1.attack" })
+        set (engine, id, 0.0f);
+    set (engine, "vco1.level", 100.0f);
+    set (engine, "filter.cutoff", 20000.0f);
+    set (engine, "env1.sustain", 100.0f);
+    set (engine, "env1.release", 20.0f);
 }
 
 std::vector<float> render (mm::Engine& engine, int numFrames, int blockSize, const std::vector<mm::NoteEvent>& events)

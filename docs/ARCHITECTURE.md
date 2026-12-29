@@ -1,7 +1,7 @@
 # Architecture
 
 This document fixes the decisions that later phases depend on. Items marked
-**[P1]** exist in the code today. Everything else names the phase that builds it.
+**[P1]** or **[P2]** exist in the code today. Everything else names the phase that builds it.
 
 ## 1. Layers
 
@@ -13,7 +13,7 @@ This document fixes the decisions that later phases depend on. Items marked
   source/core       C++20 standard library only
       engine/       Engine -> voices -> output                          [P1]
       graph/        Module contract [P1]; registry, patches, scheduler   P4
-      modules/      VCO, VCA [P1]; mixer, filters, envelopes             P2, P5
+      modules/      VCO, VCA, noise, mixer, filters [P1, P2]; utilities    P5
       dsp/          Reusable maths with no idea of ports or patches     [P1]
       midi/         Events, held-key logic [P1]; allocator, MPE          P3
       params/       The single parameter table and lock-free store      [P1]
@@ -83,8 +83,8 @@ instantiated once per voice, plus one global instance:
 **Swapping without clicks.** Unchanged modules keep their state objects. Audio cables
 that appear or disappear are faded over a few milliseconds.
 
-`Module` **[P1]** already takes any frame count from 1 to 32 for this reason, and the
-Phase 1 VCO and VCA are real implementations of it.
+`Module` **[P1]** already takes any frame count from 1 to 32 for this reason. The fixed voice
+uses it today: with feedback turned up, mixer to VCA runs one sample at a time **[P2]**.
 
 ## 6. Parameters
 
@@ -121,10 +121,10 @@ See `DSP.md` for figures and rationale.
 | Topic | Decision | Phase |
 |-------|----------|-------|
 | Oscillator | Event-driven 32-tap BLEP/BLAMP with simultaneous outputs | **[P1]** |
-| Hard and soft sync, audio-rate FM | Same event mechanism; sync adds a step of any height | P2 |
-| Ladder filter (904A) | Four trapezoidal stages, zero-delay feedback, `tanh` per stage, bounded Newton iteration | P2 |
-| Oversampling | Per nonlinear module: 1x, 2x, 4x, 8x; polyphase half-band; default 2x | P2 |
-| Analogue variation | Seeded per voice and per component, bounded in cents, a single amount control, exactly zero when off | P2 |
+| Hard and soft sync, audio-rate FM | Same event mechanism; sync signals carry sub-sample timing | **[P2]** |
+| Ladder filter (904A) | Four trapezoidal stages, zero-delay feedback, `tanh` per stage, bounded Newton iteration | **[P2]** |
+| Oversampling | Per nonlinear module: 1x, 2x, 4x, 8x; polyphase half-band; default 2x | **[P2]** |
+| Analogue variation | Seeded per voice and per component, bounded in cents, a single amount control, exactly zero when off | **[P2]** |
 | CPU | Structure-of-arrays, four voices per SIMD lane, after correctness is proven by scalar reference | P10, layout from P3 |
 
 ## 9. State and presets
@@ -141,13 +141,13 @@ graphs it crossfades two engines, because cables cannot be interpolated (P7).
 
 1. **904C.** The specification calls it a filter bank. The original 904-C is a *filter
    coupler*: it joins a 904A and a 904B for band-pass or band-reject. The fixed filter banks
-   were the 907 and 914. Phase 2 implements the 904C as a coupler **and** adds a separate
-   914-style bank, so both functions exist.
+   were the 907 and 914. The 904C is implemented as a coupler, **and** there is a separate
+   914-style bank, so both functions exist **[P2]**.
 2. **MIDI clock sync.** Most hosts keep MIDI clock away from plugins. Clock sync will work in
    the standalone app; plugins follow host tempo and transport.
 3. **MIDI output from AU.** Support varies by host. VST3 and standalone are the dependable routes.
 4. **External audio input.** This adds an input bus and so changes the plugin's bus layout. It
-   arrives with the mixer in Phase 2, before any public release, and must not change afterwards.
+   arrived with the mixer in Phase 2, before any public release, and must not change afterwards.
 5. **250 factory presets.** These need filter, envelopes, modulation, sequencer and effects, so
    Phase 7 can only complete presets that do not use effects. The rest follow Phase 8. Each needs
    listening by a person; automated tests can prove only that a preset is valid, audible and distinct.

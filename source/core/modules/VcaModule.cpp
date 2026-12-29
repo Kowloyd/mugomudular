@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 
 namespace mm
 {
@@ -13,12 +14,16 @@ namespace
     {{
         { "in",   "In",   SignalType::audio },
         { "gain", "Gain", SignalType::cv },
+        { "mod",  "Mod",  SignalType::audio },
     }};
 
     constexpr std::array<PortInfo, VcaModule::numOutputs> kOutputs
     {{
         { "out", "Out", SignalType::audio },
     }};
+
+    /** About 40 dB between unity and one tenth of full control. */
+    constexpr double kCurve = 5.0;
 
     constexpr ModuleInfo kInfo { "vca", "Voltage Controlled Amplifier", kInputs, kOutputs };
 }
@@ -35,6 +40,7 @@ void VcaModule::process (const ProcessArgs& args) noexcept
 
     const auto* in   = args.inputs[audioIn];
     const auto* gain = args.inputs[gainIn];
+    const auto* modulation = args.inputs[modulationIn];
 
     if (in == nullptr || gain == nullptr)
     {
@@ -43,7 +49,14 @@ void VcaModule::process (const ProcessArgs& args) noexcept
     }
 
     for (int i = 0; i < args.numFrames; ++i)
-        out[i] = in[i] * std::max (0.0, gain[i]);
+    {
+        auto g = std::max (0.0, gain[i]);
+        if (response_ == Response::exponential)
+            g = std::expm1 (kCurve * std::min (g, 2.0)) / std::expm1 (kCurve);
+        if (modulation != nullptr)
+            g *= std::max (0.0, 1.0 + modulation[i]);
+        out[i] = in[i] * g;
+    }
 }
 
 } // namespace mm

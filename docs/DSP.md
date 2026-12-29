@@ -44,22 +44,65 @@ crossfade for 16 samples until its delay line is full; otherwise it would enter 
 Glide is a one-pole on pitch volts, like a capacitor charging. The knob shows the time to cover about
 98 % of the interval (four time constants).
 
-## Ladder filter [Phase 2 design]
+## Sync and FM [implemented]
 
-Four one-pole stages with trapezoidal integrators; `tanh` at the input and in each stage, representing
-the transistor pairs; global feedback `k` from 0 to slightly above 4, where the linear circuit starts
-to oscillate. The implicit loop is solved per sample by Newton iteration, starting from the previous
-sample and limited to a fixed number of steps, so worst-case time is bounded. This keeps cutoff tuning
-correct at high resonance and under audio-rate modulation, where a unit delay in the loop would detune it.
+A sync signal is 0 except when the master starts a cycle; its value then encodes how far before the
+sample that happened. The slave is advanced to that instant, jumped, and advanced again, with a step and a
+slope correction for each waveform. Measured aliasing below 18.5 kHz for hard sync at 446 Hz and ratios up to
+5.13: -90 dB or better.
 
-Acceptance tests: -24 dB/octave slope; self-oscillation within a few cents of the 1 V/octave setting
-across the keyboard; low-frequency loss as resonance rises, as in the original circuit; stability with
-full-scale noise on every input at every sample rate and oversampling factor.
+Soft sync accepts the pulse only in the last quarter of the slave's cycle, so it locks near-matching
+intervals and leaves others alone. Linear FM stops at zero frequency; it does not run backwards.
 
-904B: the same solver in a high-pass arrangement. 904C: coupler, series for band-pass and parallel for
-band-reject. 914: fixed band-pass bank with low and high shelves.
+## Analogue character [implemented]
 
-## Phase 1 limits, by design
+Each oscillator has a fixed tolerance and a slow random drift, plus one drift shared by all, and the filter has
+its own. Everything is seeded, so renders repeat exactly. Limits at 100 %: 8 cents per oscillator, 3 cents
+shared, a quarter of a semitone for the filter. At 0 % the pitch error measures under 0.01 cent.
 
-There is no filter, envelope, noise or mixer yet, so the raw oscillator is bright and organ-like. The
-gate contour is fixed (1 ms rise, 6 ms fall time constants) and velocity has no effect until ADSRs arrive.
+## Ladder filter 904A [implemented]
+
+Four trapezoidal stages, `dv/dt = w (sat(in) - sat(v))`, with global feedback `k`. The implicit loop is solved
+by Newton's method starting from the previous sample, with at most eight steps. The Jacobian is bidiagonal plus
+one corner, so a step costs one small elimination. `sat` is a rational tanh, accurate to 0.0007.
+
+| Property | Measured |
+|---|---|
+| Small-signal response against the ideal ladder, 44.1 to 192 kHz, up to 80 % resonance | within 0.4 dB |
+| Slope | 24 dB/octave |
+| Self-oscillation pitch, notes 36 to 96, 44.1 and 96 kHz | within 0.3 cent |
+| Full-scale noise on input and cutoff, maximum resonance and drive, every rate and factor | bounded |
+
+*Tuning.* Saturation flattens a real oscillating ladder and this one too (49 cents at full resonance). The
+measured curve is corrected, as a technician would trim the hardware.
+*Bass.* Resonance removes lows by `1 / (1 + k)`, as in the original circuit. BASS restores them if wanted.
+*Drive aliasing.* 4.9 kHz sine at +18 dB drive, 44.1 kHz: -22 dB at 1x, -54 dB at 2x, -109 dB at 4x, -120 dB at
+8x. Use 4x or 8x for hard drive on high notes.
+
+## 904B, 904C, 914 and multimode [implemented]
+
+* **904B**: saturating input, four one-pole high-passes, no resonance, like the original. Its cutoff stops at a
+  quarter of the internal rate, which matters only at 1x.
+* **904C**: coupler. Cutoff becomes the centre and WIDTH the distance between both filters: in series for
+  band-pass, in parallel for band-reject. Changing mode fades through silence for 4 ms.
+* **914**: twelve band-passes half an octave apart, plus first-order low and high ends. With every band fully up
+  the response stays within -2.4 and +4.8 dB.
+* **Multimode**: linear two-pole filter. Low-pass and high-pass lose level as resonance rises.
+
+These follow published behaviour of the modules. They have **not** been compared with recordings of hardware.
+
+## Noise [implemented]
+
+Seeded white noise with constant power per hertz at any sample rate. Pink is six pole-zero pairs, within 0.8 dB of
+-3 dB/octave from 100 Hz to 20 kHz.
+
+## Envelopes [implemented]
+
+Segment times are exact to two samples at every rate, for all curves. Types: ADSR, AR, and Loop, which repeats
+attack and decay while the key is held. Triggers: Multi (every key), Single (first key only), Reset (each key falls
+to zero in 1.5 ms and starts again). The shortest segment is 0.3 ms, to avoid clicks.
+
+## Level safety [implemented]
+
+The feedback return is AC-coupled and saturated. The final output is untouched up to +6 dBFS and rounded off to a
+ceiling of +12 dBFS, so no patch can produce more.

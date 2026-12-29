@@ -18,7 +18,7 @@ namespace
         std::vector<double> inc (total, increment), widths (total, width), out (total);
         VcoCore::Outputs outputs {};
         outputs[wave] = out.data();
-        core.process (inc.data(), widths.data(), outputs, static_cast<int> (total));
+        core.process ({ inc.data(), widths.data() }, outputs, nullptr, static_cast<int> (total));
         return { out.end() - static_cast<std::ptrdiff_t> (length), out.end() };
     }
 
@@ -109,7 +109,7 @@ MM_TEST ("Oscillator", "pulse stays bounded under fast width and pitch sweeps")
         inc[i]   = 0.24 * (1.0 + std::sin (t * 0.0371));            // through zero to beyond the clamp
         width[i] = 0.5 + 0.6 * std::sin (t * 0.213);                // beyond both clamps
     }
-    core.process (inc.data(), width.data(), { saw.data(), tri.data(), pulse.data(), sine.data() }, static_cast<int> (length));
+    core.process ({ inc.data(), width.data() }, { saw.data(), tri.data(), pulse.data(), sine.data() }, nullptr, static_cast<int> (length));
 
     double worst = 0.0;
     for (std::size_t i = 0; i < length; ++i)
@@ -127,12 +127,72 @@ MM_TEST ("Oscillator", "an output joining later matches one that ran from the st
     always[VcoCore::pulse] = outA.data();
     other[VcoCore::sine]   = scratch.data();
 
-    a.process (inc.data(), width.data(), always, length);
-    b.process (inc.data(), width.data(), other, length);
-    a.process (inc.data(), width.data(), always, length);
+    a.process ({ inc.data(), width.data() }, always, nullptr, length);
+    b.process ({ inc.data(), width.data() }, other, nullptr, length);
+    a.process ({ inc.data(), width.data() }, always, nullptr, length);
     other[VcoCore::pulse] = outB.data();
-    b.process (inc.data(), width.data(), other, length);
+    b.process ({ inc.data(), width.data() }, other, nullptr, length);
 
     for (std::size_t i = 64; i < outA.size(); ++i)
         CHECK_NEAR (outA[i], outB[i], 1e-12);
+}
+
+MM_TEST ("Oscillator", "hard sync: slave takes the master's pitch and stays free of aliasing")
+{
+    constexpr std::size_t bin = 331; // about 446 Hz at 44.1 kHz
+    constexpr std::size_t total = kFft + 4096;
+    for (const auto ratio : { 1.37, 2.71, 5.13 })
+        for (std::size_t w = 0; w < VcoCore::numWaves; ++w)
+        {
+            VcoCore master, slave;
+            std::vector<double> inc (total, static_cast<double> (bin) / kFft), fast (total, ratio * bin / kFft), width (total, 0.3);
+            std::vector<double> sync (total), out (total);
+            VcoCore::Outputs outputs {};
+            outputs[w] = out.data();
+            master.process ({ inc.data(), width.data() }, {}, sync.data(), static_cast<int> (total));
+            slave.process ({ fast.data(), width.data(), sync.data(), VcoCore::Sync::hard }, outputs, nullptr, static_cast<int> (total));
+
+            const auto power = mmtest::powerSpectrum ({ out.end() - static_cast<std::ptrdiff_t> (kFft), out.end() });
+            double harmonics = 0.0, worst = 0.0;
+            for (std::size_t i = 1; i < static_cast<std::size_t> (0.42 * kFft); ++i)
+                if (i % bin == 0)
+                    harmonics = std::max (harmonics, power[i]);
+                else
+                    worst = std::max (worst, power[i]);
+            const auto alias = 10.0 * std::log10 (worst / harmonics);
+            std::cout << "    " << std::setw (8) << kNames[w] << " synced at ratio " << std::setprecision (2) << ratio
+                      << ": worst alias " << std::setprecision (1) << alias << " dB\n";
+            CHECK (alias < -60.0);
+        }
+}
+
+MM_TEST ("Oscillator", "soft sync locks a nearly matching slave and leaves a distant one alone")
+{
+    const auto measure = [] (double ratio, VcoCore::Sync mode)
+    {
+        constexpr std::size_t total = 100000;
+        VcoCore master, slave;
+        std::vector<double> inc (total, 0.005), fast (total, 0.005 * ratio), width (total, 0.5), sync (total), out (total);
+        VcoCore::Outputs outputs {};
+        outputs[VcoCore::sine] = out.data();
+        master.process ({ inc.data(), width.data() }, {}, sync.data(), static_cast<int> (total));
+        std::vector<double> cycles (total);
+        slave.process ({ fast.data(), width.data(), sync.data(), mode }, outputs, cycles.data(), static_cast<int> (total));
+        return static_cast<double> (std::count_if (cycles.begin(), cycles.end(), [] (double c) { return c > 0.0; })) / (total * 0.005);
+    };
+    CHECK_NEAR (measure (0.9, VcoCore::Sync::off), 0.9, 0.01);
+    CHECK_NEAR (measure (0.9, VcoCore::Sync::soft), 1.0, 0.01);
+    CHECK_NEAR (measure (0.6, VcoCore::Sync::soft), 2.0 / 3.0, 0.01) /* every third master cycle catches it */;
+}
+
+MM_TEST ("Oscillator", "restart sends the phase to the requested point")
+{
+    VcoCore core;
+    std::vector<double> inc (64, 0.001), width (64, 0.5), out (64);
+    VcoCore::Outputs outputs {};
+    outputs[VcoCore::saw] = out.data();
+    core.process ({ inc.data(), width.data() }, outputs, nullptr, 40);
+    core.restart();
+    core.process ({ inc.data(), width.data(), nullptr, VcoCore::Sync::off, 0.25 }, outputs, nullptr, 10);
+    CHECK_NEAR (core.phase(), 0.26, 1e-9);
 }

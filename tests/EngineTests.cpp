@@ -37,6 +37,7 @@ MM_TEST ("Engine", "silent until played, silent again after release, at every sa
     for (const auto rate : mmtest::kSampleRates)
     {
         Engine engine;
+        mmtest::makeBare (engine);
         engine.prepare (rate);
         const auto second = static_cast<int> (rate);
         CHECK (peakOf (render (engine, second / 10, 512, {})) == 0.0);
@@ -53,7 +54,8 @@ MM_TEST ("Engine", "in tune within 0.05 cent at every sample rate")
         for (const auto note : { 36, 57, 69, 93 })
         {
             Engine engine;
-            engine.parameters().set (ParamId::vco1Waveform, 4.0f); // sine
+            mmtest::makeBare (engine);
+            engine.parameters().set (vcoParam (0, VcoParam::waveform), 4.0f); // sine
             engine.prepare (rate);
             const auto x = render (engine, static_cast<int> (rate * 1.5), 256, { noteOn (0, note) });
             const auto f = mmtest::measureFrequency (tail (x, static_cast<std::size_t> (rate)), rate);
@@ -64,11 +66,12 @@ MM_TEST ("Engine", "in tune within 0.05 cent at every sample rate")
 MM_TEST ("Engine", "range, semitone, fine tune, master tune and bend add up")
 {
     Engine engine;
+    mmtest::makeBare (engine);
     auto& p = engine.parameters();
-    p.set (ParamId::vco1Waveform, 4.0f);
-    p.set (ParamId::vco1Range, 1.0f);       // 16', one octave down
-    p.set (ParamId::vco1Semitone, 7.0f);
-    p.set (ParamId::vco1Fine, -30.0f);
+    p.set (vcoParam (0, VcoParam::waveform), 4.0f);
+    p.set (vcoParam (0, VcoParam::range), 2.0f);       // 16', one octave down
+    p.set (vcoParam (0, VcoParam::semitone), 7.0f);
+    p.set (vcoParam (0, VcoParam::fine), -30.0f);
     p.set (ParamId::masterTune, 10.0f);
     p.set (ParamId::pitchBendRange, 12.0f);
     engine.prepare (48000.0);
@@ -85,8 +88,9 @@ MM_TEST ("Engine", "output is bit-identical for any host block size")
     for (const auto block : { 20000, 1, 7, 32, 64, 441, 512, 1024 })
     {
         Engine engine;
+        mmtest::makeBare (engine);
         engine.parameters().set (ParamId::glideTime, 200.0f);
-        engine.parameters().set (ParamId::vco1Waveform, 3.0f);
+        engine.parameters().set (vcoParam (0, VcoParam::waveform), 3.0f);
         engine.prepare (44100.0);
         const auto x = render (engine, 20000, block, events);
         if (reference.empty())
@@ -98,7 +102,8 @@ MM_TEST ("Engine", "output is bit-identical for any host block size")
 MM_TEST ("Engine", "events take effect at their exact sample")
 {
     Engine engine;
-    engine.parameters().set (ParamId::vco1Waveform, 1.0f);
+    mmtest::makeBare (engine);
+    engine.parameters().set (vcoParam (0, VcoParam::waveform), 1.0f);
     engine.prepare (48000.0);
     const auto x = render (engine, 2048, 2048, { noteOn (777, 60) });
     for (std::size_t i = 0; i < 777; ++i)
@@ -109,7 +114,8 @@ MM_TEST ("Engine", "events take effect at their exact sample")
 MM_TEST ("Engine", "last-note priority returns to the held key")
 {
     Engine engine;
-    engine.parameters().set (ParamId::vco1Waveform, 4.0f);
+    mmtest::makeBare (engine);
+    engine.parameters().set (vcoParam (0, VcoParam::waveform), 4.0f);
     engine.prepare (48000.0);
     const auto pitch = [&] (const std::vector<NoteEvent>& e)
     {
@@ -125,6 +131,7 @@ MM_TEST ("Engine", "last-note priority returns to the held key")
 MM_TEST ("Engine", "same-sample note off and note on keeps the voice sounding")
 {
     Engine engine;
+    mmtest::makeBare (engine);
     engine.prepare (48000.0);
     (void) render (engine, 4800, 256, { noteOn (0, 48) });
     const auto x = render (engine, 9600, 256, { noteOff (100, 48), noteOn (100, 48) });
@@ -136,7 +143,8 @@ MM_TEST ("Engine", "waveform and level changes while playing do not click")
 {
     // At 40 Hz a sine moves slowly, so any large sample-to-sample jump is a click.
     Engine engine;
-    engine.parameters().set (ParamId::vco1Waveform, 4.0f);
+    mmtest::makeBare (engine);
+    engine.parameters().set (vcoParam (0, VcoParam::waveform), 4.0f);
     engine.parameters().set (ParamId::masterLevel, 0.0f);
     engine.prepare (48000.0);
     auto x = render (engine, 9601, 480, { noteOn (0, 27) });
@@ -146,10 +154,10 @@ MM_TEST ("Engine", "waveform and level changes while playing do not click")
         const auto more = render (engine, 9601, 480, {});
         x.insert (x.end(), more.begin(), more.end());
     };
-    change (ParamId::vco1Waveform, 2.0f);
-    change (ParamId::vco1Waveform, 4.0f);
-    change (ParamId::vco1Level, 0.0f);
-    change (ParamId::vco1Level, 100.0f);
+    change (vcoParam (0, VcoParam::waveform), 2.0f);
+    change (vcoParam (0, VcoParam::waveform), 4.0f);
+    change (vcoParam (0, VcoParam::level), 0.0f);
+    change (vcoParam (0, VcoParam::level), 100.0f);
     change (ParamId::masterLevel, -60.0f);
 
     double jump = 0.0;
@@ -161,6 +169,7 @@ MM_TEST ("Engine", "waveform and level changes while playing do not click")
 MM_TEST ("Engine", "process never allocates")
 {
     Engine engine;
+    mmtest::makeBare (engine);
     engine.prepare (48000.0);
     std::vector<float> left (512), right (512);
     float* channels[] { left.data(), right.data() };
@@ -178,7 +187,7 @@ MM_TEST ("Engine", "process never allocates")
     {
         for (int block = 0; block < 200; ++block)
         {
-            engine.parameters().set (ParamId::vco1Waveform, static_cast<float> (block % 5));
+            engine.parameters().set (vcoParam (0, VcoParam::waveform), static_cast<float> (block % 5));
             engine.process (channels, 2, 512, std::span<const NoteEvent> (events));
         }
     });
@@ -189,6 +198,8 @@ MM_TEST ("Engine", "process never allocates")
 MM_TEST ("Engine", "mono, stereo, double precision and empty blocks agree")
 {
     Engine a, b;
+    mmtest::makeBare (a);
+    mmtest::makeBare (b);
     a.prepare (44100.0);
     b.prepare (44100.0);
     std::vector<float> mono (300);
@@ -245,7 +256,7 @@ MM_TEST ("Stress", "random events and parameters stay finite, bounded and recove
                 worst = std::max (worst, std::isfinite (v) ? static_cast<double> (std::abs (v)) : 1e9);
         }
 
-        CHECK (worst < 5.0);
+        CHECK (worst <= 4.0);
         CHECK (engine.faultCount() == 0);
 
         (void) render (engine, static_cast<int> (rate), 512, { { 0, NoteEvent::Type::allSoundOff, 0, 0, 0.0f } });
@@ -256,6 +267,7 @@ MM_TEST ("Stress", "random events and parameters stay finite, bounded and recove
 MM_TEST ("Stress", "parameters may be written from another thread while processing")
 {
     Engine engine;
+    mmtest::makeBare (engine);
     engine.prepare (48000.0);
     std::atomic<bool> stop { false };
     std::thread writer ([&]
@@ -266,7 +278,7 @@ MM_TEST ("Stress", "parameters may be written from another thread while processi
     const auto x = render (engine, 480000, 128, { noteOn (0, 48) });
     stop = true;
     writer.join();
-    CHECK (peakOf (x) < 5.0);
+    CHECK (peakOf (x) <= 4.0);
     CHECK (engine.faultCount() == 0);
 }
 
@@ -275,7 +287,8 @@ MM_TEST ("Stress", "ten minutes of continuous playing: no drift, no faults, CPU 
     constexpr double rate = 48000.0;
     constexpr int seconds = 600;
     Engine engine;
-    engine.parameters().set (ParamId::vco1Waveform, 4.0f);
+    mmtest::makeBare (engine);
+    engine.parameters().set (vcoParam (0, VcoParam::waveform), 4.0f);
     engine.prepare (rate);
 
     const auto begin = std::chrono::steady_clock::now();
@@ -286,6 +299,6 @@ MM_TEST ("Stress", "ten minutes of continuous playing: no drift, no faults, CPU 
 
     CHECK_NEAR (centsBetween (mmtest::measureFrequency (x, rate), 440.0), 0.0, 0.01);
     CHECK (engine.faultCount() == 0);
-    std::cout << "    one voice, one oscillator at 48 kHz: " << std::fixed << std::setprecision (2)
+    std::cout << "    one voice, all modules running, 2x oversampling, 48 kHz: " << std::fixed << std::setprecision (2)
               << 100.0 * elapsed / seconds << " % of one core\n";
 }

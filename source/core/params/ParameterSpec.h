@@ -11,6 +11,7 @@ enum class ParamScale
 {
     linear,
     power,    ///< plain = min + (max - min) * n^curve. Allows min == 0 (times, for example).
+    logarithmic, ///< equal ratios per turn; min must be above 0 (frequencies)
     choice,   ///< integer index into ParameterSpec::choices
     integer
 };

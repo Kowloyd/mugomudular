@@ -28,6 +28,12 @@ inline mm::NoteEvent noteOff (int offset, int note)
     return { offset, mm::NoteEvent::Type::noteOff, 0, static_cast<std::uint8_t> (note), 0.0f };
 }
 
+/** Reduces the default sound to one perfectly stable oscillator with the filter open. */
+void makeBare (mm::Engine&);
+
+/** Shorthand for a parameter found by its persistent ID. */
+void set (mm::Engine&, const char* id, float plain);
+
 /** Counts heap allocations made by this thread while in scope. */
 class AllocationCounter
 {

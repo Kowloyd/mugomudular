@@ -62,12 +62,17 @@ cmake --preset core && cmake --build --preset core && ctest --preset core
 build/core/tools/mm_render demo.wav
 ```
 
+## Windows build on GitHub
+
+`.github/workflows/windows.yml` builds and tests the VST3 and the standalone app. It never runs by itself: open the
+repository's *Actions* tab, choose *Windows build*, then *Run workflow*. The finished files are attached to the run.
+
 ## Options
 
 | Option | Default | Purpose |
 |---|---|---|
 | `MM_BUILD_PLUGIN`, `MM_BUILD_TESTS`, `MM_BUILD_TOOLS` | ON | Choose what to build |
 | `MM_PRODUCT_NAME` and the identity options beside it | | Rename the instrument in one place |
-| `MM_WARNINGS_AS_ERRORS` | OFF | On in CI |
+| `MM_WARNINGS_AS_ERRORS` | OFF | On in the Windows workflow |
 | `MM_SANITIZE` | empty | `address,undefined` or `thread` |
 | `MM_LINUX_MINIMAL_DEPS` | OFF | For machines without audio libraries. The standalone app is then silent |
