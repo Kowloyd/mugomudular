@@ -1,0 +1,66 @@
+#pragma once
+
+#include "HostParameters.h"
+#include "engine/Engine.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <array>
+#include <vector>
+
+namespace mm
+{
+
+/** Adapts the engine to JUCE: buffers, MIDI translation, host parameters and state.
+    No sound is generated here. */
+class PluginProcessor final : public juce::AudioProcessor
+{
+public:
+    PluginProcessor();
+
+    void prepareToPlay (double sampleRate, int maximumExpectedSamplesPerBlock) override;
+    void releaseResources() override {}
+    void reset() override;
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlock (juce::AudioBuffer<double>&, juce::MidiBuffer&) override;
+    bool supportsDoublePrecisionProcessing() const override { return true; }
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.05; }
+
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return "Default"; }
+    void changeProgramName (int, const juce::String&) override {}
+
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void* data, int sizeInBytes) override;
+
+    juce::AudioProcessorValueTreeState& hostParameters() noexcept { return hostParameters_; }
+    juce::MidiKeyboardState& keyboard() noexcept { return keyboard_; }
+    Engine& engine() noexcept { return engine_; }
+
+private:
+    template <typename Sample>
+    void processAny (juce::AudioBuffer<Sample>&, juce::MidiBuffer&);
+
+    void collectEvents (const juce::MidiBuffer&, int numFrames);
+
+    Engine engine_;
+    juce::MidiKeyboardState keyboard_;
+    juce::AudioProcessorValueTreeState hostParameters_;
+    std::array<std::atomic<float>*, kNumParams> hostValues_ {};
+    std::vector<NoteEvent> events_;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginProcessor)
+};
+
+} // namespace mm

@@ -1,0 +1,155 @@
+# Architecture
+
+This document fixes the decisions that later phases depend on. Items marked
+**[P1]** exist in the code today. Everything else names the phase that builds it.
+
+## 1. Layers
+
+```
+  Host / DAW
+      |
+  source/plugin     JUCE: buffers, MIDI translation, host parameters, state, GUI
+      |             (one direction only: plugin knows core, core never knows plugin)
+  source/core       C++20 standard library only
+      engine/       Engine -> voices -> output                          [P1]
+      graph/        Module contract [P1]; registry, patches, scheduler   P4
+      modules/      VCO, VCA [P1]; mixer, filters, envelopes             P2, P5
+      dsp/          Reusable maths with no idea of ports or patches     [P1]
+      midi/         Events, held-key logic [P1]; allocator, MPE          P3
+      params/       The single parameter table and lock-free store      [P1]
+      sequencer/    Step sequencer, arpeggiator, clocks                  P6
+      presets/      Format, migration, library                           P7
+      effects/      Stereo rack after the voices                         P8
+```
+
+The core is a separate CMake target that does not link JUCE, so a stray include
+fails to compile. All core tests run without JUCE, a GUI or an audio device.
+
+## 2. Signal conventions [P1]
+
+| Signal  | Range                 | Notes |
+|---------|-----------------------|-------|
+| Audio   | nominal -1..+1        | 64-bit inside; converted once, at the host buffer |
+| CV      | volts                 | Pitch is 1 V/octave; 0 V = MIDI note 60 |
+| Gate    | 0 or 1                | Level-sensitive |
+| Trigger | 1 for one sample      | Edge-sensitive |
+
+Pitch stays in volts until the oscillator, so glide, bend, envelopes and FM simply
+add up as they do on a patch panel. A null input pointer is an unpatched jack; a
+null output pointer means nothing listens, and the module skips that work.
+
+## 3. Time
+
+* The engine cuts each host block at every event and at 32 samples **[P1]**. Events
+  therefore land on their exact sample.
+* Smoothing advances per sample, never per block. Output is bit-identical for any
+  host buffer size, and a test enforces it **[P1]**.
+* Host automation arrives through JUCE as one value per block and is smoothed.
+  Sequencer and modulation signals are ordinary audio-rate buffers, so they are
+  sample-accurate by construction (P5, P6).
+
+## 4. Threads and realtime rules
+
+| Data | Direction | Mechanism |
+|------|-----------|-----------|
+| Parameter values | host, GUI -> audio | one relaxed atomic each **[P1]** |
+| Meters, gate lamp | audio -> GUI | atomics **[P1]** |
+| Patch graph | message -> audio | immutable compiled plan, atomic pointer swap (P4) |
+| Retired plans | audio -> message | lock-free single-producer queue; freed off the audio thread (P4) |
+| Scope and analyser data | audio -> GUI | lock-free ring, overwrites when full (P9) |
+
+`prepare()` may allocate. Nothing reachable from `process()` may allocate, lock, block
+or throw. A test replaces the global allocator and fails on a single allocation.
+
+## 5. The patch graph (P4)
+
+**One patch, many voices.** The user edits one patch. It is compiled into a plan and
+instantiated once per voice, plus one global instance:
+
+* *Voice* modules (VCO, filter, VCA, envelope) run once per sounding voice.
+* *Global* modules (free LFO, clock, sequencer, noise, effects) run once.
+* A cable from global to voice is broadcast. A cable from voice to global is summed.
+
+**Compiling a patch**, on the message thread:
+
+1. Validate: ports exist, types are compatible, limits are respected.
+2. Find strongly connected components (Tarjan). A component without a cycle is
+   scheduled in topological order and runs in 32-sample blocks.
+3. A component with a cycle is a feedback patch. One cable in it receives an explicit
+   one-sample delay, and the component runs one sample at a time. Only the modules
+   inside the loop pay that cost. A cycle is never silently broken or left undefined.
+4. Assign preallocated buffers and publish the finished plan.
+
+**Swapping without clicks.** Unchanged modules keep their state objects. Audio cables
+that appear or disappear are faded over a few milliseconds.
+
+`Module` **[P1]** already takes any frame count from 1 to 32 for this reason, and the
+Phase 1 VCO and VCA are real implementations of it.
+
+## 6. Parameters
+
+`params/Parameters.h` is the only definition of ID, range, default, unit and scaling
+**[P1]**. The host layout, GUI, text conversion, store and state all derive from it.
+Bad tables fail at compile time.
+
+**Fixed host parameters and a dynamic rack conflict**, because plugin hosts do not
+reliably accept parameters that come and go. The resolution:
+
+* The standard cabinet (four VCOs, mixer, filters, envelopes, macros, effects) has
+  permanent host parameters with permanent IDs.
+* Modules the user adds keep their parameters in the patch. To automate one, the user
+  assigns it to one of 64 generic *Patch Control* host slots (P4).
+
+IDs are append-only. A test holds the list for release 1.
+
+## 7. Voices (P3)
+
+Two separate engines behind one interface:
+
+* **MonoEngine** owns key priority, legato, retrigger and glide. `MonoVoice` **[P1]** is
+  its first stage: last-note priority, glide and a click-free gate.
+* **PolyEngine** owns 16 voices, allocation strategies, stealing, sustain and MPE. A
+  stolen voice fades for about 2 ms before it restarts.
+
+Idle voices are skipped once their amplifier has closed, while their oscillator phase
+is advanced arithmetically so that free-running behaviour is kept.
+
+## 8. Main DSP decisions
+
+See `DSP.md` for figures and rationale.
+
+| Topic | Decision | Phase |
+|-------|----------|-------|
+| Oscillator | Event-driven 32-tap BLEP/BLAMP with simultaneous outputs | **[P1]** |
+| Hard and soft sync, audio-rate FM | Same event mechanism; sync adds a step of any height | P2 |
+| Ladder filter (904A) | Four trapezoidal stages, zero-delay feedback, `tanh` per stage, bounded Newton iteration | P2 |
+| Oversampling | Per nonlinear module: 1x, 2x, 4x, 8x; polyphase half-band; default 2x | P2 |
+| Analogue variation | Seeded per voice and per component, bounded in cents, a single amount control, exactly zero when off | P2 |
+| CPU | Structure-of-arrays, four voices per SIMD lane, after correctness is proven by scalar reference | P10, layout from P3 |
+
+## 9. State and presets
+
+State carries a version number **[P1]**. Loading migrates one version at a time; unknown
+parameters are ignored and missing ones take defaults, so projects open in both older and
+newer releases. Damaged data leaves the current sound untouched **[P1]**. From P4 the same
+document also holds modules, cables and layout.
+
+Morphing between two presets with the same graph interpolates parameters. Between different
+graphs it crossfades two engines, because cables cannot be interpolated (P7).
+
+## 10. Points in the specification that need care
+
+1. **904C.** The specification calls it a filter bank. The original 904-C is a *filter
+   coupler*: it joins a 904A and a 904B for band-pass or band-reject. The fixed filter banks
+   were the 907 and 914. Phase 2 implements the 904C as a coupler **and** adds a separate
+   914-style bank, so both functions exist.
+2. **MIDI clock sync.** Most hosts keep MIDI clock away from plugins. Clock sync will work in
+   the standalone app; plugins follow host tempo and transport.
+3. **MIDI output from AU.** Support varies by host. VST3 and standalone are the dependable routes.
+4. **External audio input.** This adds an input bus and so changes the plugin's bus layout. It
+   arrives with the mixer in Phase 2, before any public release, and must not change afterwards.
+5. **250 factory presets.** These need filter, envelopes, modulation, sequencer and effects, so
+   Phase 7 can only complete presets that do not use effects. The rest follow Phase 8. Each needs
+   listening by a person; automated tests can prove only that a preset is valid, audible and distinct.
+6. **"Faithful" sound.** Models can be checked against published circuit behaviour. A claim of
+   authenticity needs comparison with recordings of real hardware.

@@ -1,0 +1,52 @@
+#pragma once
+
+#include "dsp/Smoother.h"
+#include "dsp/VcoCore.h"
+#include "graph/Module.h"
+
+#include <array>
+
+namespace mm
+{
+
+/** Voltage-controlled oscillator, 1 V/octave, with a selected output and
+    individual waveform outputs that can all be used at once. */
+class VcoModule final : public Module
+{
+public:
+    enum Input : std::size_t { pitchIn, numInputs };
+    enum Output : std::size_t { mainOut, sawOut, triangleOut, pulseOut, sineOut, numOutputs };
+    enum class Waveform { sawtooth, square, triangle, pulse, sine };
+
+    struct Settings
+    {
+        Waveform waveform    = Waveform::sawtooth;
+        int octave           = 0;     ///< relative to 8'
+        int semitones        = 0;
+        double fineCents     = 0.0;
+        double pulseWidth    = 0.25;  ///< 0..1, ignored by Waveform::square
+        double level         = 1.0;   ///< main output only
+    };
+
+    [[nodiscard]] const ModuleInfo& info() const noexcept override;
+    void prepare (double sampleRate) override;
+    void reset() noexcept override;
+    void process (const ProcessArgs&) noexcept override;
+
+    void set (const Settings&) noexcept;
+
+private:
+    using Buffer = std::array<double, static_cast<std::size_t> (kMaxModuleFrames)>;
+
+    VcoCore core_;
+    double sampleRate_ = 44100.0;
+    double switchedVolts_ = 0.0;
+    Smoother fineVolts_, width_, level_;
+    std::array<Smoother, VcoCore::numWaves> waveGain_;
+    std::array<bool, VcoCore::numWaves> running_ {};
+    std::array<int, VcoCore::numWaves> warmUp_ {}; ///< samples until a waveform that has just joined is valid
+    std::array<Buffer, VcoCore::numWaves> waves_ {};
+    Buffer increment_ {}, widths_ {};
+};
+
+} // namespace mm

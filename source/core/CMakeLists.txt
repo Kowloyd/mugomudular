@@ -1,0 +1,33 @@
+# The instrument itself. This target must never link JUCE or include a GUI header.
+add_library(mm_core STATIC
+    base/Math.h
+    base/ScopedFlushToZero.h
+    dsp/BlepTable.cpp
+    dsp/BlepTable.h
+    dsp/Smoother.h
+    dsp/VcoCore.cpp
+    dsp/VcoCore.h
+    engine/Engine.cpp
+    engine/Engine.h
+    engine/MonoVoice.cpp
+    engine/MonoVoice.h
+    graph/Module.h
+    midi/NoteEvent.h
+    midi/NoteStack.h
+    modules/VcaModule.cpp
+    modules/VcaModule.h
+    modules/VcoModule.cpp
+    modules/VcoModule.h
+    params/ParameterSpec.cpp
+    params/ParameterSpec.h
+    params/Parameters.h)
+
+add_library(mm::core ALIAS mm_core)
+target_include_directories(mm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(mm_core PUBLIC cxx_std_20)
+target_link_libraries(mm_core PRIVATE mm_warnings)
+
+if(MM_SANITIZE)
+    target_compile_options(mm_core PUBLIC -fsanitize=${MM_SANITIZE} -fno-omit-frame-pointer -g)
+    target_link_options(mm_core PUBLIC -fsanitize=${MM_SANITIZE})
+endif()
