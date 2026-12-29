@@ -19,8 +19,9 @@ The seven reference scenes are still identical to those of Phase 5 to the last b
 For the factory presets, measured rather than heard:
 
 * Each is read without a complaint, is audible, stays below full scale with a five-note chord, and ends after the key.
-* Loudness is set to the same value within 1 dB for 243 of them. Seven, made mostly of short clicks, are up to 9 dB quieter,
-  because their peaks limit them.
+* Loudness is set to the same value within 1 dB for 209 of the 216 sounds that are not basses. The other seven, made mostly of
+  short clicks, are up to 9 dB quieter, because their peaks limit them. The 34 basses are about 4 dB louder and brighter
+  than that measure asks for, because small speakers leave out their fundamentals.
 * No two are alike: they differ in ten or more settings, and spectra over time differ by 7 dB from the nearest neighbour
   in the median.
 * Of the 2000 macros two do practically nothing (Swing of "Heartbeat Pedal", Contour of "Drawbar Jazz"). In twelve
@@ -28,7 +29,8 @@ For the factory presets, measured rather than heard:
 
 ## Not verified
 
-* **Nobody has listened to the presets.** The author cannot hear. They need a person's ears, and probably corrections.
+* **Only a few of the presets have been listened to**, on a recording. The author cannot hear. That first hearing found the
+  basses too quiet on small speakers and "Broken Speaker" too distorted; both are corrected. The rest need the same.
 * Windows, macOS and AU have still never been compiled. No GitHub build has been started. No DAW has been used.
 * The dialogs for saving, renaming, deleting, importing and exporting have not been opened; what they call is tested.
 
