@@ -25,6 +25,7 @@ class ParameterKnob final : public juce::Component
 {
 public:
     ParameterKnob (juce::AudioProcessorValueTreeState&, ParamId, const juce::String& caption);
+    void setCaption (const juce::String& caption) { caption_.setText (caption, juce::dontSendNotification); }
     void resized() override;
 
 private:
@@ -43,6 +44,7 @@ public:
         @param rows     knob rows; unused positions stay empty so that panels line up */
     ModulePanel (juce::AudioProcessorValueTreeState&, const juce::String& title, int columns, int rows, const Items&);
 
+    void setCaption (std::size_t knob, const juce::String& caption) { knobs_[knob]->setCaption (caption); }
     void paint (juce::Graphics&) override;
     void resized() override;
     [[nodiscard]] int columns() const noexcept { return columns_; }

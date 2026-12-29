@@ -1,0 +1,230 @@
+# Opening Titles | poly evolving wide bright | A chord that rises for six seconds and then simply stays.
+o1 saw 8 55 fine=-8
+o2 saw 8 55 fine=8
+o3 saw 16 35
+o4 saw 4 20 fine=4
+f 180 14 5.2 25
+e1 600 500 95 2800
+e2 6000 2000 90 3000 curve=linear
+x mode=poly
+m random pan 60 bi
+k Rise env2.attack -20
+v -15.5
+# Distant Thunder | mono dark noisy | One low key is one far storm.
+o1 sine 32 45
+n pink 80 lowpass=500
+f 240 14 1.8 0 fmnoise=20
+e1 90 3500 10 4000
+e2 30 2200 0 3000
+l1 random 3.4
+m lfo1 level 40
+m lfo1 cutoff 9
+m lfo1 pan 30
+k Nearness filter.cutoff 25
+v -3.5
+# Suspense Cluster | poly dark evolving | Semitones and a tritone, trembling quietly.
+o1 saw 8 45
+o2 saw 8 40 semitone=1 fine=6
+o3 tri 8 40 semitone=6 fine=-8
+f 480 26 1 35
+e1 1400 800 90 2600
+e2 3000 2000 60 2600
+l1 tri 7.3
+l2 random 0.6
+x mode=poly
+m lfo1 level 24
+m lfo2 cutoff 8
+k Fear vco2.level 30 filter.resonance 20
+v -13.5
+# Heroic Low Brass and Strings | poly warm wide | Two sections on one key: horns that open late, strings above.
+o1 saw 16 65 fine=-5
+o2 saw 8 50 fine=6
+o3 pulse 4 25 pulsewidth=42 fine=-7
+f 320 8 3 35
+e1 60 600 88 900
+e2 420 900 60 1000
+l1 sine 0.5
+x mode=poly
+m lfo1 width 25
+m random pan 45 bi
+k Courage filter.env 12 filter.drive 20
+v -16
+# Glass Horizon | poly soft bright evolving | High sines that appear one after another within the same key.
+o1 sine 8 55
+o2 sine 4 0 semitone=7 fine=3
+o3 sine 2 0 fine=-4
+o4 sine 2 0 semitone=4 fine=5
+f 9000 0 0 40
++ a stages time1=1400 level1=100 time2=1500 level2=40 time3=1500 level3=80 time4=1500 level4=60 time5=2500
++ b stages time1=2900 level1=100 time2=1500 level2=50 time3=1500 level3=90 time4=1500 level4=50 time5=2500
++ c stages time1=4300 level1=100 time2=1500 level2=60 time3=1500 level3=90 time4=1500 level4=60 time5=2500
++ va vca
++ vb vca
++ vc vca
+~ keyboard.gate a.gate
+~ keyboard.gate b.gate
+~ keyboard.gate c.gate
+~ keyboard.trigger a.trigger
+~ keyboard.trigger b.trigger
+~ keyboard.trigger c.trigger
+~ vco2.out va.in 0.45
+~ vco3.out vb.in 0.3
+~ vco4.out vc.in 0.22
+~ a.out va.gain
+~ b.out vb.gain
+~ c.out vc.gain
+~ va.out amp.in
+~ vb.out amp.in
+~ vc.out amp.in
+e1 800 500 92 3200
+x mode=poly
+m random pan 40 bi
+k Horizon env1.release 15
+v -20
+# Ticking Bomb | mono sequence percussive | A clock, a low pulse, and less and less air.
+o1 sqr 2 40
+o2 sine 16 70
+f 3500 30 0 0
+e1 0 55 0 40
+q key 1/8 seq.root=36
+s A 0! 12, 0, 12, 0 12, 0, 12,
+sc A 0 60 20 60 5 60 20 60
+x clock.tempo=120 seq.cutoff=3
+l1 rsaw 4_Bars mode=key
+m lfo1 reso -30
+k Fuse vco1.level 35
+v -3
+# Sunken City | poly dark evolving noisy | Water, old bells and a chord that has forgotten its third.
+o1 tri 16 60 fine=-6
+o2 sine 4 25 semitone=2 fmlin=18
+o3 sine 2 0 semitone=5
+n pink 16 lowpass=1200
+f 650 24 0.6 30
+e1 1500 1200 88 3800
+e2 2500 2000 60 3500
+l1 sine 0.14
+l2 random 0.4
+x mode=poly
+m lfo1 cutoff 16
+m lfo2 pan 45
+k Water noise.level 40 matrix.1.amount 10
+v -11
+# Chase Ostinato | mono sequence hard | Running sixteenths in the low strings. Hold and change the key on the bar.
+o1 saw 16 70 fine=-7
+o2 saw 16 65 fine=7
+n pink 10 highpass=1500
+f 480 16 2.6 35 drive=6
+e1 3 130 25 60
+e2 2 100 12 70
+q key 1/16 seq.root=36
+s A 0! 0 0 3! 0 0 5! 0 0! 0 7! 0 5 3! 0 -2
+x clock.tempo=140
+k Panic filter.env 15 filter.cutoff 10
+v -7.5
+# Lonely Planet | mono soft evolving sustained | One voice, a very long glide, and stars.
+o1 sine 8 70
+o2 tri 4 20 fine=4
+o3 sine 2 6 semitone=7
+f 3000 4 0 40
+e1 700 800 90 3500
+x glide.time=900
+l1 sine 4.4 mode=key fade=2000
+l2 random 0.25
+m lfo1 pitch 12 fine
+m lfo2 pan 50
+k Stars vco3.level 40
+v -12.5
+# Reverse Impact | mono noisy evolving | Two seconds of suction and then nothing. Release on the beat.
+o1 saw 16 40
+n white 70
+f 90 30 6.5 10
+e1 2000 10 0 30 curve=logarithmic
+e2 2000 10 0 30
+m env2 pitch 15
+k Suction filter.resonance 30 noise.level 15
+v -1
+# Battle Drums | mono percussive hard | Pitch, skin and a room full of noise.
+o1 sine 16 90 pitchenv=16
+o2 tri 16 45 semitone=4 pitchenv=10
+n pink 45 lowpass=1600
+f 900 8 3 20 drive=12
+e1 0 520 0 420
+e2 0 130 0 200
+e3 0 95 0 90
+k Skin noise.level 25 filter.env 10
+k Tune vco1.pitchenv 20
+v -9.5
+# Winter Requiem | poly dark soft sustained | A men's choir seen through a frozen window.
+o1 saw 16 45 fine=-8
+o2 pulse 16 45 pulsewidth=35 fine=8
+x mode=poly bank.on=on bank.low=45 bank.125=60 bank.175=70 bank.250=90 bank.350=100 bank.500=90 bank.700=60 bank.1000=45 bank.1400=15 bank.2000=8 bank.2800=25 bank.4000=8 bank.5600=0 bank.high=0
+f 1600 4 0 20
+e1 750 500 92 2600
+l1 random 1.2
+m lfo1 pitch 8 fine
+m random pan 55 bi
+k Window filter.cutoff 15
+v -17.5
+# Alien Transmission | mono fm metallic random | A message in frequencies that jump. It means something to somebody.
+o1 sine 4 80 fmlin=55
+o3 sine 8 0 semitone=3 fine=40
+f 5000 20 0 40
+e1 20 300 95 500
+l1 s&h 9
+l2 s&h 2.3
+m lfo1 p3 50
+m lfo2 p1 12
+m lfo1 level 30
+k Message matrix.1.amount 25 vco1.fmlin 20
+v -12
+# Tension Riser | mono evolving hard | Eight seconds upwards in pitch, filter and nerve.
+o1 saw 16 60 fine=-9
+o2 saw 16 60 semitone=1 fine=9
+n white 15
+f 200 34 5 10 drive=6
+e1 300 500 95 400
+e2 8000 1000 100 400 curve=linear
+l1 tri 3
+m env2 pitch 25
+m env2 rate1 55
+m lfo1 level 45
+k Nerve matrix.3.amount 25
+v -9.5
+# Farewell Piano | poly soft warm | Felt on the hammers and a dark room; the end of a film.
+o1 tri 8 75 fine=-2
+o2 saw 8 18 fine=3
+n pink 18 lowpass=1000
+f 420 2 2 65
+e1 2 2800 0 500 velocity=65
+e2 1 420 0 400 velocity=80
+x mode=poly
++ thud env attack=0 decay=45 sustain=0 release=40
++ tv vca
+! noise.out mixer.noise
+~ keyboard.gate thud.gate
+~ keyboard.trigger thud.trigger
+~ noise.out tv.in
+~ thud.out tv.gain
+~ tv.out mixer.noise
+m key pan 25
+k Felt noise.level 30
+v -12.5
+# Machine Awakening | mono dark evolving patched | Relays, a rotor, then a voice: each stage starts the next.
+o1 saw 32 60
+o2 sqr 16 30 fine=11
+f 160 36 0 10 drive=9
++ wake stages time1=1500 level1=20 time2=1500 level2=45 time3=2500 level3=100 time4=1500 level4=80 time5=2500
++ rotor lfo wave=reverse_saw rate=1.5
++ depth vca
+~ keyboard.gate wake.gate
+~ keyboard.trigger wake.trigger
+~ wake.out filter.cutoff 3.6
+~ wake.out rotor.rate 3
+~ rotor.out depth.in
+~ wake.out depth.gain
+~ depth.out amp.level 0.6
+~ depth.out filter.cutoff 1
+e1 200 500 95 1800
+c rotor rate 1
+k Rotor control.1 25
+v -11.5

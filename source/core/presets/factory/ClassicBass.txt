@@ -1,0 +1,142 @@
+# Three Oscillator Floor | mono warm sub | Three saws over two octaves, the filter closing quickly. The sound that everyone means.
+o1 saw 16 80
+o2 saw 16 70 fine=5
+o3 saw 32 75 fine=-4
+f 220 22 3.2 25 drive=5
+e1 2 500 85 120
+e2 2 320 15 150
+k Growl filter.drive 40 filter.resonance 15
+v -8.5
+# Taurus Floorboards | mono sub dark sustained | Two low saws beating slowly, for the feet. Hold the notes.
+o1 saw 32 85 fine=-6
+o2 saw 16 60 fine=6
+f 170 12 1.6 15 bass=60
+e1 8 800 90 450
+e2 30 900 35 500
+k Beating vco1.fine -10 vco2.fine 10
+v -8.5
+# Rubber Square | mono plucked round | A lone square wave with a bouncy filter and no sustain to speak of.
+o1 sqr 16 90
+f 160 38 3.6 40
+e1 1 380 0 90
+e2 1 190 0 90
+k Bounce env2.decay 25 filter.env 10
+v 2.5
+# Fingerstyle | mono soft plucked | Triangle and a little saw, played softly; velocity opens the filter.
+o1 tri 16 90
+o2 saw 16 28 fine=-3
+f 300 10 2.2 50
+e1 3 900 25 110 velocity=60
+e2 2 260 5 110 velocity=90
+k Pluck filter.env 25
+v -2.5
+# Slap Resonance | mono hard resonant | A sharp resonant snap in front of a short square.
+o1 sqr 16 75
+o2 saw 8 35
+f 260 68 4.4 35 bass=55
+e1 1 340 45 60
+e2 1 95 4 60
+k Snap filter.resonance 22 filter.env 12
+v -7
+# Funk Quack | mono resonant hard | Two saws an octave apart and a slow attack on the filter: it says "wow".
+o1 saw 16 80
+o2 saw 8 45 fine=4
+f 190 62 3.7 30 drive=4 bass=40
+e1 2 400 70 70
+e2 42 170 12 90
+k Quack env2.attack 30 filter.resonance 15
+v -7.5
+# Sub Sine Column | mono sub soft | Almost nothing but the fundamental, with a small knock at the front.
+o1 sine 16 95 pitchenv=7
+f 900 0 0 30
+e1 2 700 85 130
+e3 0 45 0 45
+k Knock vco1.pitchenv 20
+v -9.5
+# Overdriven Ladder | mono hard vintage | The amplifier fed back into the mixer until the ladder complains.
+o1 saw 16 90
+o2 sqr 32 60 fine=-5
+f 300 30 2.6 30 drive=16 gain=-6
+e1 2 500 80 100
+e2 3 300 25 120
+x mixer.feedback=45 mixer.saturation=55
+k Complaint mixer.feedback 45 filter.drive 20
+v -3
+# Legato Slider | mono soft | Glides only between connected notes. Made for lines that lean on each other.
+o1 saw 16 75
+o2 tri 16 60 fine=-2
+f 340 26 2.4 40
+e1 3 600 80 140 trigger=single
+e2 5 420 25 180 trigger=single
+x glide.time=95 glide.mode=legato
+k Slide glide.time 40
+v -2
+# Octave Stomp | mono hard percussive | The upper octave starts loud and leaves at once.
+o1 saw 32 85
+o2 sqr 8 55 fine=3
+f 210 34 4.1 25 drive=7
+e1 1 420 60 80
+e2 1 130 8 80
+k Stomp env2.decay 22 filter.drive 25
+v -6.5
+# Slow Opening Pedal | mono dark evolving | A low fifth that takes three seconds to open.
+o1 saw 32 80 fine=-5
+o2 saw 32 60 semitone=7 fine=4
+f 95 30 3.8 10 drive=4
+e1 20 500 95 700
+e2 2800 2500 55 900
+k Opening env2.attack -35
+v -5.5
+# Narrow Pulse Clav | mono bright plucked | A thin pulse, short and nasal, sitting above the kick drum.
+o1 pulse 16 85 pulsewidth=11
+o2 pulse 8 35 pulsewidth=18 fine=5
+f 420 30 3.3 55
+e1 1 300 12 50
+e2 1 150 6 50
+k Thinness vco1.pulsewidth 18
+v 1.5
+# Hollow Wood | mono round dark | Square and triangle a fifth apart above the root, like a big wooden pipe.
+o1 sqr 16 70
+o2 tri 8 55 semitone=7
+f 380 8 1.7 60
+e1 4 600 55 120
+e2 3 280 20 130
+k Fifth vco2.level 40
+v -7.5
+# Snarling Sync | mono hard sync | The second oscillator locked to the first and swept by its own envelope.
+o1 saw 16 45
+o2 saw 8 80 sync=hard pitchenv=17
+f 480 24 2.3 40 drive=9
+e1 2 500 70 90
+e2 2 350 35 100
+e3 1 260 12 120
+k Sweep vco2.pitchenv 25
+v -8.5
+# Pumping Eighths | mono sequence hard | Hold one key: a steady line with an accent on the off-beat.
+o1 saw 16 80
+o2 saw 16 60 fine=7
+f 230 40 3 25 drive=6
+e1 1 260 40 50
+e2 1 170 8 60
+q key 1/8 seq.root=36
+s A 0 0! 0 0! 0 0! 3 0! 0 0! 0 0! -2 0! 5' 7!
+k Accent filter.env 25 env2.velocity 60
+v -2
+# Noise Thump | mono percussive vintage | A breath of dark noise under the attack, as when a felt beater hits.
+o1 tri 16 85
+o2 saw 32 40
+n pink 38 lowpass=700
+f 260 14 3 35
+e1 1 520 45 110
+e2 1 85 6 90
+k Felt noise.level 35
+v -1.5
+# Unison Wall | mono wide hard | Six detuned voices of one saw. Leave room for it.
+o1 saw 16 80
+o2 saw 32 45
+f 420 20 2.1 25 drive=6
+e1 3 500 85 140
+e2 4 380 30 160
+x unison.voices=6 unison.detune=17 unison.spread=60
+k Width unison.spread 40 unison.detune 15
+v -6.5

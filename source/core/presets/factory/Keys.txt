@@ -1,0 +1,226 @@
+# Electric Tines | poly soft fm | A sine with a bell-like partial that rings only when you hit hard.
+o1 sine 8 85 fmlin=48
+o3 sine 2 0 semitone=9
+f 6000 0 0 50
+e1 1 2200 0 260 velocity=60
+x mode=poly amp.response=linear
++ tine env attack=0 decay=320 sustain=0 release=160 velocity=100
++ hit vca
+~ keyboard.gate tine.gate
+~ keyboard.trigger tine.trigger
+~ keyboard.velocity tine.velocity
+~ vco3.out hit.in
+~ tine.out hit.gain
+~ hit.out vco1.fm.lin 3
+! vco3.out vco1.fm.lin
+m random pan 20 bi
+k Tine vco1.fmlin 35
+v -18
+# Reed Piano | poly warm vintage | Hollow, a little dirty, with a stereo tremolo.
+o1 sqr 8 45
+o2 tri 8 65
+f 900 10 1.7 65 drive=9
+e1 1 1500 0 180 velocity=60
+e2 1 480 0 180 velocity=80
+l1 sine 5.6
+x mode=poly
+m lfo1 pan 55
+k Tremolo matrix.1.amount 30 lfo1.rate 10
+k Dirt filter.drive 30
+v -13.5
+# Drawbar Jazz | poly bright sustained | Four sines, key click and nothing to hide behind.
+o1 sine 16 60
+o2 sine 8 60
+o3 sine 4 45 semitone=7
+o4 sine 4 18
+n white 7 highpass=3000 lowpass=8000
+f 9000 0 0 30
+e1 1 50 92 25
+e2 0 14 0 10
++ click env attack=0 decay=9 sustain=0 release=5
++ gatek vca
+! noise.out mixer.noise
+~ keyboard.gate click.gate
+~ keyboard.trigger click.trigger
+~ noise.out gatek.in 2
+~ click.out gatek.gain
+~ gatek.out mixer.noise
+l1 sine 6.7
+x mode=poly key.reset=off
+m lfo1 pitch 0 fine
+k Percussion vco3.level 40 vco4.level 40
+k Rotary matrix.1.amount 20
+v -23
+# Percussive Organ | poly bright percussive | The second harmonic speaks and stops; the foundation stays.
+o1 sine 16 65
+o2 sine 8 55
+o3 sine 4 0
+f 9000 0 0 40
+e1 1 100 90 40
++ perc env attack=0 decay=230 sustain=0 release=60
++ pv vca
+~ keyboard.gate perc.gate
+~ keyboard.trigger perc.trigger
+~ vco3.out pv.in 0.9
+~ perc.out pv.gain
+~ pv.out amp.in
+x mode=poly mixer.saturation=35
+c perc decay 1
+k Percussion control.1 25
+v -22.5
+# Clavinet Comb | poly bright plucked | Two thin pulses, fast damping, and a fixed comb of bands for the pickup.
+o1 pulse 8 80 pulsewidth=13
+o2 pulse 8 45 pulsewidth=8 fine=3
+f 1700 26 2 65
+x mode=poly bank.on=on bank.mix=60 bank.low=35 bank.125=80 bank.175=15 bank.250=85 bank.350=20 bank.500=90 bank.700=25 bank.1000=95 bank.1400=30 bank.2000=95 bank.2800=35 bank.4000=80
+e1 0 620 0 45
+e2 0 240 0 45
+k Pickup bank.mix 40
+v -8.5
+# Toy Piano | poly bright metallic | Inharmonic and small. The hammer is audible.
+o1 sine 4 70
+o2 sine 2 36 semitone=11 fine=37
+n white 30 highpass=2500 lowpass=7000
+f 11000 0 0 50
+e1 0 520 0 240
++ ham env attack=0 decay=12 sustain=0 release=8
++ hv vca
+! noise.out mixer.noise
+~ keyboard.gate ham.gate
+~ keyboard.trigger ham.trigger
+~ noise.out hv.in
+~ ham.out hv.gain
+~ hv.out mixer.noise
+x mode=poly
+k Hammer noise.level 40
+v -14
+# Harpsichord Eight and Four | poly bright plucked vintage | Two registers. Touch makes no difference, as it should be.
+o1 pulse 8 60 pulsewidth=8
+o2 pulse 4 42 pulsewidth=11 fine=2
+f 5200 8 1 50
+x mode=poly multi.mode=high_pass_12 multi.cutoff=300
+e1 0 1100 0 70 velocity=0
+e2 0 700 0 70 velocity=0
+k Four_Foot vco2.level 40
+v -10.5
+# Warm Electric Grand | poly warm percussive | Saw and triangle decaying together, the bright part first.
+o1 saw 8 55
+o2 tri 8 65 fine=3
+f 700 4 2.6 60
+e1 1 2600 0 320 velocity=65
+e2 1 900 0 320 velocity=80
+x mode=poly
+m key pan 30
+k Lid filter.cutoff 20
+v -17
+# Music Box in Snow | poly soft bright | High sines with long tails, each from another place.
+o1 sine 2 70
+o2 sine 2 22 semitone=12 fine=6
+f 12000 0 0 50
+e1 0 1500 0 1600
+x mode=poly
+m random pan 75 bi
+m random level 25 bi
+k Snow noise.level 6 env1.release 10
+v -14.5
+# Marimba Bars | poly round percussive | A sine and its fourth harmonic, which is gone almost at once.
+o1 sine 8 85
+o2 sine 2 0
+f 7000 0 0 50
+e1 0 480 0 420 velocity=60
++ bar env attack=0 decay=55 sustain=0 release=50
++ bv vca
+~ keyboard.gate bar.gate
+~ keyboard.trigger bar.trigger
+~ vco2.out bv.in 0.55
+~ bar.out bv.gain
+~ bv.out amp.in
+x mode=poly
+c bar decay 1
+k Mallet control.1 20
+v -13.5
+# Phase Keys | poly soft evolving | A slow notch wanders through the chord.
+o1 saw 8 50 fine=-3
+o2 tri 8 60 fine=4
+f 2200 6 1 50
+x mode=poly multi.mode=notch multi.cutoff=900 multi.resonance=15
+e1 2 1800 30 350
+e2 2 900 20 350
+l1 tri 0.38
+m lfo1 multi 22
+k Phase matrix.1.amount 20 lfo1.rate 15
+v -16
+# Church at Dusk | poly sustained dark | Principal, octave and a stopped pipe, with a slow wind.
+o1 tri 16 60
+o2 sqr 8 28 fine=1
+o3 tri 4 28 fine=-2
+n pink 4 lowpass=2500
+f 1900 3 0 40
+e1 70 200 95 520
+l1 random 0.9
+x mode=poly
+m lfo1 pitch 3 fine
+m lfo1 level 7
+k Mixture vco3.level 40 filter.cutoff 15
+v -19
+# Dulcimer Strike | poly metallic plucked | Four strings per note and not all in tune.
+o1 saw 8 45 fine=-9
+o2 saw 8 45 fine=8
+o3 tri 4 35 fine=-13
+o4 tri 4 30 fine=15
+f 1500 12 2.5 60
+e1 0 1300 0 900
+e2 0 260 0 400
+x mode=poly
+k Strings vco1.fine -10 vco2.fine 10 vco3.fine -12 vco4.fine 12
+v -12
+# Celesta Night | poly soft metallic fm | A gentle FM bell for the right hand.
+o1 sine 4 80 fmlin=22
+o3 sine 2 0 semitone=12
+f 9000 0 0 50
+e1 1 1300 0 900
+x mode=poly
+m random pan 35 bi
+k Metal vco1.fmlin 25
+v -16
+# Muted Pluck Keys | poly dark plucked | A palm lies on the strings. Lift it with the first macro.
+o1 saw 8 65 fine=-4
+o2 sqr 8 40 fine=4
+f 260 18 3 55
+e1 1 330 0 140
+e2 1 120 0 140
+x mode=poly
+k Palm env2.decay 25 env1.decay 25
+v -6
+# Accordion Street | poly vintage sustained | Three reeds, one flat, one sharp, bellows moving.
+o1 pulse 8 50 pulsewidth=30
+o2 pulse 8 45 pulsewidth=32 fine=14
+o3 pulse 16 35 pulsewidth=26 fine=-3
+f 2600 6 0.3 50
+e1 45 200 90 90
+l1 random 1.6
+x mode=poly
+m lfo1 level 10
+m press level 25
+k Musette vco2.fine 10
+v -21.5
+# Prepared Piano | poly metallic percussive patched | A bolt between the strings: every note has its own wrong partial.
+o1 tri 8 65
+o2 sine 4 45 semitone=3 fine=21
+f 1800 18 1.8 60
+e1 0 950 0 260 velocity=60
+e2 0 180 0 200
++ rattle filter.multimode mode=band_pass cutoff=2400 resonance=84
++ re env attack=0 decay=60 sustain=0 release=40
++ rv vca
+~ mixer.out rattle.in 0.6
+~ keyboard.random rattle.cutoff 1
+~ keyboard.gate re.gate
+~ keyboard.trigger re.trigger
+~ rattle.out rv.in
+~ re.out rv.gain
+~ rv.out amp.in
+x mode=poly
+m random p2 8 bi
+k Bolt vco2.level 35
+v -10

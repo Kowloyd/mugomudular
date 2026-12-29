@@ -5,6 +5,7 @@
 #include "engine/KeyEngines.h"
 #include "engine/Voice.h"
 #include "midi/NoteEvent.h"
+#include "params/MacroMap.h"
 #include "params/Parameters.h"
 #include "base/Handover.h"
 #include "sequencer/Arpeggiator.h"
@@ -62,6 +63,10 @@ public:
     void setSequence (const Sequence&);
     [[nodiscard]] Sequence sequence() const;
 
+    /** Control threads: what the macros move. */
+    void setMacros (const MacroMap&);
+    [[nodiscard]] MacroMap macros() const;
+
     /** Audio thread, after process(): the notes that the sequencer and the arpeggiator played in that block. */
     [[nodiscard]] std::span<const NoteEvent> playedNotes() const noexcept { return { played_.data(), numPlayed_ }; }
 
@@ -111,13 +116,15 @@ private:
     using Buffer = std::array<double, static_cast<std::size_t> (kMaxModuleFrames)>;
 
     ParameterStore parameters_;
-    std::array<float, kNumParams> applied_ {}; ///< values the voices are set to
+    std::array<float, kNumParams> knobs_ {};   ///< parameter values as last read
+    std::array<float, kNumParams> applied_ {}; ///< values the voices are set to: the knobs, moved by the macros
     bool applyAll_ = true;
 
     // Control side, guarded by the mutex. The audio thread never takes it.
     mutable std::mutex controlMutex_;
     Patch patch_;
     Sequence sequence_;
+    MacroMap macros_;
     PatchProgram* latest_ = nullptr; ///< newest program built; owned by whichever side holds it
     double sampleRate_    = 0.0;
 
@@ -158,6 +165,8 @@ private:
 
     Handover<Sequence> sequenceHandover_;
     Handover<Sequence>::Holder* sequenceInUse_ = new Handover<Sequence>::Holder {};
+    Handover<MacroMap> macroHandover_;
+    Handover<MacroMap>::Holder* macrosInUse_ = new Handover<MacroMap>::Holder {};
     double dip_ = 1.0, dipStep_ = 0.01; ///< gain that hides a change of structure
 
     std::array<Voice, kMaxVoices> voices_;

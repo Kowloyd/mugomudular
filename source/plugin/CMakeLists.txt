@@ -37,6 +37,10 @@ target_sources(MoogModular PRIVATE
     PluginEditor.h
     PluginProcessor.cpp
     PluginProcessor.h
+    PresetManager.cpp
+    PresetManager.h
+    PresetView.cpp
+    PresetView.h
     ScreenKeyboard.h
     SequencerView.cpp
     SequencerView.h
@@ -57,6 +61,6 @@ target_link_libraries(MoogModular
         juce::juce_recommended_lto_flags)
 
 if(NOT MSVC)
-    set_source_files_properties(HostParameters.cpp ModulationView.cpp PanelWidgets.cpp PatchView.cpp SequencerView.cpp PluginEditor.cpp PluginProcessor.cpp
+    set_source_files_properties(HostParameters.cpp ModulationView.cpp PanelWidgets.cpp PatchView.cpp PresetManager.cpp PresetView.cpp SequencerView.cpp PluginEditor.cpp PluginProcessor.cpp
         PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wshadow")
 endif()

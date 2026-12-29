@@ -1,0 +1,304 @@
+# Cross Modulated Pair | mono fm patched hard | Two oscillators modulate each other through a feedback cable. Order, then chaos.
+o1 sine 8 75 fmlin=35
+o2 sine 8 45 semitone=5 fmlin=30
+! vco3.out vco1.fm.lin
+! vco3.out vco2.fm.lin
+~ vco2.out vco1.fm.lin 1.6
+~ vco1.out vco2.fm.lin 1.6
+f 5000 8 0.8 50
+e1 6 500 85 300
+k Chaos vco1.fmlin 40 vco2.fmlin 40
+v -12.5
+# Sampled Sawtooth | mono patched metallic | A fast sample-and-hold turns a triangle into stairs.
+o1 tri 8 0
++ clk vco waveform=square range=2' semitone=7
++ sh samplehold
+~ vco1.out sh.in
+~ clk.out sh.trigger
+~ sh.out mixer.vco4
+! vco4.out mixer.vco4
+o4 sine 8 80
+f 6500 10 0.4 50
+e1 3 400 85 200
+c clk semitone 1
+k Stairs control.1 -35
+v -10
+# Filter Playing Itself | mono resonant patched random | No oscillators. Two filters whistle; random voltages play them.
+n pink 4
+f 400 100 0 100
++ two filter.904 cutoff=600 resonance=100 track=100 env=0
++ dice random rate=5 smooth=20
++ cube random rate=3.3 smooth=30
+~ noise.out two.in 0.05
+~ keyboard.pitch two.pitch
+~ dice.out filter.cutoff 1.2
+~ cube.out two.cutoff 1.2
+~ two.out amp.in 0.5
+e1 20 300 95 600
+c dice rate 1
+c cube rate 2
+k Players control.1 25 control.2 25
+v -10.5
+# Pitch From Loudness | poly patched evolving | An envelope follower listens to the amplifier and bends the oscillators.
+o1 saw 8 70
+o2 tri 8 40 fine=5
+f 1200 24 1.4 45
++ ear follower attack=20 release=300
+~ amp.out ear.in
+~ ear.out vco1.tune -0.25
+~ ear.out vco2.fm.exp 0.3
+~ ear.out filter.cutoff -1.5
+e1 15 700 60 800
+x mode=poly
+k Listening vco2.fmexp 35
+v -11.5
+# Bit of Everything | poly random patched metallic | Each note draws its own FM ratio, width and place.
+o1 sine 8 70 fmlin=40
+o3 sine 8 0 
+f 4500 12 0.6 50
+e1 2 900 20 700
+x mode=poly
+m random p3 40 bi
+m random pan 60 bi
+m random cutoff 15 bi
+k Dice matrix.1.amount 30
+v -10
+# Subharmonic Ladder | mono patched dark | Dividers count the oscillator's own cycles: octaves, thirds and fifths below.
+o1 saw 4 35
++ d2 divider divide=3
++ d3 divider divide=5
++ s2 samplehold mode=track
++ s3 samplehold mode=track
++ low vco waveform=square range=32' sync=hard
++ low2 vco waveform=saw range=32' sync=hard
+~ vco1.sync d2.clock
+~ vco1.sync d3.clock
+~ keyboard.pitch low.pitch
+~ keyboard.pitch low2.pitch
+~ d2.out low.sync
+~ d3.out low2.sync
+~ low.out mixer.vco4 0.8
+~ low2.out mixer.vco4 0.6
+! vco4.out mixer.vco4
+o4 sine 8 70
+f 900 24 1.8 40
+e1 5 500 80 260
+e2 5 500 30 260
+c d2 divide 1
+c d3 divide 2
+k Ratios control.1 25 control.2 30
+v -3
+# Logic of Clocks | mono rhythmic patched sequence | Three clocks, one shared envelope generator each, one oscillator. Polyrhythm from a cable chart.
+o1 sqr 8 70
+f 420 50 0 50
++ a clock length=1/8
++ b clock length=1/8_D
++ c clock length=1/4_T
++ ea env attack=1 decay=90 sustain=0 release=60 velocity=0
++ eb env attack=1 decay=160 sustain=0 release=60 velocity=0
++ ec env attack=1 decay=300 sustain=0 release=60 velocity=0
+~ a.out ea.trigger
+~ b.out eb.trigger
+~ c.out ec.trigger
+~ ea.out filter.cutoff 2.2
+~ eb.out vco1.pwm.env 0.4
+~ eb.out vco1.tune 0.583333
+~ ec.out amp.gain 0.9
+~ ea.out amp.gain 0.5
+! env1.out amp.gain
+k Resonance filter.resonance 25
+v -2.5
+# Inverted World | poly patched soft | Loud becomes dark, high becomes slow, velocity takes away.
+o1 saw 8 60 fine=-5
+o2 sqr 8 40 fine=5
+f 3800 20 -3.2 0
+e1 40 900 70 700 velocity=0
+e2 30 900 50 700
+x mode=poly
+m vel cutoff -22
+m key cutoff -25
+k World filter.env 40
+v -13
+# Audio Rate Everything | mono hard fm noisy | Oscillator 3 is on every input that it can reach.
+o1 saw 8 70 fmlin=25 pwmosc=40
+o2 pulse 8 55 fmexp=9 pwmosc=60
+o3 tri 4 0 semitone=5 fine=20
+f 1600 34 1.4 50 fmosc=45 drive=8
+e1 3 500 80 220
+x amp.modulation=45
+k Reach filter.fmosc 40 amp.modulation 40
+v -12
+# Slow Motion Glitch | poly random modern patched | A sampled voltage freezes the pitch wheel of time, now and then.
+o1 saw 8 60
+o2 sine 4 40
+f 1500 26 0.4 45
++ now random rate=6
++ gatev samplehold
++ slow lfo wave=sine rate=0.3
+~ slow.out gatev.in
+~ now.trigger gatev.trigger
+~ gatev.out vco1.tune 0.5
+~ gatev.out vco2.tune -0.5
+~ gatev.out output.pan 0.7
+e1 30 500 90 800
+x mode=poly
+c now rate 1
+k Glitch control.1 30
+v -13.5
+# Parallel Universe | poly wide patched | Two complete voices from one key, a fifth apart, with different envelopes and opposite sides.
+o1 saw 8 70
+f 900 24 2.2 45
+e1 3 500 40 300
+e2 3 300 10 300
++ osc vco waveform=square semitone=7
++ flt filter.904 cutoff=500 resonance=40 env=3
++ ev env attack=500 decay=900 sustain=70 release=1200
++ out vca
+~ keyboard.pitch osc.pitch
+~ keyboard.tune osc.tune
+~ keyboard.gate ev.gate
+~ keyboard.trigger ev.trigger
+~ osc.out flt.in 0.6
+~ keyboard.pitch flt.pitch
+~ ev.out flt.env
+~ flt.out out.in
+~ ev.out out.gain
+~ out.out output.right 0.9
+! amp.out output.in
+~ amp.out output.left 0.9
+x mode=poly
+c ev attack 1
+k Arrival control.1 25
+v -7.5
+# Karplus Dream | mono plucked resonant patched | A noise burst rings a filter that tracks the keyboard exactly.
+n white 90
+f 261.63 96 0 100 bass=0
++ burst env attack=0 decay=9 sustain=0 release=5
++ bv vca
+! noise.out mixer.noise
+~ keyboard.gate burst.gate
+~ keyboard.trigger burst.trigger
+~ noise.out bv.in
+~ burst.out bv.gain
+~ bv.out mixer.noise
+e1 0 2400 0 900
+c burst decay 1
+k Pluck control.1 25
+v -3.5
+# Vowel Oscillator | mono sync patched nasal | Hard sync and two formants: an instrument that wants to speak.
+o1 saw 16 0
+o2 pulse 8 75 pulsewidth=30 sync=hard
+f 4000 5 0 20
++ f1 filter.multimode mode=band_pass cutoff=650 resonance=75
++ f2 filter.multimode mode=band_pass cutoff=1300 resonance=78
+! mixer.out filter.in
+~ mixer.out f1.in
+~ mixer.out f2.in 0.7
+~ f1.out filter.in
+~ f2.out filter.in
+l1 random 2.6
+l2 random 3.1
+m lfo1 p2 18
+~ lfo1.out f1.cutoff 0.7
+~ lfo2.out f2.cutoff 0.8
+e1 15 400 90 200
+k Speech lfo1.rate 20 lfo2.rate 20
+v -5
+# Entropy | poly evolving patched random | The chord starts in tune and does not stay there.
+o1 saw 8 55
+o2 saw 8 55
+f 1600 14 0 40
++ age stages time1=6000 level1=100 time2=4000 level2=100 time3=4000 level3=100 time4=1000 level4=100 time5=800
++ r1 random rate=3 smooth=250
++ r2 random rate=2.6 smooth=250
++ v1 vca
++ v2 vca
+~ keyboard.gate age.gate
+~ keyboard.trigger age.trigger
+~ r1.smooth v1.in
+~ r2.smooth v2.in
+~ age.out v1.gain
+~ age.out v2.gain
+~ v1.out vco1.tune 0.12
+~ v2.out vco2.tune 0.12
+~ v1.out filter.cutoff 1.5
+e1 60 500 92 1200
+x mode=poly
+c age time1 1
+k Decay_Time control.1 -30
+v -16
+# Zero Input Mixer | mono noisy hard patched | Feedback with nothing at the start of it but the noise of the parts.
+n pink 2
+x mixer.feedback=100 mixer.saturation=100
+f 700 78 0 60 drive=14 gain=-4
+x multi.mode=notch multi.cutoff=900 multi.resonance=60
+l1 random 0.8
+m lfo1 multi 30
+m lfo1 cutoff 14
+e1 100 300 95 600
+k Knobs filter.cutoff 20 multi.cutoff 20
+v -3
+# Staircase to Nowhere | mono sequence evolving | Three oscillators fall for ever, each handing over to the next.
+o1 sine 8 0
+o2 sine 8 0
+o3 sine 8 0
+f 8000 0 0 0
++ r1 lfo wave=reverse_saw rate=0.08
++ r2 lfo wave=reverse_saw rate=0.08 phase=120
++ r3 lfo wave=reverse_saw rate=0.08 phase=240
++ w1 lfo wave=sine rate=0.08 phase=270
++ w2 lfo wave=sine rate=0.08 phase=30
++ w3 lfo wave=sine rate=0.08 phase=150
++ v1 vca
++ v2 vca
++ v3 vca
++ u1 attenuverter gain=0.5 offset=0.5
++ u2 attenuverter gain=0.5 offset=0.5
++ u3 attenuverter gain=0.5 offset=0.5
+~ r1.out vco1.tune 1.5
+~ r2.out vco2.tune 1.5
+~ r3.out vco3.tune 1.5
+~ w1.out u1.in
+~ w2.out u2.in
+~ w3.out u3.in
+~ vco1.out v1.in 0.6
+~ vco2.out v2.in 0.6
+~ vco3.out v3.in 0.6
+~ u1.out v1.gain
+~ u2.out v2.gain
+~ u3.out v3.gain
+~ v1.out amp.in
+~ v2.out amp.in
+~ v3.out amp.in
+e1 400 300 95 900
+k Air noise.level 15
+c r1 rate 1
+c r2 rate 1
+c r3 rate 1
+c w1 rate 1
+c w2 rate 1
+c w3 rate 1
+k Speed control.1 25
+k Bend vco1.fmlin 30 vco2.fmlin 30
+v -13.5
+# Quantum Bells | poly metallic random patched fm | FM bells struck by chance. Hold a chord and wait.
+o1 sine 8 0 fmlin=30
+o3 sine 4 0 semitone=9 fine=20
+f 9000 0 0 50
++ coin random rate=2.2
++ hit env attack=0 decay=900 sustain=0 release=700 velocity=0
++ v vca
+~ coin.trigger hit.trigger
+~ vco1.out v.in 0.8
+~ hit.out v.gain
+~ v.out amp.in
+~ coin.out vco3.tune 0.4
+~ coin.out output.pan 0.6
+e1 5 300 100 1500
+x mode=poly
+c coin rate 1
+k Chance control.1 25
+c hit decay 2
+k Metal vco1.fmlin 40
+k Ringing control.2 20
+v -16

@@ -6,7 +6,7 @@ if(NOT DEFINED CMAKE_OSX_ARCHITECTURES)
 endif()
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest supported macOS")
 
-project(MoogModular VERSION 0.6.0 LANGUAGES C CXX)
+project(MoogModular VERSION 0.7.0 LANGUAGES C CXX)
 
 # ---- Product identity. Rename the instrument here and nowhere else. ----
 # Once released, never change the two codes: hosts identify the plugin by them.

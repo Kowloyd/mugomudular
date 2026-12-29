@@ -1,3 +1,23 @@
+# The factory sounds are text files, compiled in. The order here is that of the browser.
+set(MM_FACTORY_BANKS "")
+foreach(bank
+        "ClassicBass=Classic Moog Bass" "AnalogBass=Analog Bass" "ClassicLeads=Classic Leads" "VintageLeads=Vintage Leads"
+        "PolySynths=Poly Synths" "AnalogStrings=Analog Strings" "Brass=Brass" "Keys=Keys" "Drones=Drones" "Sequences=Sequences"
+        "RhythmicTextures=Rhythmic Textures" "Cinematic=Cinematic" "Experimental=Experimental" "SoundDesign=Sound Design" "Effects=Effects")
+    string(REPLACE "=" ";" parts "${bank}")
+    list(GET parts 0 file)
+    list(GET parts 1 category)
+    set(path "${CMAKE_CURRENT_SOURCE_DIR}/presets/factory/${file}.txt")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+    file(READ "${path}" text)
+    string(LENGTH "${text}" length)
+    if(length GREATER 16000)
+        message(FATAL_ERROR "${file}.txt is too long for one string literal in MSVC; split it")
+    endif()
+    string(APPEND MM_FACTORY_BANKS "        FactoryBank { \"${category}\", R\"bank(${text})bank\" },\n")
+endforeach()
+configure_file(presets/Factory.cpp.in "${CMAKE_CURRENT_BINARY_DIR}/Factory.cpp" @ONLY)
+
 # The instrument itself. This target must never link JUCE or include a GUI header.
 add_library(mm_core STATIC
     base/FastMath.h
@@ -69,10 +89,20 @@ add_library(mm_core STATIC
     modules/VcaModule.h
     modules/VcoModule.cpp
     modules/VcoModule.h
+    params/MacroMap.cpp
+    params/MacroMap.h
     params/ParameterSpec.cpp
     params/ParameterSpec.h
     params/Parameters.cpp
     params/Parameters.h
+    presets/Bank.cpp
+    presets/Bank.h
+    "${CMAKE_CURRENT_BINARY_DIR}/Factory.cpp"
+    presets/Factory.cpp.in
+    presets/Preset.cpp
+    presets/Preset.h
+    presets/PresetLibrary.cpp
+    presets/PresetLibrary.h
     sequencer/Arpeggiator.cpp
     sequencer/Arpeggiator.h
     sequencer/NoteSink.h

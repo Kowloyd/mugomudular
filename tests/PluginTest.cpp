@@ -162,6 +162,92 @@ int main (int argc, char** argv)
         check (ons > 15 && std::abs (ons - offs) <= 1, "sequenced notes reach the MIDI output, each with its end");
     }
 
+    // Presets: loading, changes, saving, A and B, morphing, and the project's memory of all that.
+    {
+        const auto folderOfUser = juce::File::createTempFile ("presets");
+        mm::PluginProcessor synth (folderOfUser);
+        prepare (synth);
+        auto& presets    = synth.presets();
+        const auto sound = [&] { return presets.current(); };
+        const auto turn  = [&] (const char* id, float value) { auto* p = synth.hostParameters().getParameter (id); p->setValueNotifyingHost (p->convertTo0to1 (value)); };
+        std::vector<std::string> ignored;
+
+        check (presets.name() == "Init" && ! presets.isModified(), "starts with the plain sound");
+        turn ("master.tune", 33.0f);
+        bool allExact = true;
+        for (const auto& info : presets.library().all())
+            allExact = presets.load (info.id).empty() && sound().soundsLike (*presets.library().load (info.id, ignored)) && ! presets.isModified() && allExact;
+        check (allExact, "every factory preset arrives in the host parameters, the patch and the patterns as it is");
+        check (juce::approximatelyEqual (synth.knob (mm::ParamId::masterTune), 33.0f), "and leaves the studio's tuning alone");
+        check (! presets.load ("factory/nothing").empty(), "a missing one is reported");
+
+        const std::string first1 = "factory/Classic Leads/Hard Sync Scream", second1 = "factory/Vintage Leads/Two Hands";
+        (void) presets.load (first1);
+        turn ("filter.cutoff", 500.0f);
+        check (presets.isModified() && ! presets.save().empty(), "a changed factory preset cannot be overwritten");
+        check (presets.saveAs ("Moj vrisak", "Classic Leads", "sync, HARD", "test").empty() && ! presets.isModified() && presets.name() == "Moj vrisak", "but saved under a new name");
+        turn ("filter.cutoff", 800.0f);
+        check (presets.isModified() && presets.save().empty() && ! presets.isModified(), "and that one can be changed");
+        const auto own = presets.id();
+        check (juce::approximatelyEqual (std::round (presets.library().load (own, ignored)->values[mm::indexOf (mm::ParamId::filterCutoff)]), 800.0f), "the file has the change");
+
+        // B, with a knob changed there; back to A; everything where it was.
+        const auto a = sound();
+        presets.moveTo (1.0f);
+        (void) presets.load (second1);
+        turn ("vco1.fine", 11.0f);
+        const auto b = sound();
+        presets.moveTo (0.0f);
+        check (sound().soundsLike (a) && presets.name() == "Moj vrisak", "A is still there");
+        presets.moveTo (1.0f);
+        check (sound().soundsLike (b) && presets.isModified() && presets.id() == second1, "B too, with its change");
+
+        // Dragging with a sounding note.
+        (void) play (synth, 4);
+        float loudest = 0.0f;
+        for (int i = 0; i <= 40; ++i)
+        {
+            presets.moveTo (1.0f - static_cast<float> (i) / 40.0f, i < 40);
+            juce::AudioBuffer<float> audio (2, 512);
+            juce::MidiBuffer midi;
+            audio.clear();
+            if (i == 0)
+                midi.addEvent (juce::MidiMessage::noteOn (1, 60, 0.8f), 0);
+            synth.processBlock (audio, midi);
+            loudest = juce::jmax (loudest, audio.getMagnitude (0, 512));
+        }
+        check (loudest > 0.01f && loudest < 1.0f && synth.engine().faultCount() == 0, "morphing under a note is audible and in bounds");
+        check (sound().soundsLike (a), "and ends exactly at A");
+        presets.moveTo (1.0f);
+        check (sound().soundsLike (b), "without having touched B");
+
+        presets.moveTo (0.3f);
+        const auto blend = sound();
+        check (! blend.soundsLike (a) && ! blend.soundsLike (b), "in between is something else");
+        juce::MemoryBlock saved;
+        synth.getStateInformation (saved);
+        mm::PluginProcessor restored (folderOfUser);
+        restored.setStateInformation (saved.getData(), static_cast<int> (saved.getSize()));
+        check (restored.presets().current().soundsLike (blend) && juce::approximatelyEqual (restored.presets().position(), 0.3f), "a project restores the blend");
+        restored.presets().moveTo (1.0f);
+        check (restored.presets().current().soundsLike (b) && restored.presets().isModified(), "and both sounds behind it");
+
+        presets.moveTo (0.0f);
+        presets.copyToOther();
+        presets.moveTo (1.0f);
+        check (sound().soundsLike (a), "A copied to B");
+
+        check (presets.rename (own, "Drugi vrisak").empty() && presets.name() == "Drugi vrisak" && presets.library().find (own) == nullptr, "renamed while in use");
+        const auto ids = std::vector<std::string> { first1, second1 };
+        presets.step (ids, 1);
+        presets.step (ids, -1);
+        check (presets.id() == second1, "stepping goes round");
+        check (presets.remove (presets.library().search ({ .from = mm::PresetLibrary::Filter::From::user }).front()->id).empty() && presets.library().all().size() == 250, "deleted");
+        presets.loadInit();
+        check (sound().soundsLike (mm::Preset()), "back to the plain sound");
+        folderOfUser.deleteRecursively();
+    }
+
     juce::MemoryBlock state;
     first.getStateInformation (state);
 
@@ -197,6 +283,8 @@ int main (int argc, char** argv)
         choose ("matrix.2.source", 7.0f);
         choose ("matrix.2.target", 7.0f);
         choose ("matrix.2.amount", -35.0f);
+        (void) first.presets().load ("factory/Sequences/Berlin Motorway");
+        choose ("macro.1", 40.0f);
         (void) play (first, 90); // so that a step is lit
         const std::unique_ptr<juce::AudioProcessorEditor> editor (first.createEditor());
         editor->setSize (1420, editor->getHeight() * 1420 / editor->getWidth());
@@ -221,11 +309,13 @@ int main (int argc, char** argv)
         juce::Timer::callAfterDelay (200, [&]
         {
             check (capture ("panel.png"), "front panel drawn");
-            for (const auto* page : { "MODULATION", "SEQUENCER", "PATCH" })
+            for (const auto* page : { "PRESETS", "MODULATION", "SEQUENCER", "PATCH" })
             {
                 wanted = page;
                 if (auto* button = find (*editor))
                     button->setToggleState (true, juce::sendNotificationSync);
+                if (wanted == "PRESETS")
+                    check (capture ("presets.png"), "preset page drawn");
                 if (wanted == "MODULATION")
                     check (capture ("modulation.png"), "modulation page drawn");
                 if (wanted == "SEQUENCER")

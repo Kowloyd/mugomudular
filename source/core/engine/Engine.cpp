@@ -40,6 +40,7 @@ Engine::~Engine()
     delete program_;
     deleteRetired();
     delete sequenceInUse_;
+    delete macrosInUse_;
 }
 
 void Engine::prepare (double sampleRate)
@@ -214,6 +215,19 @@ Sequence Engine::sequence() const
 }
 
 /** The timeline comes before the other settings, because some of them depend on the tempo. */
+void Engine::setMacros (const MacroMap& macros)
+{
+    const std::scoped_lock lock (controlMutex_);
+    macros_ = macros;
+    macroHandover_.publish (macros);
+}
+
+MacroMap Engine::macros() const
+{
+    const std::scoped_lock lock (controlMutex_);
+    return macros_;
+}
+
 void Engine::readClock() noexcept
 {
     timeline_.set (static_cast<Timeline::Source> (static_cast<int> (parameters_.get (ParamId::clockSource))),
@@ -229,12 +243,20 @@ void Engine::readParameters() noexcept
     for (std::size_t i = 0; i < kNumParams; ++i)
     {
         const auto now = parameters_.get (static_cast<ParamId> (i));
-        changed        = changed || now != applied_[i];
-        applied_[i]    = now;
+        changed        = changed || now != knobs_[i];
+        knobs_[i]      = now;
+    }
+    if (auto* const newer = macroHandover_.take())
+    {
+        macroHandover_.retire (std::exchange (macrosInUse_, newer));
+        changed = true;
     }
     applyAll_ = false;
     if (changed)
+    {
+        macrosInUse_->value.apply (knobs_, applied_);
         applyParameters();
+    }
 }
 
 void Engine::applyParameters() noexcept

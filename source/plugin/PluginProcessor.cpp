@@ -13,7 +13,7 @@ namespace
     constexpr std::size_t kMaxEventsPerBlock = 4096;
     constexpr std::size_t kReservedForNoteOffs = 512;
 
-    constexpr int kStateVersion = 5;
+    constexpr int kStateVersion = 6;
     const juce::Identifier kStateTag { "MM_STATE" };
     const juce::Identifier kVersionAttribute { "version" };
     const juce::Identifier kParametersTag { "PARAMETERS" };
@@ -22,11 +22,12 @@ namespace
     const juce::Identifier kTextAttribute { "text" };
 }
 
-PluginProcessor::PluginProcessor()
+PluginProcessor::PluginProcessor (const juce::File& presetFolder)
     : AudioProcessor (BusesProperties()
                           .withInput ("External", juce::AudioChannelSet::stereo(), false)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      hostParameters_ (*this, nullptr, kParametersTag, createHostParameters())
+      hostParameters_ (*this, nullptr, kParametersTag, createHostParameters()),
+      presets_ (*this, presetFolder)
 {
     for (std::size_t i = 0; i < kNumParams; ++i)
     {
@@ -219,6 +220,22 @@ std::vector<std::string> PluginProcessor::editPatch (const Patch& patch)
     return problems;
 }
 
+float PluginProcessor::knob (ParamId id) const noexcept { return hostValues_[indexOf (id)]->load (std::memory_order_relaxed); }
+
+void PluginProcessor::turnKnob (ParamId id, float value)
+{
+    auto* const p         = hostParameters_.getParameter (toJuce (specFor (id).id));
+    const auto normalised = p->convertTo0to1 (value);
+    if (std::abs (p->getValue() - normalised) > 1.0e-6f)
+        p->setValueNotifyingHost (normalised);
+}
+
+void PluginProcessor::soundReplaced()
+{
+    patchChanges_.sendChangeMessage();
+    markChanged();
+}
+
 void PluginProcessor::editSequence (const Sequence& sequence)
 {
     engine_.setSequence (sequence);
@@ -249,6 +266,7 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& destination)
     state.setProperty (kVersionAttribute, kStateVersion, nullptr);
     state.appendChild (hostParameters_.copyState(), nullptr);
     state.appendChild ({ kPatchTag, { { kTextAttribute, juce::String (toText (engine_.patch())) } } }, nullptr);
+    state.appendChild (presets_.toState(), nullptr);
     state.appendChild ({ kSequenceTag, { { kTextAttribute, juce::String (toText (engine_.sequence())) } } }, nullptr);
 
     if (const auto xml = state.createXml())
@@ -285,6 +303,7 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
         juce::Logger::writeToLog ("State: " + juce::String (problem));
     engine_.setPatch (patch);
     engine_.setSequence (sequence);
+    presets_.fromState (state.getChildWithName ("PRESETS"));
     patchChanges_.sendChangeMessage();
 }
 

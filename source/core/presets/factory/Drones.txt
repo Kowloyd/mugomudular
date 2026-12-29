@@ -1,0 +1,270 @@
+# Cathedral Floor | mono dark evolving sustained | Root, fifth and octave drifting for as long as you hold the key.
+o1 saw 32 65 fine=-4
+o2 saw 32 50 semitone=7 fine=3
+o3 tri 16 50 fine=5
+o4 saw 16 25 fine=-8
+f 260 24 0 20
+e1 2500 1000 95 5000
+l1 tri 0.05
+l2 sine 0.083
+m lfo1 cutoff 18
+m lfo2 pan 30
+m lfo2 reso 12
+k Light filter.cutoff 30
+v -10
+# Self Playing Machine | poly evolving patched | A slow oscillator strikes an envelope, the envelope opens a second filter. It never repeats exactly.
+o1 tri 16 45
++ slow lfo wave=triangle rate=0.9
++ bell vco waveform=sine semitone=12 fmlin=30
++ strike env attack=1 decay=600 sustain=0 release=600 velocity=0
++ door vca
++ dice random rate=0.35 smooth=900
+~ slow.trigger strike.trigger
+~ dice.smooth slow.rate 1.5
+~ keyboard.pitch bell.pitch
+~ keyboard.tune bell.tune
+~ bell.out bell.fm.lin 0.8
+~ bell.out door.in
+~ strike.out door.gain
+~ door.out amp.in 0.7
+~ dice.smooth output.pan 0.7
+~ dice.smooth filter.cutoff 1.2
+f 500 30 0 30
+e1 1200 800 90 3500
+x mode=poly
+c slow rate 1
+k Tempo control.1 25
+v -13
+# Tanpura Loop | mono sequence resonant vintage | Fifth, octave, octave, root, over and over, with a buzzing bridge.
+o1 pulse 8 70 pulsewidth=7
+o2 pulse 8 45 pulsewidth=10 fine=3
+f 1400 40 1.6 70
+e1 2 1900 25 1600
+e2 40 1200 20 1200
+q key 1/4 seq.root=48
+s A 7_ 12_ 12_ 0_
+x clock.tempo=72
+l1 tri 0.09
+m lfo1 cutoff 10
+k Buzz filter.resonance 25 filter.cutoff 10
+v -4.5
+# Power Station | mono dark noisy | Mains hum, its harmonics, and a transformer that is not well.
+o1 sqr 32 60
+o2 saw 16 40 fmlin=20
+o3 sine 32 0 fine=3
+n pink 10 lowpass=900
+f 340 20 0 0 drive=10
+e1 800 500 95 1500
+l1 random 0.4
+l2 random 11
+m lfo1 cutoff 8
+m lfo2 level 12
+x mixer.saturation=40
+k Fault matrix.2.amount 30 vco2.fmlin 30
+v -13.5
+# Shepherd's Bellows | poly sustained vintage | Bagpipes without the tune: a reed drone with its own slow pressure.
+o1 pulse 16 55 pulsewidth=18
+o2 pulse 8 40 pulsewidth=24 fine=5
+o3 pulse 8 25 semitone=7 pulsewidth=15 fine=-4
+f 1800 18 0 40
+e1 400 300 92 600
+l1 random 0.7
+x mode=poly
+m lfo1 pitch 9 fine
+m lfo1 level 10
+k Reed vco3.level 35
+v -19
+# Under the Ice | poly dark evolving resonant | Two slow band-passes looking for each other in a wide low chord.
+o1 saw 16 55 fine=-7
+o2 saw 16 55 fine=8
+n pink 12
+x mode=poly
++ a filter.multimode mode=band_pass cutoff=260 resonance=78
++ b filter.multimode mode=band_pass cutoff=900 resonance=78
++ va vca
++ vb vca
++ la lfo wave=sine rate=0.061
++ lb lfo wave=sine rate=0.047 phase=120
+= la
+= lb
+~ mixer.out a.in 0.7
+~ mixer.out b.in 0.7
+~ la.out a.cutoff 1.4
+~ lb.out b.cutoff 1.4
+~ a.out va.in
+~ b.out vb.in
+~ env1.out va.gain
+~ env1.out vb.gain
+~ va.out output.left
+~ vb.out output.right
+f 160 10 0 20
+e1 2200 1000 95 4500
+k Search filter.cutoff 25 noise.level 25
+v -10.5
+# Overtone Singer | mono resonant sustained | One deep voice; a very narrow filter picks single harmonics out of it.
+o1 saw 16 75
+o2 saw 16 30 fine=3
+f 900 20 0 50
+x multi.mode=band_pass multi.cutoff=1100 multi.resonance=88
+l1 random 1.1
+e1 300 400 95 900
++ body vca response=linear
+~ filter.out body.in 0.35
+~ env1.out body.gain
+~ body.out output.in
+m lfo1 multi 12
+k Harmonics multi.cutoff 25
+k Wander matrix.1.amount 15
+v -0.5
+# Slow Beating Cluster | mono wide dark | Four oscillators within a quarter tone. The beats are the rhythm.
+o1 tri 16 60 fine=-22
+o2 tri 16 60 fine=-7
+o3 tri 16 60 fine=8
+o4 tri 16 60 fine=25
+f 1500 5 0 30
+e1 1800 500 95 3800
+l1 sine 0.09
+m lfo1 pan 35
+x analog.amount=0
+k Beats vco1.fine -20 vco4.fine 20
+v -16
+# Radio Between Stations | mono noisy evolving random | Whistles sweep past while the noise breathes.
+o1 sine 4 35 keyboard=off
+n pink 45
+f 1400 45 0 0
+e1 900 500 95 2000
+l1 random 0.33
+l2 random 0.5
+l3 random 5
+m lfo1 p1 45
+m lfo2 cutoff 25
+m lfo3 level 25
+m lfo2 pan 50
+k Tuning vco1.semitone 30 filter.cutoff 15
+k Static noise.level 40
+v -6
+# Glacier Fifths | poly wide evolving | Long, cold fifths whose widths never stand still.
+o1 pulse 16 50 pulsewidth=50 fine=-5
+o2 pulse 8 45 pulsewidth=40 semitone=7 fine=4
+f 1100 8 0.8 35
+e1 1700 900 92 5200
+e2 4200 3000 60 5000
+l1 tri 0.12
+l2 tri 0.19
+x mode=poly
+m lfo1 width 60
+m lfo2 pan 40
+m random cutoff 6 bi
+k Cold filter.cutoff 20 vco2.level 20
+v -19
+# Engine Room | mono dark hard | A slow low square chops a driven sub: pistons.
+o1 saw 32 75
+o2 sqr 32 45 fine=9
+f 420 30 0 10 drive=16
+e1 600 500 95 1800
+l1 rsaw 3.1
+l2 random 0.25
+m lfo1 level 55
+m lfo1 cutoff 12
+m lfo2 rate1 14
+x mixer.saturation=50
+k Throttle lfo1.rate 30
+v -14
+# Singing Bowls | poly soft metallic evolving | Struck once, then rubbed. Partials slightly apart, so that they beat.
+o1 sine 16 65 fine=-2
+o2 sine 8 40 semitone=8 fine=17
+o3 sine 4 25 semitone=5 fine=-12
+o4 sine 16 45 fine=3
+f 7000 0 0 30
+e1 240 4000 55 6000
+l1 sine 0.7
+x mode=poly
+m lfo1 level 14
+m random pan 45 bi
+k Rubbing matrix.1.amount 25 env1.sustain 30
+v -19.5
+# Feedback Cave | mono dark evolving resonant | The output feeds the mixer through a wandering filter. Mind the last macro.
+o1 saw 32 35
+n pink 6
+f 300 66 0 30 drive=6
+x mixer.feedback=75 mixer.saturation=60
+e1 1500 800 95 3500
+l1 random 0.21
+l2 tri 0.13
+m lfo1 cutoff 22
+m lfo2 pan 35
+k Depth filter.cutoff -15
+k Howl filter.resonance 25 mixer.feedback 20
+v -6.5
+# Desert Highway Hum | mono warm sustained | A single low note, warm as a tube, with heat shimmer on top.
+o1 saw 32 70 fine=-3
+o2 sqr 16 45 fine=4
+o3 saw 2 5
+f 700 12 0 20 drive=5
+e1 1200 600 95 2600
+l1 sine 0.16
+l2 random 4
+m lfo1 cutoff 7
+m lfo2 p3 1 quarter
+k Heat vco3.level 25
+v -13.5
+# Number Station Choir | poly sustained soft | Vowels without mouths. The formants move slowly from "oo" to "ah".
+o1 pulse 8 60 pulsewidth=22 fine=-6
+o2 saw 8 45 fine=6
+x mode=poly
++ f1 filter.multimode mode=band_pass cutoff=420 resonance=72
++ f2 filter.multimode mode=band_pass cutoff=980 resonance=76
++ f3 filter.multimode mode=band_pass cutoff=2600 resonance=74
++ mouth lfo wave=sine rate=0.09
+= mouth
+! mixer.out filter.in
+~ mixer.out f1.in
+~ mixer.out f2.in 0.6
+~ mixer.out f3.in 0.25
+~ mouth.out f1.cutoff 0.45
+~ mouth.out f2.cutoff 0.35
+~ f1.out filter.in
+~ f2.out filter.in
+~ f3.out filter.in
+f 5000 0 0 0
+e1 900 500 92 2200
+l1 sine 4.9
+m lfo1 pitch 7 fine
+m random pan 40 bi
+k Voices vco1.fine -8 vco2.fine 8
+v -12.5
+# Tidal Resonance | mono evolving resonant noisy | Noise and tone go out and come back in, one bar of thirty seconds.
+o1 saw 16 45
+n pink 40
+x filter.mode=904C_BP filter.width=1.2
+f 500 50 0 25 gain=10
+e1 2000 800 95 4500
+l1 sine 0.034
+l2 sine 0.034 phase=90
+m lfo1 cutoff 34
+m lfo2 level 45
+m lfo2 pan 45
+k Focus filter.resonance 20
+k Tide matrix.1.amount 15 lfo1.rate 15 lfo2.rate 15
+v -2
+# Sunrise Over Copper | poly bright evolving fm | Partials climb one above the other as the modulation deepens over ten seconds.
+o1 sine 16 65 fmlin=0
+o3 sine 8 0 fine=3
+o2 sine 8 35 fine=-4
+f 6000 6 0 30
++ sun stages time1=10000 level1=100 time2=6000 level2=45 time3=6000 level3=85 time4=6000 level4=55 time5=4000
++ dv vca
+~ keyboard.gate sun.gate
+~ keyboard.trigger sun.trigger
+~ vco3.out dv.in
+~ sun.out dv.gain
+~ dv.out vco1.fm.exp 0.9
+~ dv.out vco2.fm.exp 0.5
+! vco3.out vco1.fm.exp
+! vco3.out vco2.fm.exp
+e1 1600 800 92 4500
+x mode=poly vco1.fmexp=70 vco2.fmexp=50
+m random pan 40 bi
+c sun time1 1
+k Sun vco1.fmexp 25
+v -16

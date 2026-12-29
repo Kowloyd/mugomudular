@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HostParameters.h"
+#include "PresetManager.h"
 #include "ScreenKeyboard.h"
 #include "engine/Engine.h"
 
@@ -18,7 +19,8 @@ namespace mm
 class PluginProcessor final : public juce::AudioProcessor
 {
 public:
-    PluginProcessor();
+    /** @param presetFolder  of the user's presets; only tests need another than the default */
+    explicit PluginProcessor (const juce::File& presetFolder = {});
 
     void prepareToPlay (double sampleRate, int maximumExpectedSamplesPerBlock) override;
     void releaseResources() override {}
@@ -50,6 +52,7 @@ public:
     juce::AudioProcessorValueTreeState& hostParameters() noexcept { return hostParameters_; }
     ScreenKeyboard& keyboard() noexcept { return keyboard_; }
     Engine& engine() noexcept { return engine_; }
+    PresetManager& presets() noexcept { return presets_; }
 
     /** Edits made by the user: they reach the audio thread, the host's "unsaved changes" mark and
         everyone listening to patchChanges(), which also reports the sequence. editPatch() returns what is wrong, if anything. */
@@ -57,6 +60,12 @@ public:
     void setCableGain (const Cable&, float gain);
     void setModuleValue (const std::string& module, std::size_t parameter, float value);
     void editSequence (const Sequence&);
+
+    /** For the presets: the value of a host parameter, and changing it if it is another. */
+    [[nodiscard]] float knob (ParamId) const noexcept;
+    void turnKnob (ParamId, float value);
+    void soundReplaced(); ///< patch and patterns are new
+
     juce::ChangeBroadcaster& patchChanges() noexcept { return patchChanges_; }
 
 private:
@@ -77,6 +86,7 @@ private:
     juce::AudioProcessorValueTreeState hostParameters_;
     std::array<std::atomic<float>*, kNumParams> hostValues_ {};
     std::vector<NoteEvent> events_;
+    PresetManager presets_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginProcessor)
 };

@@ -60,6 +60,8 @@ No JUCE, no download, a few seconds to build:
 ```sh
 cmake --preset core && cmake --build --preset core && ctest --preset core
 build/core/tools/mm_render demo.wav
+build/core/tools/mm_render tour.wav presets   # two factory sounds of each category
+build/core/tools/mm_presets                   # loudness and peak of every factory sound
 ```
 
 ## Windows build on GitHub

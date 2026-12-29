@@ -1,0 +1,17 @@
+// Made by CMake from the texts in presets/factory. Do not edit.
+#include "presets/Bank.h"
+
+#include <array>
+
+namespace mm
+{
+
+std::span<const FactoryBank> factoryBanks() noexcept
+{
+    static constexpr std::array banks
+    {
+@MM_FACTORY_BANKS@    };
+    return banks;
+}
+
+} // namespace mm

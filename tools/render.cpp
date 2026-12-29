@@ -3,6 +3,7 @@
 
 #include "base/Math.h"
 #include "engine/Engine.h"
+#include "presets/Bank.h"
 
 #include <cstdlib>
 #include <fstream>
@@ -49,7 +50,7 @@ int main (int argc, char** argv)
         return 2;
     }
 
-    const double rate = argc > 2 ? std::atof (argv[2]) : 48000.0;
+    const double rate = argc > 2 && std::string_view (argv[2]) != "presets" ? std::atof (argv[2]) : 48000.0;
     if (! (rate >= 8000.0 && rate <= 768000.0))
     {
         std::cerr << "sample rate must be between 8000 and 768000\n";
@@ -159,6 +160,75 @@ int main (int argc, char** argv)
     };
 
     std::vector<float> audio;
+
+    // "mm_render out.wav presets": a walk through the factory library, two sounds of each category.
+    if (argc > 2 && std::string_view (argv[2]) == "presets")
+    {
+        for (const auto& bank : factoryBanks())
+        {
+            const auto entries = splitBank (bank.text);
+            for (const auto pick : { entries.size() / 4, entries.size() * 3 / 4 })
+            {
+                std::vector<std::string> problems;
+                const auto p      = readBankEntry (bank.category, entries[pick], problems);
+                const auto preset = std::make_unique<Engine>();
+                for (std::size_t i = 0; i < kNumParams; ++i)
+                    preset->parameters().set (static_cast<ParamId> (i), p.values[i]);
+                (void) preset->setPatch (p.patch);
+                preset->setSequence (p.sequence);
+                preset->setMacros (p.macros);
+                preset->prepare (48000.0);
+
+                // A phrase that suits the kind of sound: held for whatever moves by itself, otherwise some notes.
+                const bool isPoly  = p.values[indexOf (ParamId::voiceMode)] != 0.0f;
+                const bool isLow   = bank.category.find ("Bass") != std::string_view::npos;
+                const bool isLead  = bank.category.find ("Leads") != std::string_view::npos;
+                const bool runs    = p.values[indexOf (ParamId::seqMode)] != 0.0f || p.values[indexOf (ParamId::arpSwitch)] != 0.0f;
+                const int seconds  = isLow || isLead ? 4 : 6;
+                const std::vector<int> bass { 36, 36, 48, 39, 41, 34 }, lead { 60, 63, 67, 70, 67, 72 };
+                const std::vector<int> chord = isPoly ? std::vector<int> { 48, 60, 63, 67 } : std::vector<int> { 48 };
+                std::cout << audio.size() / 96000 << " s  " << p.category << ": " << p.name << '\n';
+                std::vector<float> left (4800), right (4800);
+                float* out[] { left.data(), right.data() };
+                int held = 0;
+                for (int tenth = 0; tenth < seconds * 10 + 8; ++tenth)
+                {
+                    std::vector<NoteEvent> events;
+                    const auto add = [&events] (NoteEvent::Type type, int note) { events.push_back ({ 0, type, 0, static_cast<std::uint8_t> (note), 0.85f }); };
+                    if (tenth == seconds * 10)
+                        add (NoteEvent::Type::allNotesOff, 0);
+                    else if ((isLow || isLead) && ! runs)
+                    {
+                        const auto& phrase = isLow ? bass : lead;
+                        if (tenth % 6 == 0 && tenth / 6 < static_cast<int> (phrase.size()))
+                        {
+                            add (NoteEvent::Type::noteOn, phrase[static_cast<std::size_t> (tenth / 6)]);
+                            if (held != 0)
+                                add (NoteEvent::Type::noteOff, held);
+                            held = phrase[static_cast<std::size_t> (tenth / 6)];
+                        }
+                    }
+                    else if (tenth == 0)
+                        for (const auto note : chord)
+                            add (NoteEvent::Type::noteOn, isLow ? note - 12 : note);
+                    preset->process (out, 2, 4800, std::span<const NoteEvent> (events));
+                    const auto fade = static_cast<float> (tenth < seconds * 10 ? 1.0 : 1.0 - 0.125 * (tenth - seconds * 10));
+                    for (std::size_t i = 0; i < left.size(); ++i)
+                    {
+                        const auto g = fade - static_cast<float> (tenth >= seconds * 10 ? 0.125 * static_cast<double> (i) / 4800.0 : 0.0);
+                        audio.push_back (g * left[i]);
+                        audio.push_back (g * right[i]);
+                    }
+                }
+            }
+        }
+        if (! writeWav (argv[1], audio, 48000))
+        {
+            std::cerr << "could not write " << argv[1] << '\n';
+            return 1;
+        }
+        return 0;
+    }
 
     for (const auto& scene : scenes)
     {

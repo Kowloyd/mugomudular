@@ -1,7 +1,7 @@
 # Architecture
 
 This document fixes the decisions that later phases depend on. Items marked
-**[P1]** to **[P6]** exist in the code today. Everything else names the phase that builds it.
+**[P1]** to **[P7]** exist in the code today. Everything else names the phase that builds it.
 
 ## 1. Layers
 
@@ -18,7 +18,7 @@ This document fixes the decisions that later phases depend on. Items marked
       midi/         Events, held-key logic                              [P1]
       params/       The single parameter table and lock-free store      [P1]
       sequencer/    Step sequencer, arpeggiator, timeline               [P6]
-      presets/      Format, migration, library                           P7
+      presets/      Format, factory banks, library, morphing            [P7]
       effects/      Stereo rack after the voices                         P8
 ```
 
@@ -73,6 +73,7 @@ can be patched like any other signal.
 | Meters, gate and voice lamps, keys played | audio -> GUI | atomics **[P1, P3]** |
 | Clicked keys | GUI -> audio | lock-free queue **[P3]** |
 | Sequence (all patterns) | message -> audio | whole new object, lock-free handover **[P6]** |
+| Macro assignments | message -> audio | whole new object, lock-free handover **[P7]** |
 | Patch graph | message -> audio | immutable compiled plan, atomic pointer swap **[P4]** |
 | Retired plans | audio -> message | lock-free list; freed off the audio thread **[P4]** |
 | Scope and analyser data | audio -> GUI | lock-free ring, overwrites when full (P9) |
@@ -179,8 +180,21 @@ parameters are ignored and missing ones take defaults, so projects open in both 
 newer releases. Damaged data leaves the current sound untouched **[P1]**. The patch is stored
 beside the parameters as versioned text, one statement per line **[P4]**, and so are the patterns **[P6]**; statements from newer versions are skipped.
 
-Morphing between two presets with the same graph interpolates parameters. Between different
-graphs it crossfades two engines, because cables cannot be interpolated (P7).
+### Presets [P7]
+
+* A preset is text: all parameters, patch, patterns, macros and their names. Settings of the studio (tuning,
+  oversampling, clock source, MIDI output, MPE) are not part of it and are not changed by loading one.
+* **Factory sounds** are written by hand in a shorthand (`source/core/presets/factory`, described in `Bank.h`), checked
+  and compiled in. A typing error fails a test.
+* **User presets** are files in the user's application data folder. Files are written whole or not at all. Instances
+  share the folder and never trust a file name or an ID from a project.
+* **Macros** add to the knobs instead of turning them, so that a preset with its macros at zero is exactly what its knobs
+  say. The sum is made on the audio thread, when something changes.
+* **Morphing** works in one engine, not two. Knobs travel along their scales. The patches of both sounds are plugged in
+  together and their cables fade in opposite directions. Switches change over half way. A matrix slot that does something
+  else in the other sound fades out and in around that point. If both patches do not fit into the cabinet together, the
+  patch changes over half way.
+* A and B are the two ends of that one control. A project stores both, and the position.
 
 ## 10. Points in the specification that need care
 
@@ -195,7 +209,7 @@ graphs it crossfades two engines, because cables cannot be interpolated (P7).
 4. **External audio input.** This adds an input bus and so changes the plugin's bus layout. It
    arrived with the mixer in Phase 2, before any public release, and must not change afterwards.
 5. **250 factory presets.** These need filter, envelopes, modulation, sequencer and effects, so
-   Phase 7 can only complete presets that do not use effects. The rest follow Phase 8. Each needs
+   the 250 of Phase 7 do without effects; Phase 8 adds effects to those that gain from them. Each needs
    listening by a person; automated tests can prove only that a preset is valid, audible and distinct.
 6. **"Faithful" sound.** Models can be checked against published circuit behaviour. A claim of
    authenticity needs comparison with recordings of real hardware.

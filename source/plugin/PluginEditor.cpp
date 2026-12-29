@@ -70,7 +70,8 @@ void PluginEditor::Cabinet::paint (juce::Graphics& g)
 }
 
 PluginEditor::PluginEditor (PluginProcessor& p)
-    : AudioProcessorEditor (p), status_ (p), modulationView_ (p.hostParameters()), sequencerView_ (p), patchView_ (p),
+    : AudioProcessorEditor (p), status_ (p), modulationView_ (p.hostParameters()), sequencerView_ (p), patchView_ (p), presetView_ (p),
+      presetStrip_ (p, [this] { return presetView_.shownIds(); }),
       keyboardView_ (p.keyboard().state(), juce::MidiKeyboardComponent::horizontalKeyboard)
 {
     setLookAndFeel (&lookAndFeel_);
@@ -146,15 +147,19 @@ PluginEditor::PluginEditor (PluginProcessor& p)
     cabinet_.addChildComponent (modulationView_);
     cabinet_.addChildComponent (sequencerView_);
     cabinet_.addChildComponent (patchView_);
+    cabinet_.addChildComponent (presetView_);
+    cabinet_.addAndMakeVisible (presetStrip_);
+    presetStrip_.onOpen = [this] { showPresets_.setToggleState (true, juce::sendNotificationSync); };
 
-    // Four pages, one of them always chosen. The panel lies underneath the others.
-    for (auto* button : { &showPanel_, &showModulation_, &showSequencer_, &showPatch_ })
+    // Five pages, one of them always chosen. The panel lies underneath the others.
+    for (auto* button : { &showPanel_, &showPresets_, &showModulation_, &showSequencer_, &showPatch_ })
     {
         button->setClickingTogglesState (true);
         button->setRadioGroupId (1);
         button->setColour (juce::TextButton::buttonOnColourId, kTerracotta);
         button->onClick = [this]
         {
+            presetView_.setVisible (showPresets_.getToggleState());
             modulationView_.setVisible (showModulation_.getToggleState());
             sequencerView_.setVisible (showSequencer_.getToggleState());
             patchView_.setVisible (showPatch_.getToggleState());
@@ -165,13 +170,14 @@ PluginEditor::PluginEditor (PluginProcessor& p)
     addAndMakeVisible (cabinet_);
 
     cabinet_.setSize (kWidth, kHeight);
-    int buttonX = kWidth / 2 - 250;
-    for (auto* button : { &showPanel_, &showModulation_, &showSequencer_, &showPatch_ })
+    presetStrip_.setBounds (180, 9, 290, kHeaderHeight - 18);
+    int buttonX = 488;
+    for (auto* button : { &showPanel_, &showPresets_, &showModulation_, &showSequencer_, &showPatch_ })
     {
-        button->setBounds (buttonX, 9, 120, kHeaderHeight - 18);
-        buttonX += 126;
+        button->setBounds (buttonX, 9, 104, kHeaderHeight - 18);
+        buttonX += 108;
     }
-    for (auto* page : std::initializer_list<juce::Component*> { &modulationView_, &sequencerView_, &patchView_ })
+    for (auto* page : std::initializer_list<juce::Component*> { &presetView_, &modulationView_, &sequencerView_, &patchView_ })
         page->setBounds (kMargin, kHeaderHeight, kWidth - 2 * kMargin, 3 * (kRowHeight + kGap) + kLowRowHeight);
     status_.setBounds (kWidth - 370 - kMargin, 0, 370, kHeaderHeight);
     keyboardView_.setBounds (kMargin, kHeight - kKeyboardHeight - kMargin, kWidth - 2 * kMargin, kKeyboardHeight);

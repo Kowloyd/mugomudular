@@ -16,6 +16,10 @@ PanelLookAndFeel::PanelLookAndFeel()
     setColour (juce::Label::textColourId, kLegend);
     setColour (juce::Slider::textBoxTextColourId, kLegend);
     setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    setColour (juce::Slider::thumbColourId, kLegend);
+    setColour (juce::ScrollBar::thumbColourId, kPanelEdge);
+    setColour (juce::TextEditor::highlightColourId, kTerracotta);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, kTerracotta);
 }
 
 juce::Label* PanelLookAndFeel::createSliderTextBox (juce::Slider& slider)

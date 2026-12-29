@@ -1,0 +1,218 @@
+# Door in Space | mono noisy evolving | A pneumatic hiss, a servo, and the seal. One key opens, release closes.
+o1 saw 16 25 pitchenv=-9
+n white 60
+x filter.mode=904C_BP filter.width=1.5
+f 1100 36 2.2 0 gain=12
+e1 30 900 25 700
+e2 500 700 20 600
+e3 700 500 40 700
+k Servo vco1.level 35
+v 0.5
+# Laser Volley | mono percussive bright | A sine that falls eight octaves in a tenth of a second.
+o1 sine 4 85 pitchenv=48
+f 12000 0 0 40
+e1 0 160 0 80
+e3 0 110 0 60
+k Fall env3.decay 25
+v -2.5
+# Computer Thinking | mono random sequence bright | Ten square decisions per second.
+o1 sqr 4 65
+f 5000 12 0 40
+e1 3 200 95 60
+l1 s&h 10
+l2 s&h 3.1
+m lfo1 pitch 45
+m lfo2 width 20
+k Thoughts lfo1.rate 20
+v -13
+# Wind Through Wires | mono noisy evolving resonant | Noise, two whistling resonances and a gust now and then.
+n pink 70
+f 700 62 0 30
+x multi.mode=band_pass multi.cutoff=1400 multi.resonance=60
+l1 random 0.45
+l2 random 0.3
+e1 1500 500 92 2500
+m lfo1 cutoff 16
+m lfo2 multi 14
+m lfo1 level 45
+m lfo2 pan 40
+k Gust matrix.1.amount 15 matrix.3.amount 25
+v 3
+# Bubble Chamber | mono random resonant | Rising sine blips at random moments and pitches.
+o1 sine 4 0
+f 9000 0 0 40
++ pop random rate=7
++ e env attack=2 decay=70 sustain=0 release=40 velocity=0
++ v vca
+~ pop.trigger e.trigger
+~ e.out vco1.tune -0.9
+~ pop.out vco1.tune 1.1
+~ vco1.out v.in
+~ e.out v.gain
+~ v.out amp.in
+~ pop.out output.pan 0.5
+e1 10 300 95 300
+c pop rate 1
+k Boiling control.1 25
+c e decay 2
+k Size control.2 22
+k Alien vco1.fmlin 50
+v -6
+# Rusty Hinge | mono noisy metallic | Slow stick-slip: a very low saw that clicks through a sharp resonance.
+o1 saw LO 0 keyboard=off semitone=12 fine=0
++ res filter.multimode mode=band_pass cutoff=900 resonance=90 track=50
++ res2 filter.multimode mode=band_pass cutoff=1600 resonance=88 track=50
+~ vco1.out res.in 1.5
+~ vco1.out res2.in 1.2
+~ keyboard.pitch res.pitch
+~ keyboard.pitch res2.pitch
+~ res.out mixer.vco4 6
+~ res2.out mixer.vco4 6
+! vco4.out mixer.vco4
+o4 sine 8 90
+f 7000 0 0 30
+l1 random 1.4
+m lfo1 p1 55
+~ lfo1.out res.cutoff 0.7
+~ lfo1.out res2.cutoff 0.5
+e1 10 500 95 200
+k Rust mixer.saturation 80
+v -5.5
+# Submarine Sonar | mono resonant | A ping, and what the sea leaves of it.
+o1 sine 4 80
+n pink 5 lowpass=700
+f 2800 30 0 20
+e1 1 1300 0 1300
+e2 0 60 0 60
+x clock.tempo=60
+l1 sine 0.2
+m lfo1 cutoff 6
+k Depth filter.cutoff -25
+v -5
+# Footsteps in Gravel | mono noisy percussive | Two short scrapes per key; velocity is weight.
+n white 85
+x filter.mode=904C_BP filter.width=2.2
+f 1300 18 0 0 fmnoise=30
++ step stages time1=8 level1=70 time2=50 level2=8 time3=40 level3=100 time4=130 level4=0 time5=60 velocity=80
+~ keyboard.gate step.gate
+~ keyboard.trigger step.trigger
+~ keyboard.velocity step.velocity
+~ step.out amp.gain
+! env1.out amp.gain
+~ step.out filter.cutoff 1
+k Weight filter.cutoff -20
+k Grain filter.fmnoise 40
+k Boots filter.width -20
+v 3
+# Theremin Alarm | mono bright | The two-tone siren of a small country.
+o1 sqr 8 70
+o2 saw 8 35 fine=5
+f 2600 20 0 40
+e1 10 200 95 120
+l1 sqr 1.1 mode=key
+m lfo1 pitch 10
+k Urgency lfo1.rate 20
+v -13.5
+# Electric Fence | mono noisy random hard | Mains buzz with arcs jumping across it.
+o1 pulse 16 40 pulsewidth=8 keyboard=off fine=-60
+n white 60 highpass=2500
+f 6000 12 0 0 drive=10
++ arc random rate=11
++ e env attack=0 decay=16 sustain=0 release=10 velocity=0
++ v vca
+! noise.out mixer.noise
+~ noise.out v.in 1.5
+~ e.out v.gain
+~ arc.trigger e.trigger
+~ v.out mixer.noise
+e1 20 300 95 150
+x mixer.saturation=60
+c arc rate 1
+k Voltage control.1 25 vco1.level 20
+v -9.5
+# Giant Insect Wing | mono fm noisy | A saw chopped at thirty times a second, tightening as it approaches.
+o1 saw 16 70
+o2 pulse 16 40 pulsewidth=20 fine=17
+f 1500 34 1.5 35
+e1 500 500 92 700
+e2 2500 1000 70 700
+l1 tri 29
+m lfo1 level 80
+m env2 rate1 12
+m lfo1 cutoff 9
+k Approach filter.cutoff 20 lfo1.rate 6
+v -8
+# Coin Up | mono bright percussive | Two notes and you have one more life.
+o1 sqr 4 70
+f 9000 0 0 30
+e1 0 520 0 200
+q key 1/16 seq.root=60
+s A 0' 5_! 5_~ 5~ . . . . . . . . . . . .
+x clock.tempo=170
+k Prize vco1.fmlin 20
+v -12
+# Metal Sheet Thunder | mono metallic noisy | A sheet of steel shaken by hand.
+o1 sqr 16 0 fine=30
+o2 sqr 8 0 semitone=6 fine=-23
+x mixer.ring=70
+n pink 25
+f 1100 30 1.4 20 fmnoise=35 fmosc=20
+o3 saw 32 0 fine=11
+e1 60 2200 15 2200
+e2 200 1600 20 1600
+l1 random 6
+m lfo1 cutoff 14
+m lfo1 level 35
+k Hand matrix.1.amount 20 matrix.2.amount 20
+v -9
+# Robot Throat | mono sync hard nasal | A buzzing larynx with three positions, chosen by the clock.
+o1 saw 16 0
+o2 pulse 16 80 pulsewidth=16 sync=soft
+x mixer.saturation=60 multi.mode=band_pass multi.cutoff=900 multi.resonance=70
+f 3500 10 0 20
+e1 8 300 92 100
+l1 s&h 1/8
+m lfo1 multi 18
+m lfo1 p2 12
+k Syllables matrix.1.amount 20
+v -3
+# Slot Car | mono hard evolving | An electric motor that revs as long as you press.
+o1 saw 16 65
+o2 sqr 16 45 fine=22
+n pink 12 highpass=900
+f 900 26 1.6 30 drive=8
+e1 40 300 92 350
+e2 1600 600 85 1100
+m env2 pitch 28
+l1 random 14
+m lfo1 pitch 14 fine
+k Revs matrix.1.amount 20
+v -12.5
+# Heavy Lever | mono percussive metallic | A click, a clunk and a spring.
+o1 sine 16 70 pitchenv=14
+o2 sine 4 25 semitone=6 fine=33
+n white 40 lowpass=5000
+f 3000 26 2 20
+e1 0 260 0 220
+e2 0 35 0 60
+e3 0 24 0 20
+l1 sine 23 mode=key
+m lfo1 p2 6
+k Spring vco2.level 35
+v 3
+# Time Machine Failing | poly evolving random metallic | Everything accelerates, then loses interest.
+o1 tri 8 60 fmlin=30
+o2 saw 8 30 fine=9
+o3 sine 8 0 semitone=8
+f 1700 30 0 40
+e1 100 500 92 1500
+e2 3000 3500 0 2000
+l1 tri 1.2
+l2 s&h 5
+m env2 rate1 70
+m lfo1 pitch 9
+m lfo2 cutoff 10
+m env2 cutoff 12
+x mode=poly
+k Failure matrix.2.amount 25
+v -12

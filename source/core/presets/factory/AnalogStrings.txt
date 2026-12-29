@@ -1,0 +1,230 @@
+# String Machine | poly vintage wide | Bright divided saws with the slow shimmer of three delay lines, here made by pulse width.
+o1 saw 8 45 fine=-6
+o2 pulse 8 50 pulsewidth=50 fine=6
+o3 saw 4 25
+f 4200 4 0 40
+x mode=poly multi.mode=high_pass_12 multi.cutoff=220 multi.resonance=0
+e1 180 400 90 900
+l1 sine 0.63
+l2 sine 5.9
+m lfo1 width 50
+m lfo2 width 9
+m lfo2 pitch 4 fine
+m random pan 60 bi
+k Shimmer matrix.2.amount 12 matrix.3.amount 8
+v -17.5
+# Chamber Quartet | poly warm soft | Close and dry. Each voice has its own late vibrato.
+o1 saw 8 80 fine=-2
+o3 saw 8 20 fine=5
+f 1400 8 0.9 55
+e1 110 500 82 260
+e2 180 700 50 300
+l1 sine 5.3 mode=key fade=900
+l2 random 0.8 mode=key
+x mode=poly
+m lfo1 pitch 13 fine
+m lfo2 pitch 5 fine
+m random pan 40 bi
+k Vibrato matrix.1.amount 20
+v -16
+# Full Orchestra | poly wide sustained | Octaves above and below with slow drift. Holds a whole arrangement.
+o1 saw 8 60 fine=-7
+o2 saw 8 60 fine=7
+o3 saw 16 38 fine=2
+o4 saw 4 22 fine=-3
+f 1700 5 1 40
+e1 320 900 88 1300
+e2 600 1500 60 1500
+l1 tri 0.17
+x mode=poly analog.amount=70
+m lfo1 cutoff 5
+m random pan 60 bi
+k Bows filter.cutoff 20 env1.attack -15
+v -17.5
+# Tremolando | poly vintage | Bowing back and forth, eleven times a second, never quite evenly.
+o1 saw 8 70 fine=-5
+o2 saw 8 55 fine=6
+n pink 5 highpass=2000
+f 1900 6 0.8 45
+e1 70 400 85 320
+l1 tri 11
+l2 random 3
+x mode=poly
+m lfo1 level 42
+m lfo2 rate1 9
+m lfo2 pitch 6 fine
+k Tremble matrix.1.amount 25
+v -18.5
+# Pizzicato Section | poly plucked soft | Very short, a little woody, spread over the stage.
+o1 saw 8 70
+o2 tri 8 50 fine=5
+n pink 14 lowpass=1800
+f 700 14 2.4 60
+e1 1 170 0 190
+e2 1 95 0 190
+x mode=poly
+m random pan 70 bi
+m random cutoff 5 bi
+k Wood env1.decay 15 noise.level 15
+v -6.5
+# Solina Dream | poly soft wide | Narrower, darker strings that fade in over a second.
+o1 pulse 8 60 pulsewidth=42 fine=-5
+o2 pulse 4 40 pulsewidth=55 fine=5
+f 1500 7 0.6 40
+e1 900 800 90 2300
+l1 sine 0.41
+l2 tri 0.27
+x mode=poly
+m lfo1 width 38
+m lfo2 pan 35
+m random pan 40 bi
+k Dream env1.release 15 env1.attack 10
+v -19
+# Low Cellos | poly dark warm | For the left hand. The bow bites a little when you play hard.
+o1 saw 16 80 fine=-3
+o2 saw 16 55 fine=4
+n pink 7 highpass=600 lowpass=3000
+f 520 12 1.7 45
+e1 90 500 85 380
+e2 70 500 45 420 velocity=90
+l1 sine 4.7 mode=key fade=1100
+x mode=poly
+m lfo1 pitch 11 fine
+k Bite filter.env 15
+k Vibrato matrix.1.amount 20
+v -18
+# Glassy Harmonics | poly bright soft | Flageolet tones: the string touched, not pressed.
+o1 sine 4 60
+o2 saw 2 24 fine=3
+o3 sine 2 30 semitone=7 fine=-2
+n pink 8 highpass=3500
+f 5500 5 0 60
+x mode=poly multi.mode=high_pass_12 multi.cutoff=500
+e1 260 700 75 1200
+l1 sine 4.4 mode=key fade=700
+m lfo1 level 12
+m random pan 55 bi
+k Bow_Noise noise.level 35
+v -14.5
+# Film Strings Swell | poly evolving | The filter swells and falls back once, over four seconds.
+o1 saw 8 62 fine=-6
+o2 saw 8 62 fine=6
+o3 saw 16 34
+f 420 10 3.1 40
+e1 400 800 90 1800
+e2 2200 2600 25 2000 curve=linear
+x mode=poly
+m random pan 50 bi
+k Swell filter.env 15
+v -16
+# Sul Ponticello | poly noisy bright | Bowed at the bridge: thin, whistling, nervous.
+o1 pulse 8 60 pulsewidth=9
+o2 saw 4 30 fine=7
+n pink 16 highpass=2500
+f 3200 32 0.7 50
+x mode=poly multi.mode=high_pass_12 multi.cutoff=700 multi.resonance=30
+e1 60 400 85 220
+l1 random 7
+m lfo1 pitch 8 fine
+m lfo1 cutoff 6
+m random pan 40 bi
+k Nerves matrix.1.amount 25 matrix.2.amount 12
+v -8
+# Paper Violins | poly vintage soft | As if from a small radio: only the middle remains.
+o1 saw 8 70 fine=-8
+o2 saw 8 60 fine=7
+f 2600 5 0.4 40
+x mode=poly bank.on=on bank.low=0 bank.125=0 bank.175=5 bank.250=15 bank.350=45 bank.500=85 bank.700=100 bank.1000=100 bank.1400=90 bank.2000=60 bank.2800=25 bank.4000=5 bank.5600=0 bank.high=0
+e1 130 500 85 500
+l1 sine 5.6
+m lfo1 pitch 9 fine
+k Radio bank.mix -60
+v -18.5
+# Octave Divisi | poly wide | The section divides: low on the left, high on the right.
+o1 saw 16 0
+o2 saw 4 0 fine=4
+o3 saw 8 60
++ left vca
++ right vca
++ lf filter.multimode mode=low_pass_12 cutoff=900 resonance=5
++ rf filter.multimode mode=low_pass_12 cutoff=3000 resonance=5
+~ vco1.out lf.in 0.55
+~ vco2.out rf.in 0.4
+~ lf.out left.in
+~ rf.out right.in
+~ env1.out left.gain
+~ env1.out right.gain
+~ left.out output.left
+~ right.out output.right
+f 1600 6 0.8 40
+e1 210 600 88 900
+x mode=poly
+l1 sine 5.1 mode=key fade=800
+m lfo1 pitch 7 fine
+k Brightness filter.cutoff 25
+v -16.5
+# Bow Pressure | poly hard | Press the keys: the bow digs in, the filter opens, the tone starts to growl.
+o1 saw 8 75
+o2 saw 8 45 fine=-5
+f 850 14 0.9 50 fmosc=0
+o3 saw 16 12
+e1 80 500 85 300
+e2 120 600 50 300
+l1 sine 5.4 mode=key fade=600
+x mode=poly
+m press cutoff 22
+m press drive 40
+m lfo1 pitch 9 fine
+k Pressure filter.cutoff 20 filter.drive 30
+v -16.5
+# Frozen Lake Strings | poly evolving dark | Notes appear after two seconds and leave after five.
+o1 saw 8 55 fine=-9
+o2 tri 8 55 fine=9
+o3 saw 4 14
+f 800 20 0.5 30
+e1 2000 1000 92 5000
+e2 3000 2000 70 5000
+l1 tri 0.07
+l2 sine 0.11
+x mode=poly
+m lfo1 cutoff 14
+m lfo2 pan 45
+k Ice filter.resonance 30 vco3.level 30
+v -14
+# Spiccato Runs | poly percussive | Short, bouncing bow strokes. Repeats well.
+o1 saw 8 75 fine=-4
+o2 saw 8 55 fine=5
+n pink 20 highpass=1200
+f 1100 12 2 50 fmnoise=5
+e1 6 150 22 130
+e2 4 110 10 130
+x mode=poly
+m random cutoff 6 bi
+m random pan 45 bi
+k Stroke env1.decay 12
+v -6.5
+# Unison Violins One Key | mono wide sustained | Eight players, one line.
+o1 saw 8 85
+f 2000 8 0.7 55
+e1 90 400 88 380
+e2 150 600 50 400
+l1 sine 5.5 mode=key fade=700
+x unison.voices=8 unison.detune=13 unison.spread=100 glide.time=35
+m lfo1 pitch 12 fine
+k Players unison.detune 20
+k Vibrato matrix.1.amount 20
+v -11.5
+# Hurdy Gurdy | mono vintage nasal patched | A wheel, two drones and a melody string whose bridge barks when you press.
+o1 pulse 8 75 pulsewidth=16
+o2 saw 16 32 keyboard=off
+o3 saw 16 22 keyboard=off semitone=7 fine=2
+f 2100 24 0.4 40
+e1 25 300 92 130
+l1 sine 6.4
+l2 rsaw 1/8
+m lfo1 level 9
+m press drive 45
+m lfo2 cutoff 5
+x glide.time=15
+k Drones vco2.level 30 vco3.level 30
+v -10

@@ -1,0 +1,168 @@
+# Singing Saw | mono bright sustained | Two saws, a little glide, vibrato that arrives late. Turn up Vibrato for more.
+o1 saw 8 75
+o2 saw 8 65 fine=6
+f 1500 20 1.8 50
+e1 12 500 85 250
+e2 20 700 45 300
+l1 sine 5.4 mode=key fade=700
+m lfo1 pitch 14 fine
+x glide.time=70
+k Vibrato matrix.1.amount 25
+v -11
+# Prog Hero | mono hard | Square and saw an octave apart, slightly driven, fast glide.
+o1 sqr 8 75
+o2 saw 4 50 fine=5
+o3 saw 8 45 fine=-7
+f 1100 30 2.5 45 drive=9
+e1 3 400 90 180
+e2 3 500 40 200
+l1 tri 6 mode=key fade=900
+m lfo1 pitch 10 fine
+x glide.time=45
+k Vibrato matrix.1.amount 25
+k Grit filter.drive 35 mixer.saturation 40
+v -15.5
+# Whistle at Noon | mono soft resonant | No oscillator at all: the filter itself whistles, tuned by the keys.
+n pink 5
+f 523.25 100 0 100
+e1 45 300 95 280
+l1 sine 5 mode=key fade=500
+m lfo1 cutoff 16 fine
+x glide.time=110
+k Vibrato matrix.1.amount 20
+k Breath noise.level 40
+v -8.5
+# Hard Sync Scream | mono hard sync bright | The classic scream: a synced saw dragged up by an envelope.
+o1 saw 8 25
+o2 saw 8 85 sync=hard pitchenv=26
+f 3800 14 1.2 50 drive=5
+e1 3 400 90 200
+e3 6 900 25 300
+k Scream vco2.pitchenv 23
+v -12.5
+# Soft Triangle Flute | mono soft round | Triangle with a trace of breath. Plays well very legato.
+o1 tri 4 85
+o2 sine 8 25
+n pink 12 highpass=1500 lowpass=6000
+f 2200 5 0.8 70
+e1 55 300 85 160 trigger=single
+e2 40 300 50 200
+l1 sine 4.8 mode=key fade=600
+m lfo1 pitch 8 fine
+m lfo1 level 9
+k Breath noise.level 35
+k Vibrato matrix.1.amount 25 matrix.2.amount 10
+v -12.5
+# Fifth Lead | mono bright vintage | Every key plays a bare fifth. Good for simple, large melodies.
+o1 saw 8 70
+o2 saw 8 65 semitone=7 fine=3
+o3 sqr 16 40
+f 1300 24 2.2 40 drive=3
+e1 5 400 85 200
+e2 8 500 40 250
+x glide.time=30
+k Fifth vco2.level 30
+v -11.5
+# Solo Pulse | mono pwm nasal | A narrow pulse that breathes. Between oboe and guitar.
+o1 pulse 8 85 pulsewidth=22
+o2 pulse 8 45 pulsewidth=30 fine=-5
+f 1900 22 1.5 55
+e1 8 300 80 160
+e2 12 400 50 200
+l1 sine 5.6 mode=key fade=500
+l2 tri 0.4
+m lfo1 pitch 12 fine
+m lfo2 width 18
+k Vibrato matrix.1.amount 25
+k Nasal vco1.pulsewidth -15 vco2.pulsewidth -20
+v -13.5
+# Portamento Queen | mono sustained warm | Long, constant glide. The journey between two notes is the point.
+o1 saw 8 75 fine=-4
+o2 sqr 16 50 fine=4
+f 950 18 2.1 45
+e1 25 500 90 350
+e2 60 800 50 400
+x glide.time=420 glide.type=portamento
+l1 sine 5 mode=key fade=1200
+m lfo1 pitch 15 fine
+k Journey glide.time 30
+k Vibrato matrix.1.amount 25
+v -11
+# Fat Unison Solo | mono wide hard | Eight voices on one key.
+o1 saw 8 80
+o2 pulse 8 40 pulsewidth=40 fine=8
+f 1800 12 1.6 35 drive=4
+e1 5 400 90 220
+e2 10 600 50 260
+x unison.voices=8 unison.detune=21 unison.spread=80 glide.time=40
+k Width unison.detune 25 unison.spread 20
+v -16
+# Brassy Solo | mono hard | The filter opens like lips: a slow attack, a small overshoot.
+o1 saw 8 80
+o2 saw 8 60 fine=-5
+f 420 18 2.7 40
+e1 22 300 88 140
+e2 95 340 60 160 velocity=60
+l1 sine 5.2 mode=key fade=800
+m lfo1 pitch 9 fine
+m lfo1 cutoff 2
+k Vibrato matrix.1.amount 25 matrix.2.amount 5
+k Lips env2.attack 20
+v -12
+# Ring Mod Lead | mono ring metallic | Two sines multiplied, a clangorous line with a pure tone in the middle.
+o1 sine 8 40
+o2 sine 4 0 semitone=5 fine=12
+x mixer.ring=85
+f 6000 10 0.5 60
+e1 4 700 60 260
+k Clang mixer.ring 15 vco2.semitone 20
+v -9.5
+# Clarinet Machine | mono soft hollow | A plain square through a gentle filter, closing with the breath.
+o1 sqr 8 90
+f 1100 6 0.9 65
+e1 38 250 85 110
+e2 70 400 60 140 velocity=60
+l1 sine 4.6 mode=key fade=900
+m lfo1 pitch 6 fine
+m press cutoff 20
+k Vibrato matrix.1.amount 20
+v -16
+# Octave Jumper | mono sequence bright | Hold a key: the upper octave answers in sixteenths.
+o1 saw 8 75
+o2 sqr 8 45 fine=5
+f 1200 35 2.6 40
+e1 2 220 50 70
+e2 2 160 20 80
+q key 1/16 seq.root=60
+s A 0! 12' 0' 12 0! 12' 7' 12
+k Snap filter.resonance 30 filter.env 15
+v -6.5
+# Feedback Violin | mono hard sustained | The output returns to the mixer; the tone thickens as you hold it.
+o1 saw 8 80
+f 1400 26 1.4 55 drive=10 gain=-4
+e1 60 400 95 220
+e2 200 600 70 300
+x mixer.feedback=38 glide.time=60
+l1 sine 5.8 mode=key fade=400
+m lfo1 pitch 20 fine
+k Bow mixer.feedback 45
+k Vibrato matrix.1.amount 25
+v -9
+# Sub Oscillator Lead | mono round dark | A saw doubled two octaves below: heavy, vocal and slow.
+o1 saw 8 70
+o2 sqr 32 60
+o3 sqr 16 45 fine=3
+f 700 30 2.4 45 drive=5
+e1 6 400 85 200
+e2 14 450 35 240
+x glide.time=65
+k Weight vco2.level 35
+v -11.5
+# Duck Whistle | mono resonant plucked | Two resonant filters in a row, tuned a third apart, both tracking.
+o1 pulse 8 80 pulsewidth=15
+f 700 70 1.8 100
+x multi.mode=band_pass multi.cutoff=880 multi.resonance=70 multi.track=100
+e1 5 380 55 150
+e2 28 200 20 150
+k Beak multi.cutoff 12 multi.resonance 20
+v 0.5

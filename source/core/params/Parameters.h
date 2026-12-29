@@ -18,6 +18,9 @@ inline constexpr std::size_t kNumBankBands = 14;
     modules, which come and go and so cannot have host parameters of their own. */
 inline constexpr std::size_t kNumPatchControls = 64;
 
+/** Controls that move several others at once; see MacroMap. */
+inline constexpr std::size_t kNumMacros = 8;
+
 /** Controls that every VCO has, in table order. */
 enum class VcoParam : std::size_t
 {
@@ -86,6 +89,8 @@ enum class ParamId : std::size_t
 
     controlFirst,
     controlLast = controlFirst + kNumPatchControls - 1,
+    macroFirst,
+    macroLast = macroFirst + kNumMacros - 1,
     count
 };
 
@@ -125,6 +130,19 @@ inline constexpr std::size_t kNumParams = static_cast<std::size_t> (ParamId::cou
 [[nodiscard]] constexpr ParamId controlParam (std::size_t slot) noexcept
 {
     return static_cast<ParamId> (indexOf (ParamId::controlFirst) + slot);
+}
+
+/** @param macro  0..7 */
+[[nodiscard]] constexpr ParamId macroParam (std::size_t macro) noexcept
+{
+    return static_cast<ParamId> (indexOf (ParamId::macroFirst) + macro);
+}
+
+/** Settings of the studio rather than of the sound. Presets neither contain nor change them. */
+[[nodiscard]] constexpr bool isSetup (ParamId id) noexcept
+{
+    return id == ParamId::oversampling || id == ParamId::midiOutput || id == ParamId::clockSource || id == ParamId::masterTune
+        || id == ParamId::mpeSwitch || id == ParamId::mpeBendRange;
 }
 
 using ParameterTable = std::array<ParameterSpec, kNumParams>;

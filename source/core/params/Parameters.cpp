@@ -2,6 +2,8 @@
 
 #include "dsp/NoteLength.h"
 
+#include <cstdint>
+
 namespace mm
 {
 
@@ -458,10 +460,29 @@ namespace
         { .id = "control.62", .name = "Patch Control 62", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
         { .id = "control.63", .name = "Patch Control 63", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
         { .id = "control.64", .name = "Patch Control 64", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        // Macros
+        { .id = "macro.1", .name = "Macro 1", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "macro.2", .name = "Macro 2", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "macro.3", .name = "Macro 3", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "macro.4", .name = "Macro 4", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "macro.5", .name = "Macro 5", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "macro.6", .name = "Macro 6", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "macro.7", .name = "Macro 7", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "macro.8", .name = "Macro 8", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
     }};
 
     constexpr bool tableIsValid() noexcept
     {
+        // Comparing every pair of names would exceed what compilers will evaluate, so compare numbers made from them.
+        // Two different names with the same number would only fail this check, not slip through it.
+        std::array<std::uint64_t, kNumParams> hashes {};
+        for (std::size_t i = 0; i < kNumParams; ++i)
+        {
+            hashes[i] = 14695981039346656037u;
+            for (const auto c : kTable[i].id)
+                hashes[i] = (hashes[i] ^ static_cast<std::uint64_t> (c)) * 1099511628211u;
+        }
+
         for (std::size_t i = 0; i < kNumParams; ++i)
         {
             const auto& p = kTable[i];
@@ -475,7 +496,7 @@ namespace
             if (p.scale == ParamScale::choice && p.choices.size() != static_cast<std::size_t> (p.max) + 1)
                 return false;
             for (std::size_t j = i + 1; j < kNumParams; ++j)
-                if (p.id == kTable[j].id)
+                if (hashes[i] == hashes[j])
                     return false;
         }
         return true;

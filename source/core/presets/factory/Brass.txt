@@ -1,0 +1,209 @@
+# Fanfare Section | poly bright hard | The filter follows the lips: slow up, small overshoot, then steady.
+o1 saw 8 75 fine=-5
+o2 saw 8 70 fine=5
+f 330 10 3.6 45
+e1 20 400 88 200
+e2 75 420 58 220 velocity=50
+x mode=poly
+k Lips env2.attack 20 filter.env 10
+v -19
+# Soft Horns | poly warm dark | Four horns in the back row. Never bright, even when loud.
+o1 saw 8 60 fine=-3
+o2 tri 8 60 fine=3
+f 300 6 2 55
+e1 55 500 85 320
+e2 140 600 55 340
+x mode=poly
+k Mute filter.env -12
+v -17
+# Solo Trumpet | mono bright | One player: the pitch dips into the note, vibrato comes late.
+o1 pulse 8 85 pulsewidth=28 pitchenv=-2
+o2 saw 8 35
+f 700 16 2.6 55
+e1 18 250 86 130
+e2 50 300 60 140 velocity=60
+e3 0 70 0 60
+l1 sine 5.3 mode=key fade=700
+m lfo1 pitch 10 fine
+m lfo1 cutoff 2
+x glide.time=25
+k Vibrato matrix.1.amount 25
+v -13.5
+# Low Trombones | poly dark hard | Heavy, with a rasp from the drive when played hard.
+o1 saw 16 80 fine=-6
+o2 saw 16 65 fine=6
+f 240 14 3.3 35 drive=8
+e1 32 500 88 260
+e2 95 520 50 280 velocity=80
+x mode=poly
+m vel drive 35
+k Rasp filter.drive 30 mixer.saturation 50
+v -20
+# Synth Brass Stab | poly percussive | Short and square on the beat.
+o1 saw 8 75 fine=-8
+o2 saw 8 75 fine=8
+o3 sqr 16 30
+f 520 20 3.3 40 drive=4
+e1 3 300 30 140
+e2 12 230 10 150
+x mode=poly
+k Punch env2.decay 15
+v -13
+# Growling Tuba | mono dark noisy | The filter flutters with the player's tongue.
+o1 saw 16 85
+o2 sqr 32 45
+f 260 20 2.1 35 drive=6
+e1 28 400 88 180
+e2 70 400 50 200
+l1 tri 27 mode=key fade=150
+m lfo1 cutoff 7
+k Flutter matrix.1.amount 25
+v -11
+# Swell Section | poly evolving | Forte-piano: hits, falls back, then grows for three seconds.
+o1 saw 8 70 fine=-6
+o2 saw 8 65 fine=6
+f 300 8 0 40
++ shape stages time1=15 level1=85 time2=260 level2=22 time3=2600 level3=100 time4=600 level4=70 time5=400
+~ keyboard.gate shape.gate
+~ keyboard.trigger shape.trigger
+~ keyboard.velocity shape.velocity
+~ shape.out filter.cutoff 3.8
+e1 12 400 92 350
+x mode=poly
+c shape time3 1
+k Growth control.1 25
+v -19.5
+# Cup Mute | mono nasal soft | A cup in front of the bell, which is a job for the fixed filter bank.
+o1 pulse 8 80 pulsewidth=20
+o2 saw 8 35 fine=4
+f 1500 10 1.2 50
+x bank.on=on bank.low=5 bank.125=10 bank.175=10 bank.250=20 bank.350=30 bank.500=40 bank.700=60 bank.1000=100 bank.1400=100 bank.2000=70 bank.2800=30 bank.4000=15 bank.5600=5 bank.high=0
+e1 25 300 80 120
+e2 50 300 50 130
+l1 sine 4.9 mode=key fade=600
+m lfo1 pitch 8 fine
+k Cup bank.mix -50
+k Vibrato matrix.1.amount 25
+v -10
+# Octave Brass Hits | poly wide bright | Three octaves at once. One chord per bar is enough.
+o1 saw 16 55 fine=-4
+o2 saw 8 65 fine=4
+o3 saw 4 40 fine=-6
+o4 sqr 8 25 fine=7
+f 600 12 3 35 drive=5
+e1 4 700 55 300
+e2 25 600 25 320
+x mode=poly
+m random pan 40 bi
+k Size vco1.level 25 vco3.level 30
+v -15.5
+# Falling Off | poly vintage | Let the key go and the section slides down, laughing.
+o1 saw 8 75 fine=-6
+o2 saw 8 65 fine=6
+f 420 10 3 40
+e1 18 400 88 520
+e2 60 400 60 420
++ hold env attack=0 decay=1 sustain=100 release=700
+~ keyboard.gate hold.gate
+~ keyboard.trigger hold.trigger
++ inv attenuverter gain=0.7 offset=-0.7
+~ hold.out inv.in
+~ inv.out vco1.tune
+~ inv.out vco2.tune
+x mode=poly
+c hold release 1
+k Laugh control.1 15
+v -18.5
+# Muted Funk Section | poly percussive nasal | Tight little answers behind a singer.
+o1 pulse 8 70 pulsewidth=26 fine=-5
+o2 pulse 8 60 pulsewidth=33 fine=6
+f 700 24 2.4 45
+x mode=poly multi.mode=high_pass_12 multi.cutoff=350 multi.resonance=25
+e1 5 160 35 80
+e2 16 140 15 90
+k Tightness env1.decay -12 env2.decay -10
+v -10
+# Cinematic Braams | mono dark hard sustained | One very large, very low instrument with a slow rasp.
+o1 saw 32 75 fine=-12
+o2 saw 16 75 fine=11
+o3 saw 32 60 semitone=7
+o4 saw 16 40 fine=-19
+f 130 16 4.2 10 drive=18 gain=-6
+e1 60 1500 80 1800
+e2 380 2600 30 1800
+x mixer.saturation=60 unison.voices=3 unison.detune=22 unison.spread=100
+k Doom filter.env 12 filter.drive 20
+v -4.5
+# Flugel Ballad | mono soft round | Breath first, then a round tone.
+o1 tri 8 70
+o2 saw 8 34 fine=-3
+n pink 9 highpass=800 lowpass=4000
+f 620 8 1.4 60
+e1 48 300 85 220
+e2 120 400 60 240
+e3 0 260 25 200
+l1 sine 4.9 mode=key fade=800
+m lfo1 pitch 9 fine
+m lfo1 level 6
+x glide.time=30
+k Breath noise.level 30
+k Vibrato matrix.1.amount 25
+v -11.5
+# Unison Bones | mono wide hard | Six trombones on one note, all slightly wrong.
+o1 saw 16 80 pitchenv=-1
+o2 pulse 16 35 pulsewidth=40
+f 330 12 2.9 40 drive=7
+e1 30 400 90 240
+e2 85 500 55 260
+e3 0 130 0 100
+x unison.voices=6 unison.detune=19 unison.spread=85 glide.time=55
+k Wrongness unison.detune 25
+v -14.5
+# Calliope Pipes | poly bright vintage | Steam whistles: square, a little sharp, chuffing at the start.
+o1 sqr 4 65 fine=6
+o2 sine 2 25 fine=-5
+n white 22 highpass=1500
+f 4200 14 0.6 60
+e1 9 160 80 90
+e2 1 60 10 80
++ chuff env attack=0 decay=70 sustain=12 release=60
++ steam vca
+~ keyboard.gate chuff.gate
+~ keyboard.trigger chuff.trigger
+! noise.out mixer.noise
+~ noise.out steam.in
+~ chuff.out steam.gain
+~ steam.out mixer.noise
+l1 sine 6.1
+m lfo1 pitch 6 fine
+x mode=poly
+k Steam noise.level 40
+v -18
+# Brass Pad Glow | poly soft warm evolving | Horns turned into a pad: the filter glows and dims.
+o1 saw 8 55 fine=-7
+o2 saw 8 55 fine=7
+o3 tri 16 40
+f 380 10 1.6 40
+e1 260 700 88 1200
+e2 900 1600 55 1300
+l1 sine 0.21
+x mode=poly
+m lfo1 cutoff 9
+m random pan 45 bi
+k Glow matrix.1.amount 12 filter.env 8
+v -15
+# Didgeridoo Circle | mono dark evolving resonant patched | Circular breathing: the mouth moves through its vowels, eighth by eighth.
+o1 pulse 32 80 pulsewidth=24
+n pink 9 lowpass=1500
+f 420 40 0 10 drive=9
++ mouth filter.multimode mode=band_pass cutoff=700 resonance=72
+~ mixer.out mouth.in 0.5
+~ lfo1.out mouth.cutoff 0.8
+~ mouth.out multimode.in
+e1 120 300 95 250
+l1 random 1/8
+l2 sine 1/4
+m lfo1 cutoff 9
+m lfo2 level 18
+k Vowels matrix.1.amount 20
+v -10.5

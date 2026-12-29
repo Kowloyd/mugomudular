@@ -1,0 +1,251 @@
+# Helicopter Pad | poly rhythmic wide | A chord behind slow rotor blades.
+o1 saw 8 60 fine=-9
+o2 saw 8 60 fine=9
+f 1400 12 0 35
+e1 120 500 92 900
+l1 rsaw 1/8
+x mode=poly
+m lfo1 level 70
+m lfo1 pan 35
+k Blades matrix.1.amount 30
+v -17.5
+# Looping Envelopes | poly rhythmic evolving | Envelope 2 starts again each time it ends. Every key has its own tempo by velocity.
+o1 saw 8 65
+o2 pulse 8 50 pulsewidth=35 fine=6
+f 320 34 3 40
+e1 30 500 90 700
+e2 90 260 0 200 type=loop
+x mode=poly
+m random pan 50 bi
+k Speed env2.decay -25 env2.attack -15
+v -14.5
+# Gravel Road | poly noisy rhythmic random | Sampled noise steps through a band-pass, sixteen to the bar.
+o1 saw 16 30
+n white 60
+x mode=poly filter.mode=904C_BP filter.width=1
+f 900 40 0 30
+e1 20 400 90 400
+l1 s&h 1/16
+l2 sqr 1/8
+m lfo1 cutoff 26
+m lfo2 level 45
+k Focus filter.resonance 25
+k Gravel noise.level 25 matrix.1.amount 15
+v 3
+# Dotted Echo Pulse | poly rhythmic soft | Dotted eighths against quarters, on two sides.
+o1 tri 8 75
+o2 sqr 8 25 fine=5
+f 1100 16 0 50
+e1 10 400 92 500
+l1 rsaw 1/8_D
+l2 rsaw 1/4
+x mode=poly
++ lv vca
++ rv vca
+! amp.out output.in
+~ amp.out lv.in 0.6
+~ amp.out rv.in 0.6
++ one attenuverter gain=0.5 offset=0.5
++ two attenuverter gain=0.5 offset=0.5
+~ lfo1.out one.in
+~ lfo2.out two.in
+~ one.out lv.gain
+~ two.out rv.gain
+~ lv.out output.left
+~ rv.out output.right
+k Colour filter.cutoff 25
+v -9.5
+# Clockwork Insects | poly rhythmic metallic random | Shared clock, doubled and divided, ticking tiny resonances.
+o1 sine 2 0
+f 3000 0 0 0
+x mode=poly
++ tick clock length=1/16
++ dice random
+= tick
+= dice
+~ tick.out dice.trigger
++ e env attack=0 decay=35 sustain=0 release=30 velocity=0
++ res filter.multimode mode=band_pass cutoff=2500 resonance=90 track=60
++ g vca
+~ tick.out e.trigger
+~ noise.white res.in 0.7
+~ keyboard.pitch res.pitch
+~ dice.out res.cutoff 1.4
+~ res.out g.in
+~ e.out g.gain
+~ g.out amp.in 9
+~ dice.out output.pan 0.8
+e1 5 300 95 200
+c e decay 1
+k Legs control.1 25
+c res cutoff 2
+c res resonance 3
+k Size control.2 -25
+k Dryness control.3 -35
+v -11
+# Pulse Width Marching | mono rhythmic pwm | Four widths per bar, stepped, over a pedal.
+o1 pulse 16 80 pulsewidth=40
+o2 saw 32 45
+f 800 24 0 30 drive=4
+e1 5 400 95 200
+q key 1/8 seq.notes=off seq.cutoff=3
+s A 0 0 0 0 0 0 0 0
+sa A -90 -30 40 90 60 0 -40 -70
+sc A 60 10 40 10 80 10 40 30
+m seqa width 70
+k Marching matrix.1.amount 15 seq.cutoff 15
+v -13.5
+# Tremolo Forest | poly rhythmic evolving | Each voice trembles at its own speed, because its LFO belongs to it.
+o1 tri 8 65 fine=-4
+o2 saw 8 35 fine=5
+f 1600 10 0.4 45
+e1 300 500 90 1300
+l1 sine 6 mode=key
+x mode=poly
+m random rate1 35 bi
+m lfo1 level 65
+m random pan 65 bi
+k Trees matrix.2.amount 25 matrix.1.amount 25
+v -16
+# Broken Metronome | mono rhythmic percussive random | Ticks in groups of three and five that fall over each other.
+o1 sine 2 0
+f 4000 10 0 0
++ t3 clock length=1/8_T
++ t5 clock length=1/16
++ d5 divider divide=5
+~ t5.out d5.clock
++ e3 env attack=0 decay=22 sustain=0 release=20 velocity=0
++ e5 env attack=0 decay=60 sustain=0 release=40 velocity=0
++ v3 vca
++ v5 vca
++ low vco waveform=sine
+~ keyboard.pitch low.pitch
+~ t3.out e3.trigger
+~ d5.out e5.trigger
+~ vco1.out v3.in
+~ low.out v5.in
+~ e3.out v3.gain
+~ e5.out v5.gain
+~ v3.out amp.in 0.6
+~ v5.out amp.in
+e1 3 300 100 100
+k Tone vco1.semitone 30
+c e3 decay 1
+c e5 decay 2
+k Small_Wheel control.1 20
+k Big_Wheel control.2 20
+v -5.5
+# Side by Side | poly rhythmic wide modern | The chord jumps from left to right on every beat, filtered differently.
+o1 saw 8 60 fine=-7
+o2 sqr 8 40 fine=7
+f 900 22 0 40
+e1 15 400 92 450
+l1 sqr 1/4
+l2 sqr 1/8
+x mode=poly
+m lfo1 pan 85
+m lfo2 cutoff 12
+k Jump matrix.2.amount 15
+v -11.5
+# Rain on Tin | poly rhythmic noisy random metallic | Two roofs, left and right, each with its own clouds.
+n pink 10 highpass=1500
+f 6000 0 0.5 0
+x mode=poly
++ drops random rate=9
++ drips random rate=5.3
++ ea env attack=0 decay=28 sustain=0 release=25 velocity=0
++ eb env attack=0 decay=70 sustain=0 release=60 velocity=0
++ tin filter.multimode mode=band_pass cutoff=3200 resonance=82 track=30
++ gutter filter.multimode mode=band_pass cutoff=1100 resonance=88 track=60
++ ga vca
++ gb vca
+~ drops.trigger ea.trigger
+~ drips.trigger eb.trigger
+~ noise.white tin.in
+~ noise.white gutter.in 0.6
+~ drops.out tin.cutoff 1.8
+~ drips.out gutter.cutoff 1.2
+~ keyboard.pitch tin.pitch
+~ keyboard.pitch gutter.pitch
+~ tin.out ga.in
+~ gutter.out gb.in
+~ ea.out ga.gain
+~ eb.out gb.gain
+~ ga.out amp.in 2
+~ gb.out amp.in 2
+~ drops.out output.pan 0.8
+e1 200 300 95 600
+c drops rate 1
+c drips rate 2
+k Downpour control.1 25 control.2 25
+v -2.5
+# Heartbeat Pedal | mono dark rhythmic | Two beats and a rest.
+o1 sine 16 85 pitchenv=10
+n pink 10 lowpass=300
+f 500 10 0 20 drive=5
+e1 1 210 0 150
+e3 0 60 0 60
+q key 1/8 seq.root=36
+x clock.tempo=66
+s A 0! . 0, . . . . .
+k Pulse vco1.pitchenv 20 env1.decay 15
+v -3.5
+# Stuttering Choir | poly rhythmic modern | A soft vowel, repeated in uneven groups by the arpeggiator in chord mode.
+o1 pulse 8 60 pulsewidth=28 fine=-6
+o2 saw 8 45 fine=6
+x mode=poly bank.on=on bank.low=20 bank.125=30 bank.175=40 bank.250=60 bank.350=80 bank.500=100 bank.700=95 bank.1000=80 bank.1400=30 bank.2000=15 bank.2800=55 bank.4000=20 bank.5600=5 bank.high=0
+f 3000 5 0 30
+e1 12 200 70 90
+a chord 1 1/16 arp.gate=55 arp.swing=66
+k Stutter arp.gate -30
+v -18.5
+# Washing Machine | mono rhythmic evolving noisy | A drum of noise turning, with something heavy inside.
+o1 sqr 32 45
+n pink 55
+x filter.mode=904C_BP filter.width=1.6
+f 420 30 0 10 drive=6
+e1 300 400 95 900
+l1 sine 1.05
+l2 sine 1.05 phase=90
+l3 s&h 2.1
+m lfo1 cutoff 22
+m lfo2 pan 70
+m lfo3 level 20
+k Spin lfo1.rate 30 lfo2.rate 30
+v 1.5
+# Euclid Wood | mono percussive rhythmic sequence | Five strokes in eight, and the same turned round.
+o1 sine 8 80 pitchenv=8
+o2 tri 4 30 semitone=5
+f 3000 10 0 60
+e1 0 75 0 70
+e3 0 14 0 14
+q key 1/16 seq.root=60 seq.chain=on
+s A 0! . 0 . 0 0 . 7 0! . 0 . 0 0 . 7
+s B 0! 7 . 0 . 0 7 . 0! 7 . 0 . 0 -5 .
+k Wood env1.decay 15
+v -0.5
+# Swinging Lantern | poly rhythmic soft | Pan and filter swing together, half a bar each way.
+o1 tri 8 70 fine=-5
+o2 saw 8 35 fine=5
+f 900 20 0 45
+e1 60 400 90 800
+l1 sine 1_Bar
+l2 sine 1_Bar phase=180
+x mode=poly
+m lfo1 pan 80
+m lfo2 cutoff 14
+k Swing matrix.1.amount 15 matrix.2.amount 12
+v -14
+# Gated Metal Rain | poly metallic rhythmic ring | Ring modulation, chopped by one LFO and tuned by another.
+o1 sqr 8 0
+o2 sine 4 0 semitone=6
+x mode=poly mixer.ring=80
+f 3200 16 0 50
+e1 6 300 90 260
+l1 sqr 1/16
+l2 s&h 1/8
+m lfo1 level 80
+m lfo2 p2 20
+m random pan 50 bi
+k Ore matrix.2.amount 20
+v -18.5

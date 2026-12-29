@@ -1,0 +1,177 @@
+# Air Raid Siren | mono sustained evolving | Winds up while you hold, runs down when you let go.
+o1 saw 8 70
+o2 sqr 8 35 fine=4
+f 2200 14 0 30
+e1 200 300 95 2600
+e2 2600 500 100 3000
+m env2 pitch 40
+x mixer.saturation=30
+k Height matrix.1.amount 15
+v -14.5
+# Police Yelp | mono bright | The fast one. Slow it down with the first macro for the wail.
+o1 sqr 4 65
+f 4200 18 0 30
+e1 8 200 95 60
+l1 tri 3.3 mode=key
+m lfo1 pitch 22
+k Yelp lfo1.rate -35
+v -12
+# White Riser | mono noisy evolving | Filtered noise, four seconds up. The oldest trick there is.
+n white 80
+f 150 40 6.2 0
+e1 700 200 100 120
+e2 4000 100 100 120 curve=linear
+k Length env2.attack 15
+k Whistle filter.resonance 40
+v -2
+# White Faller | mono noisy evolving | And four seconds down.
+n white 80
+f 160 34 6.4 0
+e1 2 4200 0 600
+e2 2 3800 0 600 curve=linear
+k Whistle filter.resonance 45
+v -0.5
+# Drop Bomb | mono sustained | A whistle that falls for three seconds. The bang is yours.
+o1 sine 2 80
+o2 tri 2 12 fine=8
+f 9000 0 0 30
+e1 60 3200 25 60
+e2 0 3200 0 60 curve=linear
+m env2 pitch 55
+l1 sine 7
+m lfo1 pitch 10 fine
+k Distance env2.decay 12
+v -11.5
+# Explosion Outdoors | mono noisy hard | The blast, then the debris.
+o1 sine 32 60 pitchenv=20
+n pink 95
+f 250 10 5 0 drive=20 gain=-4 fmnoise=30
+e1 0 1900 0 1900
+e2 0 700 0 900
+e3 0 260 0 200
+l1 random 9
+m lfo1 level 25
+x mixer.saturation=70
+k Size env1.decay 12 env2.decay 12
+v -5
+# Steam Valve | mono noisy percussive | Short pressure release with a whistle inside.
+n white 80 highpass=1200
+f 3800 40 1.2 0 gain=9
+e1 4 420 0 260
+e2 1 300 0 200
+k Whistle filter.resonance 35
+v 0
+# Teleport Out | mono evolving metallic | Dissolves upward in smaller and smaller pieces.
+o1 sine 8 65 fmlin=30
+o3 sine 4 0 semitone=5
+f 7000 10 0 40
+e1 5 1700 0 500
+e2 1500 400 100 400 curve=linear
+l1 s&h 9
+m env2 pitch 30
+m env2 rate1 45
+m lfo1 pitch 16
+m lfo1 pan 60
+k Pieces matrix.3.amount 25
+v -7
+# Power Up | mono bright sequence | Eight steps up, each louder, with a shine at the end.
+o1 pulse 8 70 pulsewidth=30
+o2 sqr 4 30
+f 1600 24 1.8 50
+e1 1 130 40 120
+q key 1/32 seq.root=60
+s A 0, 4, 7 12 16 19! 24! 28!_ . . . . . . . . . . . . . . . . . . . . . . . .
+k Shine vco2.level 40
+v -8
+# Radio Scanner | mono noisy random | Stations, static, whistles. Stops nowhere.
+o1 saw 8 30
+n white 45
+x filter.mode=904C_BP filter.width=0.9
+f 1500 50 0 0 gain=9
+e1 20 300 95 200
+l1 s&h 4.5
+l2 random 1.3
+m lfo1 cutoff 26
+m lfo1 pitch 22
+m lfo2 level 45
+k Search lfo1.rate 20
+v -2
+# Door Buzzer | mono hard | Somebody is downstairs.
+o1 pulse 16 70 pulsewidth=20
+o2 sqr 16 45 fine=35
+f 1700 20 0 0 drive=14
+e1 2 100 95 25
+l1 sqr 50
+m lfo1 level 40
+x mixer.saturation=50
+k Annoyance filter.drive 30
+v -16
+# Water Drop | mono resonant percussive | One drop in a cave. High keys are small caves.
+o1 sine 4 85 
+f 10000 0 0 30
+e1 1 110 0 90
++ rise env attack=70 decay=60 sustain=0 release=50 velocity=0
+~ keyboard.gate rise.gate
+~ keyboard.trigger rise.trigger
+~ rise.out vco1.tune 1.3
+c rise attack 1
+k Drop control.1 20
+v -2
+# Crowd in a Tunnel | poly noisy evolving wide | Many low formants moving at once; far away it becomes people.
+o1 saw 16 35 fine=-20
+o2 saw 16 35 fine=22
+n pink 35
+x mode=poly multi.mode=band_pass multi.cutoff=600 multi.resonance=45
+f 2200 10 0 0
+e1 900 500 92 1800
+l1 random 3.7
+l2 random 2.9
+m lfo1 multi 14
+m lfo2 pitch 25 quarter
+m lfo2 level 30
+m lfo1 pan 45
+k People matrix.2.amount 20 noise.level 15
+v -4.5
+# Vinyl Start and Stop | mono evolving vintage | The motor needs a second to reach the speed, and one to forget it.
+o1 saw 8 60 fine=-4
+o2 saw 8 50 semitone=4 fine=4
+o3 saw 8 45 semitone=7
+f 2600 8 0 30
+e1 30 200 100 1000
++ motor env attack=900 decay=1 sustain=100 release=1000 velocity=0
++ slip attenuverter gain=2 offset=-2
+~ keyboard.gate motor.gate
+~ keyboard.trigger motor.trigger
+~ motor.out slip.in
+~ slip.out vco1.tune
+~ slip.out vco2.tune
+~ slip.out vco3.tune
+c motor attack 1
+c motor release 2
+k Motor control.1 20 control.2 20
+v -12
+# Glitch Cascade | mono random percussive sequence | Ratchets, skips and leaps. Good in very small amounts.
+o1 pulse 4 70 pulsewidth=12
+n white 20
+f 2600 45 1.5 40
+e1 0 40 0 25
+q key 1/16 seq.root=60
+s A 0x4 19?60x8 . -12x2 24?50x6 7x3 . 31?40 -5x8?70 12x2 . 0?50x5
+sa A 100 -100 30 -60 80 -20
+m seqa pan 80
+m seqa cutoff 20
+k Leaps matrix.2.amount 25
+v 2
+# Portal Hum | poly dark evolving metallic | Ring modulation and a slowly turning notch. Something is open that should be closed.
+o1 saw 32 30
+o2 sine 16 20 semitone=6 fine=13
+x mode=poly mixer.ring=60 multi.mode=notch multi.cutoff=500 multi.resonance=55
+f 900 32 0 20
+e1 1100 500 95 2200
+l1 tri 0.24
+l2 sine 0.9
+m lfo1 multi 26
+m lfo2 level 22
+m lfo1 pan 40
+k Opening filter.cutoff 25 mixer.ring 20
+v -9.5
