@@ -30,6 +30,7 @@ public:
     void wake (std::uint64_t moment) noexcept override { restart (moment); }
     void process (const ProcessArgs&) noexcept override;
     void apply (std::span<const float>, const ModuleContext&) noexcept override;
+    void followSong (double beat) noexcept override;
     [[nodiscard]] bool isShared() const noexcept override { return mode_ == Mode::free; }
     static const ModuleType& type() noexcept;
 
@@ -41,7 +42,7 @@ private:
     std::uint64_t seed_;
     Random random_;
     double sampleRate_ = 44100.0;
-    double hz_ = 1.0, phaseOffset_ = 0.0, fadeStep_ = 1.0;
+    double hz_ = 1.0, beats_ = 0.0, phaseOffset_ = 0.0, fadeStep_ = 1.0;
     Smoother depth_, unipolar_;
     Wave wave_ = Wave::sine;
     Mode mode_ = Mode::free;

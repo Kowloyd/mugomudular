@@ -3,6 +3,7 @@
 #include "dsp/NoteLength.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 namespace mm
@@ -69,6 +70,20 @@ void ClockModule::apply (std::span<const float> p, const ModuleContext& context)
     const auto tempo = p[0] > 0.0f ? static_cast<double> (p[1]) : context.tempo;
     hz_    = noteLengthHz (static_cast<std::size_t> (p[2]), tempo);
     width_ = static_cast<double> (p[3]) / 100.0;
+    beats_ = p[0] > 0.0f ? 0.0 : kNoteLengthBeats[static_cast<std::size_t> (p[2])]; // its own tempo has no place in the song
+}
+
+void ClockModule::followSong (double beat) noexcept
+{
+    if (beats_ <= 0.0)
+        return;
+    const auto wanted = beat / beats_ - std::floor (beat / beats_);
+    const auto error  = std::abs (wanted - phase_);
+    if (std::min (error, 1.0 - error) > 1.0e-4)
+    {
+        starts_ = wanted < 1.0e-6;
+        phase_  = wanted;
+    }
 }
 
 void ClockModule::process (const ProcessArgs& args) noexcept

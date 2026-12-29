@@ -37,17 +37,19 @@ void MonoEngine::clear() noexcept
     placeVoices();
 }
 
-void MonoEngine::trigger (std::uint8_t note, double velocity, bool legato, std::uint64_t now) noexcept
+void MonoEngine::trigger (const NoteEvent& e, bool legato, std::uint64_t now) noexcept
 {
+    const auto note   = e.note;
     const auto volts  = noteToVolts (note);
-    const bool glides = hasPlayed_ && (legato || ! settings_.glideOnlyLegato);
+    const bool glides = hasPlayed_ && (e.glideSeconds >= 0.0f ? e.glideSeconds > 0.0f : legato || ! settings_.glideOnlyLegato);
     expression_       = controllers_.noteFor (channelOf_[note & 127u], note);
 
     for (std::size_t i = 0; i < settings_.unison; ++i)
     {
         Voice::Start start;
         start.volts      = volts;
-        start.velocity   = velocity;
+        start.velocity   = static_cast<double> (e.value);
+        start.glideSeconds = static_cast<double> (e.glideSeconds);
         start.legato     = legato;
         start.move       = ! glides ? Voice::PitchMove::jump
                          : voices_[i].isIdle() ? Voice::PitchMove::glideFromLast : Voice::PitchMove::glideFromHere;
@@ -81,7 +83,7 @@ void MonoEngine::handle (const NoteEvent& e, std::uint64_t now) noexcept
             // A key without priority is remembered but neither sounds nor triggers.
             if (hadKeys && keys_.current (settings_.priority) != e.note)
                 return;
-            trigger (e.note, static_cast<double> (e.value), gate_, now);
+            trigger (e, gate_, now);
             break;
         }
 

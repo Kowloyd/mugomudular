@@ -6,6 +6,10 @@
 #include "engine/Voice.h"
 #include "midi/NoteEvent.h"
 #include "params/Parameters.h"
+#include "base/Handover.h"
+#include "sequencer/Arpeggiator.h"
+#include "sequencer/Sequencer.h"
+#include "sequencer/Timeline.h"
 
 #include <atomic>
 #include <cstdint>
@@ -51,8 +55,18 @@ public:
     void process (const Sample* const* inputs, int numInputs, Sample* const* outputs, int numChannels, int numFrames,
                   std::span<const NoteEvent> events) noexcept;
 
-    /** Audio thread, before process(). Zero means that the host has no tempo, and the panel's is used. */
-    void setHostTempo (double beatsPerMinute) noexcept;
+    /** Audio thread, before each process(): what the host says about the song. */
+    void setTransport (const Transport& transport) noexcept { transport_ = transport; }
+
+    /** Control threads: the patterns of the sequencer. */
+    void setSequence (const Sequence&);
+    [[nodiscard]] Sequence sequence() const;
+
+    /** Audio thread, after process(): the notes that the sequencer and the arpeggiator played in that block. */
+    [[nodiscard]] std::span<const NoteEvent> playedNotes() const noexcept { return { played_.data(), numPlayed_ }; }
+
+    /** Any thread: the step now playing as pattern * 64 + step, or -1. */
+    [[nodiscard]] int sequencerPosition() const noexcept { return sequencerPosition_.load (std::memory_order_relaxed); }
 
     [[nodiscard]] ParameterStore& parameters() noexcept { return parameters_; }
     [[nodiscard]] const ParameterStore& parameters() const noexcept { return parameters_; }
@@ -83,9 +97,13 @@ public:
     [[nodiscard]] std::uint32_t faultCount() const noexcept { return faults_.load (std::memory_order_relaxed); }
 
 private:
+    void readClock() noexcept;
     void readParameters() noexcept;
     void applyParameters() noexcept;
+    void receive (const NoteEvent&) noexcept;
+    void playKeys (const NoteEvent&) noexcept;
     void handle (const NoteEvent&, std::uint64_t now) noexcept;
+    void runSequencers() noexcept;
     void adoptPendingProgram() noexcept;
     void deleteRetired();
     [[nodiscard]] bool isAnyVoiceActive() const noexcept;
@@ -99,6 +117,7 @@ private:
     // Control side, guarded by the mutex. The audio thread never takes it.
     mutable std::mutex controlMutex_;
     Patch patch_;
+    Sequence sequence_;
     PatchProgram* latest_ = nullptr; ///< newest program built; owned by whichever side holds it
     double sampleRate_    = 0.0;
 
@@ -111,7 +130,34 @@ private:
     PatchProgram* program_ = nullptr;
     std::uint32_t appliedRevision_ = 0;
     ModuleContext context_;
-    double hostTempo_ = 0.0;
+    Transport transport_;
+    Timeline timeline_;
+    Sequencer sequencer_;
+    Arpeggiator arpeggiator_;
+
+    /** Notes on their way from the arpeggiator to the sequencer or the voices, and from there on. */
+    struct ArpeggiatorSink final : NoteSink
+    {
+        explicit ArpeggiatorSink (Engine& e) : engine (e) {}
+        void play (const NoteEvent&) noexcept override;
+        Engine& engine;
+    } arpeggiatorSink_ { *this };
+
+    struct SequencerSink final : NoteSink
+    {
+        explicit SequencerSink (Engine& e) : engine (e) {}
+        void play (const NoteEvent&) noexcept override;
+        Engine& engine;
+    } sequencerSink_ { *this };
+
+    static constexpr std::size_t kMaxPlayed = 1024;
+    std::array<NoteEvent, kMaxPlayed> played_ {};
+    std::size_t numPlayed_ = 0;
+    int blockPosition_ = 0;
+    std::atomic<int> sequencerPosition_ { -1 };
+
+    Handover<Sequence> sequenceHandover_;
+    Handover<Sequence>::Holder* sequenceInUse_ = new Handover<Sequence>::Holder {};
     double dip_ = 1.0, dipStep_ = 0.01; ///< gain that hides a change of structure
 
     std::array<Voice, kMaxVoices> voices_;

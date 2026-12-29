@@ -461,7 +461,7 @@ MM_TEST ("Modulation", "tempo: LFOs follow the host, and the panel when the host
         set (e, "clock.tempo", 60.0f);
         slot (e, 1, lfo1, level, 100.0f);
         e.prepare (kRate);
-        e.setHostTempo (host);
+        e.setTransport ({ .known = host > 0.0, .tempo = host });
         const auto x = render (e, 192000, 512, { noteOn (0, 69) });
         int rises = 0;
         bool loud = true;
@@ -563,5 +563,5 @@ MM_TEST ("Modulation", "patches from before the matrix are connected to it when 
     std::vector<std::string> problems;
     CHECK (fromText ("moog-patch 1\ncable vco1 out output in 1\n", read, problems) && problems.empty());
     CHECK (std::any_of (read.cables.begin(), read.cables.end(), [] (const Cable& c) { return c.joins ({ "matrix", "cutoff" }, { "filter", "cutoff" }); }));
-    CHECK (fromText ("moog-patch 2\ncable vco1 out output in 1\n", read, problems) && read.cables.size() == 1);
+    CHECK (fromText ("moog-patch 3\ncable vco1 out output in 1\n", read, problems) && read.cables.size() == 1);
 }

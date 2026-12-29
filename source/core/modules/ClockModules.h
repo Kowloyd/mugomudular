@@ -18,10 +18,11 @@ public:
     void reset() noexcept override { phase_ = 0.0; starts_ = true; }
     void process (const ProcessArgs&) noexcept override;
     void apply (std::span<const float>, const ModuleContext&) noexcept override;
+    void followSong (double beat) noexcept override;
     static const ModuleType& type() noexcept;
 
 private:
-    double sampleRate_ = 44100.0, hz_ = 2.0, width_ = 0.5, phase_ = 0.0;
+    double sampleRate_ = 44100.0, hz_ = 2.0, beats_ = 0.25, width_ = 0.5, phase_ = 0.0;
     bool starts_ = true;
 };
 

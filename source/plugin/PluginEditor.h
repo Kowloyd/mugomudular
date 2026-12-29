@@ -4,6 +4,7 @@
 #include "PanelWidgets.h"
 #include "PatchView.h"
 #include "PluginProcessor.h"
+#include "SequencerView.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
@@ -29,7 +30,7 @@ private:
     bool lit_ = false;
 };
 
-/** The rack's front panels, every parameter in signal order, and two more pages: modulation and patch. It is laid out
+/** The rack's front panels, every parameter in signal order, and three more pages: modulation, sequencer and patch. It is laid out
     once at a design size and scaled as a whole. Phase 9 replaces it with the modular cabinet. */
 class PluginEditor final : public juce::AudioProcessorEditor
 {
@@ -51,8 +52,9 @@ private:
     std::vector<std::vector<std::unique_ptr<ModulePanel>>> rows_;
     StatusDisplay status_;
     ModulationView modulationView_;
+    SequencerView sequencerView_;
     PatchView patchView_;
-    juce::TextButton showPanel_ { "PANEL" }, showModulation_ { "MODULATION" }, showPatch_ { "PATCH" };
+    juce::TextButton showPanel_ { "PANEL" }, showModulation_ { "MODULATION" }, showSequencer_ { "SEQUENCER" }, showPatch_ { "PATCH" };
     juce::MidiKeyboardComponent keyboardView_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)

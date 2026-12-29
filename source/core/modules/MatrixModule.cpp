@@ -28,6 +28,8 @@ namespace
         { "key",      "Key",         SignalType::cv },
         { "random",   "Note Random", SignalType::cv },
         { "noise",    "Noise",       SignalType::audio },
+        { "seqa",     "Sequencer A", SignalType::cv },
+        { "seqb",     "Sequencer B", SignalType::cv },
     }};
 
     struct Destination { PortInfo port; double fullScale; };

@@ -72,6 +72,9 @@ public:
     /** Starts modules that have become needed in a voice that is already sounding. */
     void wakeNeeded (std::size_t instance, std::uint64_t now) noexcept;
 
+    /** Tells the shared modules where the song is. */
+    void followSong (double beat) noexcept;
+
     /** Computes the shared modules for the frames that the voices will render next. */
     void renderShared (int numFrames) noexcept;
 
@@ -87,6 +90,7 @@ public:
     /** After render(): what arrives at the output module, or null if nothing is patched there. */
     const double* output (std::size_t voice, OutputModule::Input, int numFrames) noexcept;
 
+    [[nodiscard]] SequencerModule& sequencer() const noexcept { return *sequencer_; }
     [[nodiscard]] ControlsModule& controls() const noexcept { return *controls_; }
     [[nodiscard]] KeyboardModule& keyboard (std::size_t voice) const noexcept { return *keyboards_[voice]; }
 
@@ -155,6 +159,7 @@ private:
     std::array<KeyboardModule*, kMaxVoices> keyboards_ {};
     std::array<ExternalModule*, kMaxVoices> externals_ {};
     ControlsModule* controls_ = nullptr;
+    SequencerModule* sequencer_ = nullptr;
     std::size_t outputNode_ = 0, sharedAt_ = 0;
     bool sharedStandsStill_ = false;
     std::array<double, static_cast<std::size_t> (kMaxModuleFrames)> standStill_ {};

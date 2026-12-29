@@ -13,11 +13,12 @@ namespace
     constexpr std::size_t kMaxEventsPerBlock = 4096;
     constexpr std::size_t kReservedForNoteOffs = 512;
 
-    constexpr int kStateVersion = 4;
+    constexpr int kStateVersion = 5;
     const juce::Identifier kStateTag { "MM_STATE" };
     const juce::Identifier kVersionAttribute { "version" };
     const juce::Identifier kParametersTag { "PARAMETERS" };
     const juce::Identifier kPatchTag { "PATCH" };
+    const juce::Identifier kSequenceTag { "SEQUENCE" };
     const juce::Identifier kTextAttribute { "text" };
 }
 
@@ -95,7 +96,15 @@ void PluginProcessor::collectEvents (const juce::MidiBuffer& midi, int numFrames
             addEvent (event);
         };
 
-        if (message.isNoteOn())
+        if (message.isMidiClock())
+            as (Type::clockTick, 0.0f);
+        else if (message.isMidiStart())
+            as (Type::clockStart, 0.0f);
+        else if (message.isMidiContinue())
+            as (Type::clockContinue, 0.0f);
+        else if (message.isMidiStop())
+            as (Type::clockStop, 0.0f);
+        else if (message.isNoteOn())
             as (Type::noteOn, message.getFloatVelocity(), message.getNoteNumber());
         else if (message.isNoteOff())
             as (Type::noteOff, 0.0f, message.getNoteNumber());
@@ -128,6 +137,50 @@ void PluginProcessor::collectEvents (const juce::MidiBuffer& midi, int numFrames
     }
 }
 
+void PluginProcessor::readTransport() noexcept
+{
+    // The standalone application has a play head that never plays. It counts as having none.
+    Transport transport;
+    if (wrapperType != wrapperType_Standalone)
+        if (auto* const host = getPlayHead())
+            if (const auto position = host->getPosition())
+            {
+                transport.known   = true;
+                transport.playing = position->getIsPlaying();
+                transport.tempo   = position->getBpm().orFallback (0.0);
+                if (const auto beat = position->getPpqPosition())
+                {
+                    transport.hasBeat = true;
+                    transport.beat    = *beat;
+                }
+            }
+    engine_.setTransport (transport);
+}
+
+/** Sends what the sequencer and the arpeggiator play to the host, if the user wants that. */
+void PluginProcessor::writePlayedNotes (juce::MidiBuffer& midi)
+{
+    if (engine_.parameters().get (ParamId::midiOutput) < 0.5f)
+    {
+        // Switched off in the middle of a note: whoever plays it must still hear its end.
+        for (int note = 0; sentNotes_.any() && note < 128; ++note)
+            if (sentNotes_.test (static_cast<std::size_t> (note)))
+            {
+                midi.addEvent (juce::MidiMessage::noteOff (1, note), 0);
+                sentNotes_.reset (static_cast<std::size_t> (note));
+            }
+        return;
+    }
+    for (const auto& e : engine_.playedNotes())
+    {
+        const bool isOn = e.type == NoteEvent::Type::noteOn;
+        // A velocity of zero would mean note-off.
+        midi.addEvent (isOn ? juce::MidiMessage::noteOn (1, e.note, static_cast<juce::uint8> (juce::jlimit (1, 127, juce::roundToInt (e.value * 127.0f))))
+                            : juce::MidiMessage::noteOff (1, e.note), e.offset);
+        sentNotes_.set (e.note & 127u, isOn);
+    }
+}
+
 template <typename Sample>
 void PluginProcessor::processAny (juce::AudioBuffer<Sample>& buffer, juce::MidiBuffer& midi)
 {
@@ -139,16 +192,12 @@ void PluginProcessor::processAny (juce::AudioBuffer<Sample>& buffer, juce::MidiB
     for (std::size_t i = 0; i < kNumParams; ++i)
         engine_.parameters().set (static_cast<ParamId> (i), hostValues_[i]->load (std::memory_order_relaxed));
 
-    double tempo = 0.0;
-    if (auto* const host = getPlayHead())
-        if (const auto position = host->getPosition())
-            if (const auto bpm = position->getBpm())
-                tempo = *bpm;
-    engine_.setHostTempo (tempo);
+    readTransport();
 
     engine_.process (buffer.getArrayOfReadPointers(), getTotalNumInputChannels(),
                      buffer.getArrayOfWritePointers(), getTotalNumOutputChannels(), frames,
                      std::span<const NoteEvent> (events_));
+    writePlayedNotes (midi);
 }
 
 void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)  { processAny (buffer, midi); }
@@ -168,6 +217,13 @@ std::vector<std::string> PluginProcessor::editPatch (const Patch& patch)
         markChanged();
     }
     return problems;
+}
+
+void PluginProcessor::editSequence (const Sequence& sequence)
+{
+    engine_.setSequence (sequence);
+    patchChanges_.sendChangeMessage();
+    markChanged();
 }
 
 void PluginProcessor::setCableGain (const Cable& cable, float gain)
@@ -193,6 +249,7 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& destination)
     state.setProperty (kVersionAttribute, kStateVersion, nullptr);
     state.appendChild (hostParameters_.copyState(), nullptr);
     state.appendChild ({ kPatchTag, { { kTextAttribute, juce::String (toText (engine_.patch())) } } }, nullptr);
+    state.appendChild ({ kSequenceTag, { { kTextAttribute, juce::String (toText (engine_.sequence())) } } }, nullptr);
 
     if (const auto xml = state.createXml())
         copyXmlToBinary (*xml, destination);
@@ -222,9 +279,12 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
     auto patch = Patch::classic();
     std::vector<std::string> problems;
     (void) fromText (state.getChildWithName (kPatchTag).getProperty (kTextAttribute).toString().toStdString(), patch, problems);
+    Sequence sequence;
+    (void) fromText (state.getChildWithName (kSequenceTag).getProperty (kTextAttribute).toString().toStdString(), sequence, problems);
     for (const auto& problem : problems)
-        juce::Logger::writeToLog ("Patch: " + juce::String (problem));
+        juce::Logger::writeToLog ("State: " + juce::String (problem));
     engine_.setPatch (patch);
+    engine_.setSequence (sequence);
     patchChanges_.sendChangeMessage();
 }
 

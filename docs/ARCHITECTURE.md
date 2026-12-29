@@ -1,7 +1,7 @@
 # Architecture
 
 This document fixes the decisions that later phases depend on. Items marked
-**[P1]** to **[P5]** exist in the code today. Everything else names the phase that builds it.
+**[P1]** to **[P6]** exist in the code today. Everything else names the phase that builds it.
 
 ## 1. Layers
 
@@ -17,7 +17,7 @@ This document fixes the decisions that later phases depend on. Items marked
       dsp/          Reusable maths with no idea of ports or patches     [P1]
       midi/         Events, held-key logic                              [P1]
       params/       The single parameter table and lock-free store      [P1]
-      sequencer/    Step sequencer, arpeggiator, clocks                  P6
+      sequencer/    Step sequencer, arpeggiator, timeline               [P6]
       presets/      Format, migration, library                           P7
       effects/      Stereo rack after the voices                         P8
 ```
@@ -46,7 +46,24 @@ null output pointer means nothing listens, and the module skips that work.
   host buffer size, and a test enforces it **[P1]**.
 * Host automation arrives through JUCE as one value per block and is smoothed.
   Sequencer and modulation signals are ordinary audio-rate buffers, so they are
-  sample-accurate by construction (P5, P6).
+  sample-accurate by construction **[P5, P6]**.
+
+* One `Timeline` counts beats for everything that runs in tempo **[P6]**. *Auto* follows the host: its song position
+  while it plays, its tempo while it stands still. *Internal* uses the panel tempo. *MIDI clock* follows 24 ticks per
+  beat with start, stop and continue.
+* The sequencer and the arpeggiator derive their step from the song position instead of counting steps. Loops, jumps
+  and starts in the middle of a bar therefore land on the right step. Free tempo-synced LFOs and clocks follow it too.
+
+## 3a. From key to voice [P6]
+
+```
+keys -> arpeggiator (if on) -> sequencer (if on; keys then transpose or start it) -> key engine -> voices
+```
+
+Each stage writes to a `NoteSink`, so it does not know what comes next. What finally reaches the key engine is also
+kept as the block's played notes, which the plugin sends as MIDI output if that is on. Before the route changes, every
+stage ends its notes, so none is left hanging. Lanes A, B and cutoff leave through the shared `sequencer` module, and
+can be patched like any other signal.
 
 ## 4. Threads and realtime rules
 
@@ -55,12 +72,14 @@ null output pointer means nothing listens, and the module skips that work.
 | Parameter values | host, GUI -> audio | one relaxed atomic each **[P1]** |
 | Meters, gate and voice lamps, keys played | audio -> GUI | atomics **[P1, P3]** |
 | Clicked keys | GUI -> audio | lock-free queue **[P3]** |
+| Sequence (all patterns) | message -> audio | whole new object, lock-free handover **[P6]** |
 | Patch graph | message -> audio | immutable compiled plan, atomic pointer swap **[P4]** |
 | Retired plans | audio -> message | lock-free list; freed off the audio thread **[P4]** |
 | Scope and analyser data | audio -> GUI | lock-free ring, overwrites when full (P9) |
 
 `prepare()` may allocate. Nothing reachable from `process()` may allocate, lock, block
-or throw. A test replaces the global allocator and fails on a single allocation.
+or throw. A test replaces the global allocator and fails on a single allocation. The exception is the host's own MIDI
+output buffer: JUCE reserves 2 KB for it, some 200 notes per block, and it would grow beyond that.
 
 ## 5. The patch graph [P4]
 
@@ -158,7 +177,7 @@ See `DSP.md` for figures and rationale.
 State carries a version number **[P1]**. Loading migrates one version at a time; unknown
 parameters are ignored and missing ones take defaults, so projects open in both older and
 newer releases. Damaged data leaves the current sound untouched **[P1]**. The patch is stored
-beside the parameters as versioned text, one statement per line **[P4]**; statements from newer versions are skipped.
+beside the parameters as versioned text, one statement per line **[P4]**, and so are the patterns **[P6]**; statements from newer versions are skipped.
 
 Morphing between two presets with the same graph interpolates parameters. Between different
 graphs it crossfades two engines, because cables cannot be interpolated (P7).
@@ -169,9 +188,10 @@ graphs it crossfades two engines, because cables cannot be interpolated (P7).
    coupler*: it joins a 904A and a 904B for band-pass or band-reject. The fixed filter banks
    were the 907 and 914. The 904C is implemented as a coupler, **and** there is a separate
    914-style bank, so both functions exist **[P2]**.
-2. **MIDI clock sync.** Most hosts keep MIDI clock away from plugins. Clock sync will work in
-   the standalone app; plugins follow host tempo and transport.
-3. **MIDI output from AU.** Support varies by host. VST3 and standalone are the dependable routes.
+2. **MIDI clock sync.** Most hosts keep MIDI clock away from plugins. Clock sync works where
+   the clock arrives, mainly in the standalone app; plugins follow host tempo and transport **[P6]**.
+3. **MIDI output from AU.** Support varies by host. VST3 and standalone are the dependable routes. It exists since
+   Phase 6 but has only been tested through the plugin's own buffers.
 4. **External audio input.** This adds an input bus and so changes the plugin's bus layout. It
    arrived with the mixer in Phase 2, before any public release, and must not change afterwards.
 5. **250 factory presets.** These need filter, envelopes, modulation, sequencer and effects, so

@@ -56,7 +56,11 @@ public:
             case NoteEvent::Type::noteOn:           polyPressure_[e.note & 127u] = 0.0; return false;
             case NoteEvent::Type::noteOff:
             case NoteEvent::Type::allNotesOff:
-            case NoteEvent::Type::allSoundOff:      break;
+            case NoteEvent::Type::allSoundOff:
+            case NoteEvent::Type::clockTick:
+            case NoteEvent::Type::clockStart:
+            case NoteEvent::Type::clockContinue:
+            case NoteEvent::Type::clockStop:        break;
         }
         return false;
     }

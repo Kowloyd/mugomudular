@@ -37,7 +37,7 @@ public:
 
 private:
     void placeVoices() noexcept;
-    void trigger (std::uint8_t note, double velocity, bool legato, std::uint64_t now) noexcept;
+    void trigger (const NoteEvent&, bool legato, std::uint64_t now) noexcept;
     void close() noexcept;
 
     std::span<Voice, kMaxVoices> voices_;

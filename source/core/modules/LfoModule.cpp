@@ -50,11 +50,26 @@ void LfoModule::apply (std::span<const float> p, const ModuleContext& context) n
     const auto sync = static_cast<std::size_t> (p[2]);
     wave_        = static_cast<Wave> (static_cast<int> (p[0]));
     hz_          = sync == 0 ? static_cast<double> (p[1]) : noteLengthHz (sync - 1, context.tempo);
+    beats_       = sync == 0 ? 0.0 : kNoteLengthBeats[sync - 1];
     phaseOffset_ = std::fmod (static_cast<double> (p[3]) / 360.0, 1.0);
     mode_        = static_cast<Mode> (static_cast<int> (p[4]));
     fadeStep_    = p[5] > 0.0f ? 1000.0 / (static_cast<double> (p[5]) * sampleRate_) : 1.0;
     depth_.setTarget (static_cast<double> (p[6]) / 100.0);
     unipolar_.setTarget (p[7] > 0.0f ? 1.0 : 0.0);
+}
+
+void LfoModule::followSong (double beat) noexcept
+{
+    if (beats_ <= 0.0)
+        return;
+    const auto wanted = beat / beats_ - std::floor (beat / beats_);
+    const auto error  = std::abs (wanted - phase_);
+    if (std::min (error, 1.0 - error) > 1.0e-4) // otherwise it is in step already
+    {
+        if (wanted < phase_)
+            beginCycle();
+        phase_ = wanted;
+    }
 }
 
 void LfoModule::prepare (double sampleRate)

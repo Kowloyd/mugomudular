@@ -39,7 +39,7 @@ enum class MatrixParam : std::size_t { source, destination, amount, scale, polar
 
 inline constexpr std::size_t kNumLfos               = 4;
 inline constexpr std::size_t kNumMatrixSlots        = 16;
-inline constexpr std::size_t kNumMatrixSources      = 17;
+inline constexpr std::size_t kNumMatrixSources      = 19;
 inline constexpr std::size_t kNumMatrixDestinations = 16;
 inline constexpr std::size_t kLfoParams    = static_cast<std::size_t> (LfoParam::count);
 inline constexpr std::size_t kMatrixParams = static_cast<std::size_t> (MatrixParam::count);
@@ -75,7 +75,9 @@ enum class ParamId : std::size_t
     wheelVibrato, wheelCutoff, pressureVibrato, pressureCutoff, timbreCutoff,
     mpeSwitch, mpeBendRange,
     keyReset, analogAmount, analogJitter, oversampling,
-    tempo, masterTune, masterLevel,
+    seqMode, seqNotes, seqRate, seqSwing, seqRoot, seqGlide, seqPattern, seqChain, seqCutoff,
+    arpSwitch, arpMode, arpOctaves, arpRate, arpSwing, arpGate, arpHold, arpRetrigger,
+    midiOutput, clockSource, tempo, masterTune, masterLevel,
 
     lfoFirst,
     lfoLast = lfoFirst + kNumLfos * kLfoParams - 1,

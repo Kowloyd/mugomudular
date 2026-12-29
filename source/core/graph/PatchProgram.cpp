@@ -167,6 +167,7 @@ PatchProgram::PatchProgram (const Patch& patch, const PatchProgram* previous, do
         externals_[v] = static_cast<ExternalModule*> (states_[indexOfNode ("external")]->modules[v].get());
     }
     outputNode_ = indexOfNode ("output");
+    sequencer_  = static_cast<SequencerModule*> (states_[indexOfNode ("sequencer")]->modules[kSharedInstance].get());
     controls_   = static_cast<ControlsModule*> (states_[indexOfNode ("controls")]->modules[kSharedInstance].get());
 }
 
@@ -643,6 +644,13 @@ void PatchProgram::run (std::size_t instance, std::size_t frames) noexcept
                 renderNode (instance, order_[k], 0, frames, false);
         }
     }
+}
+
+void PatchProgram::followSong (double beat) noexcept
+{
+    for (std::size_t n = 0; n < nodes_.size(); ++n)
+        if (memory_[kSharedInstance].running[n])
+            nodes_[n].state->modules[kSharedInstance]->followSong (beat);
 }
 
 void PatchProgram::renderShared (int numFrames) noexcept

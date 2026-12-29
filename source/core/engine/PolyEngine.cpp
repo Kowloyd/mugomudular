@@ -108,7 +108,8 @@ void PolyEngine::noteOn (const NoteEvent& e, std::uint64_t now) noexcept
     auto& slot = slots_[index];
     const bool othersHeld = isGateOpen();
     const auto volts      = noteToVolts (e.note);
-    const bool glides     = settings_.glides && hasPlayed_ && (othersHeld || ! settings_.glideOnlyLegato);
+    const bool glides     = hasPlayed_ && (e.glideSeconds >= 0.0f ? e.glideSeconds > 0.0f
+                                                                 : settings_.glides && (othersHeld || ! settings_.glideOnlyLegato));
 
     slot = { State::held, e.note, e.channel, ++counter_, controllers_.noteFor (e.channel, e.note) };
 
@@ -117,6 +118,7 @@ void PolyEngine::noteOn (const NoteEvent& e, std::uint64_t now) noexcept
     start.velocity   = static_cast<double> (e.value);
     start.move       = glides ? Voice::PitchMove::glideFromLast : Voice::PitchMove::jump;
     start.lastVolts  = lastVolts_;
+    start.glideSeconds = static_cast<double> (e.glideSeconds);
     start.expression = controllers_.combine (slot.expression);
 
     if (stolen)

@@ -36,6 +36,23 @@ namespace
     }};
     constexpr ModuleInfo kControlsInfo { "controls", "Controls", {}, kControlsOutputs };
 
+    constexpr std::array<PortInfo, SequencerModule::numOutputs> kSequencerOutputs
+    {{
+        { "pitch",    "Pitch",    SignalType::cv },
+        { "gate",     "Gate",     SignalType::gate },
+        { "trigger",  "Trigger",  SignalType::trigger },
+        { "velocity", "Velocity", SignalType::cv },
+        { "a",        "Lane A",   SignalType::cv },
+        { "b",        "Lane B",   SignalType::cv },
+        { "cutoff",   "Cutoff",   SignalType::cv },
+    }};
+    constexpr ModuleInfo kSequencerInfo { "sequencer", "Sequencer", {}, kSequencerOutputs };
+    constexpr std::array<ModuleParameter, 2> kSequencerParameters
+    {{
+        { "mode",   "Mode",   ParamId::seqMode },
+        { "cutoff", "Cutoff", ParamId::seqCutoff },
+    }};
+
     constexpr std::array<PortInfo, 1> kExternalOutputs {{ { "out", "Out", SignalType::audio } }};
     constexpr ModuleInfo kExternalInfo { "external", "External Input", {}, kExternalOutputs };
 
@@ -51,6 +68,7 @@ namespace
 
 const ModuleInfo& VibratoModule::info() const noexcept  { return kVibratoInfo; }
 const ModuleInfo& ControlsModule::info() const noexcept { return kControlsInfo; }
+const ModuleInfo& SequencerModule::info() const noexcept { return kSequencerInfo; }
 const ModuleInfo& ExternalModule::info() const noexcept { return kExternalInfo; }
 const ModuleInfo& OutputModule::info() const noexcept   { return kOutputInfo; }
 
@@ -104,6 +122,61 @@ void ControlsModule::process (const ProcessArgs& args) noexcept
             if (args.outputs[wheelOut + s] != nullptr)
                 args.outputs[wheelOut + s][i] = value;
         }
+    }
+}
+
+const ModuleType& SequencerModule::type() noexcept
+{
+    static const ModuleType type { "sequencer", &kSequencerInfo, kSequencerParameters, make<SequencerModule>, false };
+    return type;
+}
+
+void SequencerModule::prepare (double sampleRate)
+{
+    for (auto& s : lanes_)
+        s.prepare (sampleRate, 0.0015);
+    reset();
+}
+
+void SequencerModule::reset() noexcept
+{
+    for (auto& s : lanes_)
+        s.snapTo (s.target());
+    trigger_ = false;
+}
+
+void SequencerModule::apply (std::span<const float> p, const ModuleContext&) noexcept
+{
+    isOn_        = p[0] > 0.0f;
+    cutoffVolts_ = static_cast<double> (p[1]);
+}
+
+bool SequencerModule::isOutputActive (std::size_t output) const noexcept
+{
+    return isOn_ && (output != cutoffOut || cutoffVolts_ != 0.0);
+}
+
+void SequencerModule::set (double pitchVolts, bool gate, bool trigger, double velocity, double modA, double modB, double cutoff) noexcept
+{
+    pitch_    = pitchVolts;
+    gate_     = gate;
+    trigger_  = trigger_ || trigger;
+    velocity_ = velocity;
+    lanes_[0].setTarget (modA);
+    lanes_[1].setTarget (modB);
+    lanes_[2].setTarget (cutoff);
+}
+
+void SequencerModule::process (const ProcessArgs& args) noexcept
+{
+    for (std::size_t i = 0; i < static_cast<std::size_t> (args.numFrames); ++i)
+    {
+        const std::array<double, numOutputs> values { pitch_, gate_ ? 1.0 : 0.0, trigger_ ? 1.0 : 0.0, velocity_,
+                                                      lanes_[0].next(), lanes_[1].next(), cutoffVolts_ * lanes_[2].next() };
+        trigger_ = false;
+        for (std::size_t o = 0; o < values.size(); ++o)
+            if (args.outputs[o] != nullptr)
+                args.outputs[o][i] = values[o];
     }
 }
 

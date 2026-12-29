@@ -68,6 +68,7 @@ int main (int argc, char** argv)
         double gate;            ///< fraction of a step
         std::vector<std::vector<int>> chords {}; ///< played one per step, after the notes
         const char* patch = nullptr;             ///< statements added to the classic patch
+        std::vector<std::vector<Step>> patterns {}; ///< for the sequencer, chained one after another
     };
 
     // One held chord that plays itself: an added slow oscillator triggers an added envelope, which opens an
@@ -90,6 +91,22 @@ int main (int argc, char** argv)
         "value pluck time3 260\nvalue pluck level3 0\nmodule tone filter.904\nvalue tone cutoff 420\nvalue tone resonance 55\nvalue tone env 3\nvalue tone track 60\nmodule door vca\n"
         "cable keyboard pitch osc pitch 1\ncable keyboard tune osc tune 1\ncable tick out pluck trigger 1\ncable osc out tone in 0.8\ncable pluck out tone env 1\n"
         "cable dice smooth tone cutoff 1.3\ncable tone out door in 1\ncable pluck out door gain 1\ncable door out amp in 1\ncable dice out output pan 0.6\n";
+
+    // Three bars of an acid line: on, skip, glide, pitch, ratchet, gate, velocity, probability, lane A, lane B, cutoff.
+    const std::vector<Step> line {
+        { true, false, false, 0, 1, 0.55f, 1.0f, 1.0f, 0, 0, 0.0f }, { true, false, false, 0, 1, 0.3f, 0.6f, 1.0f, 0, 0, 0.05f },
+        { true, false, false, 12, 1, 1.0f, 0.9f, 1.0f, 0, 0, 0.1f }, { true, false, true, 15, 1, 0.5f, 0.8f, 1.0f, 0, 0, 0.2f },
+        { false }, { true, false, false, 0, 1, 0.4f, 0.7f, 1.0f, 0, 0, 0.1f }, { true, false, false, 10, 1, 1.0f, 1.0f, 1.0f, 0, 0, 0.3f },
+        { true, false, true, 12, 1, 0.6f, 0.8f, 1.0f, 0, 0, 0.35f }, { true, false, false, 0, 1, 0.5f, 1.0f, 1.0f, 0, 0, 0.2f }, { false },
+        { true, false, false, 3, 1, 0.3f, 0.7f, 1.0f, 0, 0, 0.3f }, { true, false, false, 0, 2, 0.4f, 0.8f, 1.0f, 0, 0, 0.35f },
+        { true, false, false, 7, 1, 1.0f, 0.9f, 1.0f, 0, 0, 0.4f }, { true, false, true, 10, 1, 0.5f, 0.8f, 1.0f, 0, 0, 0.45f },
+        { true, false, false, -2, 1, 0.4f, 0.8f, 1.0f, 0, 0, 0.3f }, { true, false, false, 0, 4, 0.5f, 1.0f, 1.0f, 0, 0, 0.5f } };
+    auto answer = line;
+    answer[2].pitch = 10;
+    answer[6].pitch = 19;
+    answer[7].pitch = 17;
+    answer[12].pitch = 15;
+    answer[14].pitch = -5;
 
     const std::vector<Scene> scenes {
         { "bass", { { "vco1.range", 2 }, { "vco2.range", 2 }, { "vco4.level", 50 }, { "vco4.range", 1 }, { "filter.cutoff", 180 },
@@ -128,6 +145,17 @@ int main (int argc, char** argv)
           {}, 2.143, 1.0, { { 38, 57, 60, 65 }, { 34, 57, 62, 65 }, { 41, 57, 60, 64 }, { 36, 55, 60, 64 } } },
         { "shared clock and random", { { "voice.mode", 1 }, { "clock.tempo", 126 }, { "vco1.level", 0 }, { "vco2.level", 0 }, { "env1.release", 1200 }, { "analog.amount", 50 }, { "master.level", -6 } },
           {}, 7.6, 1.0, { { 33, 45, 52, 57, 60, 64 } }, clocked },
+        { "step sequencer", { { "seq.mode", 1 }, { "seq.chain", 1 }, { "seq.root", 36 }, { "seq.swing", 54 }, { "seq.cutoff", 3.5f }, { "seq.glide", 70 }, { "clock.tempo", 126 },
+                    { "vco2.level", 0 }, { "filter.cutoff", 260 }, { "filter.resonance", 72 }, { "filter.env", 2.4f }, { "filter.drive", 8 }, { "env2.decay", 190 }, { "env2.sustain", 0 },
+                    { "env1.sustain", 90 }, { "env1.release", 60 }, { "master.level", -7 } },
+          {}, 7.62, 1.0, { {} }, nullptr, { line, answer, line, answer } },
+        { "sequence transposed by the keys", { { "seq.mode", 2 }, { "seq.root", 48 }, { "clock.tempo", 126 }, { "filter.cutoff", 500 }, { "filter.env", 2 }, { "filter.resonance", 35 },
+                    { "env2.decay", 160 }, { "env2.sustain", 10 }, { "env1.release", 120 }, { "master.level", -3 } },
+          {}, 1.905, 1.0, { { 48 }, { 51 }, { 46 }, { 53 } }, nullptr, { line } },
+        { "arpeggiator", { { "voice.mode", 1 }, { "arp.on", 1 }, { "arp.mode", 2 }, { "arp.octaves", 3 }, { "arp.gate", 45 }, { "clock.tempo", 118 }, { "vco1.waveform", 3 }, { "vco2.fine", 8 },
+                    { "filter.cutoff", 700 }, { "filter.env", 2.6f }, { "filter.resonance", 25 }, { "env2.decay", 220 }, { "env2.sustain", 10 }, { "env1.decay", 500 }, { "env1.sustain", 30 },
+                    { "env1.release", 700 }, { "analog.amount", 60 }, { "master.level", -5 } },
+          {}, 2.034, 1.0, { { 45, 48, 52, 55 }, { 41, 45, 48, 52 }, { 48, 52, 55, 59 }, { 43, 47, 50, 53 } } },
     };
 
     std::vector<float> audio;
@@ -151,6 +179,19 @@ int main (int argc, char** argv)
                 problems.push_back (problem);
             for (const auto& problem : problems)
                 std::cerr << scene.name << ": " << problem << '\n';
+        }
+
+        if (! scene.patterns.empty())
+        {
+            Sequence sequence;
+            for (std::size_t i = 0; i < scene.patterns.size(); ++i)
+            {
+                std::copy (scene.patterns[i].begin(), scene.patterns[i].end(), sequence.patterns[i].steps.begin());
+                sequence.patterns[i].length = static_cast<int> (scene.patterns[i].size());
+                sequence.chain[i]           = static_cast<std::uint8_t> (i);
+            }
+            sequence.chainLength = scene.patterns.size();
+            engine.setSequence (sequence);
         }
 
         const auto stepFrames = static_cast<int> (rate * scene.stepSeconds);
@@ -199,6 +240,7 @@ int main (int argc, char** argv)
             down = chord;
             play (stepFrames, events);
         }
+        engine.parameters().set (ParamId::seqMode, 0.0f);
         play (static_cast<int> (rate * (scene.chords.empty() ? 0.6 : 2.0)), { { 0, NoteEvent::Type::allNotesOff, 0, 0, 0.0f } });
     }
 

@@ -2,6 +2,7 @@
 
 #include "base/Math.h"
 #include "base/ScopedFlushToZero.h"
+#include "dsp/NoteLength.h"
 #include "dsp/Saturator.h"
 
 #include <utility>
@@ -29,6 +30,7 @@ Engine::Engine()
       mono_ (voices_, controllers_),
       poly_ (voices_, controllers_)
 {
+    sequencer_.setSequence (sequenceInUse_->value);
 }
 
 Engine::~Engine()
@@ -37,6 +39,7 @@ Engine::~Engine()
     delete pending_.exchange (nullptr);
     delete program_;
     deleteRetired();
+    delete sequenceInUse_;
 }
 
 void Engine::prepare (double sampleRate)
@@ -44,6 +47,7 @@ void Engine::prepare (double sampleRate)
     const std::scoped_lock lock (controlMutex_);
     sampleRate_ = sampleRate;
     masterGain_.prepare (sampleRate, 0.010);
+    timeline_.prepare (sampleRate);
     dipStep_ = 1.0 / (0.003 * sampleRate);
     for (auto& voice : voices_)
         voice.prepare (sampleRate);
@@ -73,6 +77,10 @@ void Engine::reset() noexcept
     applyAll_ = true;
     dip_      = 1.0;
     controllers_.reset();
+    sequencer_.reset();
+    arpeggiator_.reset();
+    readClock();
+    timeline_.reset();
     readParameters();
     for (auto& voice : voices_)
         voice.reset();
@@ -191,11 +199,25 @@ void Engine::adoptPendingProgram() noexcept
     }
 }
 
-void Engine::setHostTempo (double beatsPerMinute) noexcept
+void Engine::setSequence (const Sequence& sequence)
 {
-    const auto tempo = beatsPerMinute >= 1.0 && beatsPerMinute <= 1000.0 ? beatsPerMinute : 0.0;
-    applyAll_  = applyAll_ || tempo != hostTempo_;
-    hostTempo_ = tempo;
+    const std::scoped_lock lock (controlMutex_);
+    sequence_ = sequence;
+    sanitise (sequence_);
+    sequenceHandover_.publish (sequence_);
+}
+
+Sequence Engine::sequence() const
+{
+    const std::scoped_lock lock (controlMutex_);
+    return sequence_;
+}
+
+/** The timeline comes before the other settings, because some of them depend on the tempo. */
+void Engine::readClock() noexcept
+{
+    timeline_.set (static_cast<Timeline::Source> (static_cast<int> (parameters_.get (ParamId::clockSource))),
+                   static_cast<double> (parameters_.get (ParamId::tempo)));
 }
 
 /** Deriving all settings costs far more than comparing the values, which rarely change. */
@@ -225,7 +247,7 @@ void Engine::applyParameters() noexcept
     context_.character    = value (ParamId::analogAmount) / 100.0;
     context_.jitter       = isOn (ParamId::analogJitter);
     context_.keyReset     = isOn (ParamId::keyReset);
-    context_.tempo        = hostTempo_ > 0.0 ? hostTempo_ : value (ParamId::tempo);
+    context_.tempo        = timeline_.tempo();
     context_.oversampling = 1 << index (ParamId::oversampling);
     program_->apply (applied_, context_);
     for (std::size_t i = 0; i < kMaxVoices; ++i)
@@ -256,6 +278,27 @@ void Engine::applyParameters() noexcept
         mono_.set ({ static_cast<NoteStack::Priority> (index (ParamId::monoPriority)),
                      static_cast<std::size_t> (index (ParamId::unisonVoices)), value (ParamId::unisonDetune) / 1200.0,
                      value (ParamId::unisonSpread) / 100.0, legatoGlide });
+
+    const auto beats   = [&] (ParamId id) { return kNoteLengthBeats[static_cast<std::size_t> (index (id))]; };
+    const auto percent = [&] (ParamId id) { return value (id) / 100.0; };
+
+    // Switching either of them changes who answers for the keys, so nothing may be left hanging.
+    Sequencer::Settings seq { static_cast<Sequencer::Mode> (index (ParamId::seqMode)), isOn (ParamId::seqNotes), beats (ParamId::seqRate), percent (ParamId::seqSwing),
+                              index (ParamId::seqRoot), value (ParamId::seqGlide) / 1000.0, index (ParamId::seqPattern), isOn (ParamId::seqChain) };
+    const bool sequencerHadKeys = sequencer_.wantsKeys(), arpeggiatorWasOn = arpeggiator_.isOn();
+    if (sequencerHadKeys != (seq.mode != Sequencer::Mode::off && seq.playsNotes))
+        arpeggiator_.silence (arpeggiatorSink_); // its notes must end where they began
+    sequencer_.set (seq, timeline_, sequencerSink_);
+    arpeggiator_.set ({ isOn (ParamId::arpSwitch), static_cast<Arpeggiator::Mode> (index (ParamId::arpMode)), index (ParamId::arpOctaves), beats (ParamId::arpRate),
+                        percent (ParamId::arpSwing), percent (ParamId::arpGate), isOn (ParamId::arpHold), isOn (ParamId::arpRetrigger) },
+                      timeline_, arpeggiatorSink_);
+    if (sequencer_.wantsKeys() != sequencerHadKeys || arpeggiator_.isOn() != arpeggiatorWasOn)
+    {
+        NoteEvent end;
+        end.type = NoteEvent::Type::allNotesOff;
+        sequencer_.key (end, timeline_, sequencerSink_);
+        handle (end, clock_);
+    }
 
     // Bend ranges and expression depths may have changed under held notes.
     if (isPoly_)
@@ -288,6 +331,84 @@ void Engine::handle (const NoteEvent& e, std::uint64_t now) noexcept
         program_->controls().noteStarted();
 }
 
+void Engine::ArpeggiatorSink::play (const NoteEvent& e) noexcept
+{
+    engine.playKeys (e);
+    if (! engine.sequencer_.wantsKeys())
+        engine.sequencerSink_.play (e);
+}
+
+/** The end of the chain: a note that no key has played goes to the voices and to the MIDI output. */
+void Engine::SequencerSink::play (const NoteEvent& e) noexcept
+{
+    engine.handle (e, engine.clock_);
+    if (engine.numPlayed_ < kMaxPlayed)
+    {
+        auto& copy  = engine.played_[engine.numPlayed_++];
+        copy        = e;
+        copy.offset = engine.blockPosition_;
+    }
+}
+
+/** Keys, or the arpeggiator in their place, as the sequencer hears them. */
+void Engine::playKeys (const NoteEvent& e) noexcept
+{
+    if (sequencer_.isOn())
+        sequencer_.key (e, timeline_, sequencerSink_);
+}
+
+/** An event from outside. Keys pass the arpeggiator, then the sequencer, then reach the voices. */
+void Engine::receive (const NoteEvent& e) noexcept
+{
+    using Type = NoteEvent::Type;
+    switch (e.type)
+    {
+        case Type::clockTick:     timeline_.midiClock(); return;
+        case Type::clockStart:    timeline_.midiStart(); return;
+        case Type::clockContinue: timeline_.midiContinue(); return;
+        case Type::clockStop:     timeline_.midiStop(); return;
+
+        case Type::allNotesOff:
+        case Type::allSoundOff:
+            arpeggiator_.key (e, timeline_, arpeggiatorSink_);
+            sequencer_.key (e, timeline_, sequencerSink_);
+            handle (e, clock_);
+            return;
+
+        case Type::noteOn:
+        case Type::noteOff:
+            if (arpeggiator_.isOn())
+            {
+                arpeggiator_.key (e, timeline_, arpeggiatorSink_);
+                return;
+            }
+            playKeys (e);
+            if (! sequencer_.wantsKeys())
+                handle (e, clock_);
+            return;
+
+        case Type::sustain:
+            // The pedal belongs to whatever the keys control. Under a sequence it would only smear the notes.
+            if (arpeggiator_.isOn())
+                arpeggiator_.pedal (e.value >= 0.5f, arpeggiatorSink_);
+            else if (! sequencer_.wantsKeys() || e.value < 0.5f)
+                handle (e, clock_);
+            return;
+
+        default:
+            handle (e, clock_);
+            return;
+    }
+}
+
+void Engine::runSequencers() noexcept
+{
+    arpeggiator_.run (timeline_, arpeggiatorSink_);
+    sequencer_.run (timeline_, sequencerSink_);
+    const auto& step = sequencer_.output();
+    program_->sequencer().set (step.pitchVolts, step.gate, sequencer_.takeTrigger(), step.velocity, step.modA, step.modB, step.cutoff);
+}
+
 template <typename Sample>
 void Engine::process (const Sample* const* inputs, int numInputs, Sample* const* outputs, int numChannels, int numFrames,
                       std::span<const NoteEvent> events) noexcept
@@ -303,6 +424,18 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
 
     if (pending_.load (std::memory_order_relaxed) != nullptr && ! isAnyVoiceActive())
         adoptPendingProgram();
+
+    if (auto* const newer = sequenceHandover_.take())
+    {
+        sequencer_.setSequence (newer->value);
+        sequenceHandover_.retire (std::exchange (sequenceInUse_, newer));
+    }
+
+    numPlayed_     = 0;
+    blockPosition_ = 0;
+    readClock();
+    timeline_.beginBlock (transport_);
+    applyAll_ = applyAll_ || timeline_.tempo() != context_.tempo;
     readParameters();
 
     auto next = events.begin();
@@ -312,12 +445,14 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
     const auto applyEventsUpTo = [&] (int position)
     {
         for (; next != events.end() && next->offset <= position; ++next)
-            handle (*next, clock_);
+            receive (*next);
     };
 
     while (done < numFrames)
     {
+        blockPosition_ = done;
         applyEventsUpTo (done);
+        runSequencers();
 
         // A new patch waits until the dip has reached zero, or until there is nothing to hear.
         const bool isWaiting = pending_.load (std::memory_order_relaxed) != nullptr;
@@ -326,7 +461,8 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
         const auto dipTarget = isWaiting && dip_ > 0.0 ? 0.0 : 1.0;
 
         const auto untilEvent = next != events.end() ? next->offset - done : numFrames - done;
-        const auto frames     = std::min ({ kMaxModuleFrames, numFrames - done, untilEvent });
+        const auto frames     = std::min ({ kMaxModuleFrames, numFrames - done, untilEvent,
+                                            arpeggiator_.framesUntilNext (timeline_), sequencer_.framesUntilNext (timeline_) });
         const auto count      = static_cast<std::size_t> (frames);
 
         // Copied before anything is written, because hosts reuse input memory for output.
@@ -340,6 +476,8 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
 
         std::fill_n (left_.begin(), count, 0.0);
         std::fill_n (right_.begin(), count, 0.0);
+        if (timeline_.isLocked())
+            program_->followSong (timeline_.beat());
         program_->renderShared (frames);
         for (auto& voice : voices_)
             if (! voice.isIdle())
@@ -380,11 +518,14 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
 
         done += frames;
         clock_ += count;
+        timeline_.advance (frames);
     }
 
     // Late or zero-length-block events are applied now rather than lost.
     for (; next != events.end(); ++next)
-        handle (*next, clock_);
+        receive (*next);
+
+    sequencerPosition_.store (sequencer_.position(), std::memory_order_relaxed);
 
     std::uint32_t active = 0;
     for (std::size_t i = 0; i < kMaxVoices; ++i)

@@ -19,7 +19,7 @@ juce_add_plugin(MoogModular
     FORMATS                     ${MM_FORMATS}
     IS_SYNTH                    TRUE
     NEEDS_MIDI_INPUT            TRUE
-    NEEDS_MIDI_OUTPUT           FALSE
+    NEEDS_MIDI_OUTPUT           TRUE
     VST3_CATEGORIES             Instrument Synth
     AU_MAIN_TYPE                kAudioUnitType_MusicDevice
     COPY_PLUGIN_AFTER_BUILD     FALSE)
@@ -38,6 +38,8 @@ target_sources(MoogModular PRIVATE
     PluginProcessor.cpp
     PluginProcessor.h
     ScreenKeyboard.h
+    SequencerView.cpp
+    SequencerView.h
     StateMigration.h)
 
 target_compile_definitions(MoogModular PUBLIC
@@ -55,6 +57,6 @@ target_link_libraries(MoogModular
         juce::juce_recommended_lto_flags)
 
 if(NOT MSVC)
-    set_source_files_properties(HostParameters.cpp ModulationView.cpp PanelWidgets.cpp PatchView.cpp PluginEditor.cpp PluginProcessor.cpp
+    set_source_files_properties(HostParameters.cpp ModulationView.cpp PanelWidgets.cpp PatchView.cpp SequencerView.cpp PluginEditor.cpp PluginProcessor.cpp
         PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wshadow")
 endif()

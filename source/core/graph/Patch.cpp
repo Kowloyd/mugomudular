@@ -13,7 +13,7 @@ namespace mm
 namespace
 {
     constexpr std::string_view kHeader = "moog-patch";
-    constexpr int kVersion = 2;
+    constexpr int kVersion = 3;
 
     std::string describe (const Cable& c)
     {
@@ -155,6 +155,17 @@ namespace
     }
 }
 
+namespace
+{
+    /** Likewise for version 3. */
+    void addSequencerWiring (Patch& p)
+    {
+        p.cables.push_back ({ { "sequencer", "a" }, { "matrix", "seqa" }, 1.0f });
+        p.cables.push_back ({ { "sequencer", "b" }, { "matrix", "seqb" }, 1.0f });
+        p.cables.push_back ({ { "sequencer", "cutoff" }, { "filter", "cutoff" }, 1.0f });
+    }
+}
+
 Patch Patch::classic()
 {
     Patch p;
@@ -215,6 +226,7 @@ Patch Patch::classic()
     cable ("vco3", "out", "amp", "mod");
     cable ("amp", "out", "output", "in");
     addModulationWiring (p);
+    addSequencerWiring (p);
     return p;
 }
 
@@ -394,9 +406,11 @@ bool fromText (std::string_view text, Patch& patch, std::vector<std::string>& pr
             problems.push_back ("skipped: " + line);
     }
 
-    // Version 1 had no LFOs and no matrix, so it cannot have meant to leave them unconnected.
+    // Older versions did not have these modules, so they cannot have meant to leave them unconnected.
     if (version < 2)
         addModulationWiring (result);
+    if (version < 3)
+        addSequencerWiring (result);
 
     for (auto& problem : repair (result))
         problems.push_back (std::move (problem));

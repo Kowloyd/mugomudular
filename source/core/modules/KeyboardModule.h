@@ -40,6 +40,7 @@ public:
         bool legato      = false;
         PitchMove move   = PitchMove::jump;
         double lastVolts = 0.0; ///< for PitchMove::glideFromLast
+        double glideSeconds = -1.0; ///< negative: as set on the panel
         Expression expression;
     };
 
@@ -72,6 +73,8 @@ private:
 
     std::uint64_t seed_;
     PitchGlide pitch_;
+    PitchGlide::Type glideType_ = PitchGlide::Type::glide;
+    double glideSeconds_ = 0.0;
     Drift temperature_;
     Smoother tune_, bend_, detune_, temperatureVolts_, pressure_, timbre_, wheel_, cutoff_, rawBend_, pedal_;
     Random random_;

@@ -29,7 +29,7 @@ std::span<const ModuleType* const> moduleTypes() noexcept
         &MultimodeFilterModule::type(), &FilterBankModule::type(), &VcaModule::type(), &EnvelopeModule::type(),
         &StageEnvelopeModule::type(), &LfoModule::type(), &RandomModule::type(), &SampleHoldModule::type(), &SlewModule::type(),
         &AttenuverterModule::type(), &FollowerModule::type(), &ClockModule::type(), &ClockDividerModule::type(), &ClockMultiplierModule::type(),
-        &VibratoModule::type(), &MatrixModule::type(), &KeyboardModule::type(), &ControlsModule::type(), &ExternalModule::type(), &OutputModule::type() };
+        &VibratoModule::type(), &MatrixModule::type(), &KeyboardModule::type(), &ControlsModule::type(), &SequencerModule::type(), &ExternalModule::type(), &OutputModule::type() };
     return types;
 }
 
@@ -44,7 +44,7 @@ const ModuleType* findModuleType (std::string_view id) noexcept
 std::span<const RackModule> rackModules() noexcept
 {
     // The order decides where a feedback loop is opened: at its first module in this list.
-    static const std::array<RackModule, 24> rack
+    static const std::array<RackModule, 25> rack
     {{
         { "keyboard",  &KeyboardModule::type(),        0x20c,  0 },
         { "external",  &ExternalModule::type(),        0,      0 },
@@ -70,6 +70,7 @@ std::span<const RackModule> rackModules() noexcept
         { "lfo3",      &LfoModule::type(),             0x961c, 2 },
         { "lfo4",      &LfoModule::type(),             0x961d, 3 },
         { "matrix",    &MatrixModule::type(),          0,      0 },
+        { "sequencer", &SequencerModule::type(),       0,      0 },
     }};
     return rack;
 }

@@ -91,6 +91,10 @@ public:
         would otherwise appear all at once fades it in from here. */
     virtual void joinLate() noexcept {}
 
+    /** Called on shared modules before each run of frames while a song is playing outside, with its position in
+        beats. Whatever repeats in musical lengths can fall into step with it. */
+    virtual void followSong (double) noexcept {}
+
     /** False if a signal on this input can have no effect at the present settings. The graph
         does not compute what only feeds such inputs. */
     [[nodiscard]] virtual bool isInputActive (std::size_t) const noexcept { return true; }

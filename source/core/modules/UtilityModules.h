@@ -49,6 +49,29 @@ private:
     std::array<Smoother, 4> smoothed_; ///< wheel, pressure, bend, pedal
 };
 
+/** The step sequencer's present step as signals, once for all voices. */
+class SequencerModule final : public Module
+{
+public:
+    enum Output : std::size_t { pitchOut, gateOut, triggerOut, velocityOut, modAOut, modBOut, cutoffOut, numOutputs };
+
+    [[nodiscard]] const ModuleInfo& info() const noexcept override;
+    void prepare (double sampleRate) override;
+    void reset() noexcept override;
+    void process (const ProcessArgs&) noexcept override;
+    void apply (std::span<const float>, const ModuleContext&) noexcept override;
+    [[nodiscard]] bool isShared() const noexcept override { return true; }
+    [[nodiscard]] bool isOutputActive (std::size_t) const noexcept override;
+    static const ModuleType& type() noexcept;
+
+    void set (double pitchVolts, bool gate, bool trigger, double velocity, double modA, double modB, double cutoff) noexcept;
+
+private:
+    bool isOn_ = false, gate_ = false, trigger_ = false;
+    double pitch_ = 0.0, velocity_ = 0.0, cutoffVolts_ = 0.0;
+    std::array<Smoother, 3> lanes_; ///< just enough rounding to take the click out of a step
+};
+
 /** The instrument's external audio input as a source of cables. */
 class ExternalModule final : public Module
 {

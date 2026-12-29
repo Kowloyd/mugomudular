@@ -46,7 +46,9 @@ const ModuleType& KeyboardModule::type() noexcept
 
 void KeyboardModule::apply (std::span<const float> p, const ModuleContext& context) noexcept
 {
-    pitch_.set (static_cast<PitchGlide::Type> (static_cast<int> (p[1])), static_cast<double> (p[0]) / 1000.0);
+    glideType_    = static_cast<PitchGlide::Type> (static_cast<int> (p[1]));
+    glideSeconds_ = static_cast<double> (p[0]) / 1000.0;
+    pitch_.set (glideType_, glideSeconds_);
     tune_.setTarget (static_cast<double> (p[2]) / 1200.0);
     temperatureVolts_.setTarget (3.0 * context.character / 1200.0);
     wheelCutoff_    = static_cast<double> (p[3]);
@@ -116,6 +118,10 @@ void KeyboardModule::start (const Start& s) noexcept
 {
     if (s.move == PitchMove::glideFromLast)
         pitch_.jumpTo (s.lastVolts);
+    if (s.glideSeconds >= 0.0)
+        pitch_.set (PitchGlide::Type::glide, s.glideSeconds);
+    else
+        pitch_.set (glideType_, glideSeconds_);
     moveTo (s.volts, s.move != PitchMove::jump);
     express (s.expression);
     velocity_      = s.velocity;

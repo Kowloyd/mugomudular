@@ -1,6 +1,7 @@
 # The instrument itself. This target must never link JUCE or include a GUI header.
 add_library(mm_core STATIC
     base/FastMath.h
+    base/Handover.h
     base/Math.h
     base/Random.h
     base/ScopedFlushToZero.h
@@ -71,7 +72,17 @@ add_library(mm_core STATIC
     params/ParameterSpec.cpp
     params/ParameterSpec.h
     params/Parameters.cpp
-    params/Parameters.h)
+    params/Parameters.h
+    sequencer/Arpeggiator.cpp
+    sequencer/Arpeggiator.h
+    sequencer/NoteSink.h
+    sequencer/Sequence.cpp
+    sequencer/Sequence.h
+    sequencer/Sequencer.cpp
+    sequencer/Sequencer.h
+    sequencer/StepGrid.h
+    sequencer/Timeline.cpp
+    sequencer/Timeline.h)
 
 add_library(mm::core ALIAS mm_core)
 target_include_directories(mm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

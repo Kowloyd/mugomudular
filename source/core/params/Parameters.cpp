@@ -39,13 +39,18 @@ namespace
     }();
     constexpr std::array<std::string_view, kNumMatrixSources + 1> kMatrixSources
         { "Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Envelope 1", "Envelope 2", "Envelope 3", "Envelope 4", "Velocity", "Mod Wheel",
-          "Pressure", "Pitch Bend", "Timbre", "Expression", "Key", "Note Random", "Noise" };
+          "Pressure", "Pitch Bend", "Timbre", "Expression", "Key", "Note Random", "Noise", "Sequencer A", "Sequencer B" };
     constexpr std::array<std::string_view, kNumMatrixDestinations + 1> kMatrixDestinations
         { "Off", "Pitch", "VCO 1 Pitch", "VCO 2 Pitch", "VCO 3 Pitch", "VCO 4 Pitch", "Pulse Width", "Cutoff", "Resonance", "Drive",
           "Multi Cutoff", "Level", "Pan", "LFO 1 Rate", "LFO 2 Rate", "LFO 3 Rate", "LFO 4 Rate" };
     constexpr std::array<std::string_view, 3> kMatrixScales { "Full", "Quarter", "Fine" };
     constexpr std::array<std::string_view, 4> kMatrixPolarities { "Normal", "To Unipolar", "To Bipolar", "Inverted" };
     constexpr std::array<std::string_view, 4> kMatrixCurves { "Linear", "Exponential", "Logarithmic", "S-Curve" };
+
+    constexpr std::array<std::string_view, 3> kSeqModes { "Off", "Run", "Key" };
+    constexpr std::array<std::string_view, 8> kPatternNames { "A", "B", "C", "D", "E", "F", "G", "H" };
+    constexpr std::array<std::string_view, 6> kArpModes { "Up", "Down", "Up/Down", "Random", "As Played", "Chord" };
+    constexpr std::array<std::string_view, 3> kClockSources { "Auto", "Internal", "MIDI Clock" };
 
     // The order must follow ParamId; tests/ParameterTests.cpp checks it.
     constexpr ParameterTable kTable
@@ -217,6 +222,26 @@ namespace
         { .id = "analog.amount", .name = "Analog Character", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 25.0f, .decimals = 0 },
         { .id = "analog.jitter", .name = "Oscillator Jitter", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
         { .id = "quality.oversampling", .name = "Oversampling", .unit = "", .min = 0.0f, .max = 3.0f, .def = 1.0f, .scale = ParamScale::choice, .automatable = false, .choices = kFactors },
+        // Sequencer, arpeggiator and clock
+        { .id = "seq.mode", .name = "Sequencer", .unit = "", .min = 0.0f, .max = static_cast<float> (kSeqModes.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kSeqModes },
+        { .id = "seq.notes", .name = "Sequencer Notes", .unit = "", .min = 0.0f, .max = static_cast<float> (kSwitch.size() - 1), .def = 1.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "seq.rate", .name = "Sequencer Rate", .unit = "", .min = 0.0f, .max = static_cast<float> (kNoteLengthNames.size() - 1), .def = 6.0f, .scale = ParamScale::choice, .choices = kNoteLengthNames },
+        { .id = "seq.swing", .name = "Sequencer Swing", .unit = "%", .min = 50.0f, .max = 75.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "seq.root", .name = "Sequencer Root", .unit = "", .min = 0.0f, .max = 127.0f, .def = 48.0f, .scale = ParamScale::integer },
+        { .id = "seq.glide", .name = "Sequencer Glide", .unit = "ms", .min = 0.0f, .max = 1000.0f, .def = 60.0f, .scale = ParamScale::power, .curve = 2.0f, .decimals = 0 },
+        { .id = "seq.pattern", .name = "Sequencer Pattern", .unit = "", .min = 0.0f, .max = static_cast<float> (kPatternNames.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kPatternNames },
+        { .id = "seq.chain", .name = "Sequencer Chain", .unit = "", .min = 0.0f, .max = static_cast<float> (kSwitch.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "seq.cutoff", .name = "Sequencer to Cutoff", .unit = "oct", .min = -8.0f, .max = 8.0f, .def = 4.0f },
+        { .id = "arp.on", .name = "Arpeggiator", .unit = "", .min = 0.0f, .max = static_cast<float> (kSwitch.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "arp.mode", .name = "Arpeggiator Mode", .unit = "", .min = 0.0f, .max = static_cast<float> (kArpModes.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kArpModes },
+        { .id = "arp.octaves", .name = "Arpeggiator Octaves", .unit = "", .min = 1.0f, .max = 4.0f, .def = 1.0f, .scale = ParamScale::integer },
+        { .id = "arp.rate", .name = "Arpeggiator Rate", .unit = "", .min = 0.0f, .max = static_cast<float> (kNoteLengthNames.size() - 1), .def = 6.0f, .scale = ParamScale::choice, .choices = kNoteLengthNames },
+        { .id = "arp.swing", .name = "Arpeggiator Swing", .unit = "%", .min = 50.0f, .max = 75.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "arp.gate", .name = "Arpeggiator Gate", .unit = "%", .min = 1.0f, .max = 100.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "arp.hold", .name = "Arpeggiator Hold", .unit = "", .min = 0.0f, .max = static_cast<float> (kSwitch.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "arp.retrigger", .name = "Arpeggiator Retrigger", .unit = "", .min = 0.0f, .max = static_cast<float> (kSwitch.size() - 1), .def = 1.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "midi.output", .name = "MIDI Output", .unit = "", .min = 0.0f, .max = static_cast<float> (kSwitch.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "clock.source", .name = "Clock Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kClockSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kClockSources },
         { .id = "clock.tempo", .name = "Tempo", .unit = "BPM", .min = 20.0f, .max = 300.0f, .def = 120.0f, .decimals = 1 },
         { .id = "master.tune", .name = "Master Tune", .unit = "ct", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
         { .id = "master.level", .name = "Master Level", .unit = "dB", .min = -60.0f, .max = 6.0f, .def = -12.0f, .decimals = 1 },

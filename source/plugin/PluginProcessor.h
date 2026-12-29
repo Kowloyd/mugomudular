@@ -4,6 +4,7 @@
 #include "ScreenKeyboard.h"
 #include "engine/Engine.h"
 
+#include <bitset>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
@@ -34,7 +35,7 @@ public:
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return true; }
     bool supportsMPE() const override { return true; }
-    bool producesMidi() const override { return false; }
+    bool producesMidi() const override { return true; }
     double getTailLengthSeconds() const override { return 10.0; } // longest release
 
     int getNumPrograms() override { return 1; }
@@ -51,10 +52,11 @@ public:
     Engine& engine() noexcept { return engine_; }
 
     /** Edits made by the user: they reach the audio thread, the host's "unsaved changes" mark and
-        everyone listening to patchChanges(). editPatch() returns what is wrong, if anything. */
+        everyone listening to patchChanges(), which also reports the sequence. editPatch() returns what is wrong, if anything. */
     std::vector<std::string> editPatch (const Patch&);
     void setCableGain (const Cable&, float gain);
     void setModuleValue (const std::string& module, std::size_t parameter, float value);
+    void editSequence (const Sequence&);
     juce::ChangeBroadcaster& patchChanges() noexcept { return patchChanges_; }
 
 private:
@@ -62,6 +64,9 @@ private:
     void processAny (juce::AudioBuffer<Sample>&, juce::MidiBuffer&);
 
     void addEvent (const NoteEvent&) noexcept;
+    std::bitset<128> sentNotes_; ///< sounding at the MIDI output
+    void readTransport() noexcept;
+    void writePlayedNotes (juce::MidiBuffer&);
     void collectEvents (const juce::MidiBuffer&, int numFrames);
 
     void markChanged();
