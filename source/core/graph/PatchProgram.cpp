@@ -507,11 +507,27 @@ const double* PatchProgram::gather (std::size_t voice, std::size_t inputIndex, s
         return standStill_.data();
     };
 
-    std::size_t sounding = 0;
-    for (auto l = input.first; l < input.first + input.count && sounding < 2; ++l)
-        sounding += sourceOf (links_[l]) != nullptr ? 1u : 0u;
+    // Most cables of the cabinet are silent, so this question is asked far more often than any other.
+    const auto sounds = [&] (const Link& link)
+    {
+        if (link.delayed && ! sampleWise)
+            return false;
+        if (isShared)
+            return canServe (link.sharedNode, true) && m.running[link.sharedNode] != 0;
+        return (shared_[link.node] != 0 ? memory_[kSharedInstance] : m).running[link.node] != 0;
+    };
+    const auto end = input.first + input.count;
+    auto first     = input.first;
+    while (first < end && ! sounds (links_[first]))
+        ++first;
+    if (first == end)
+        return nullptr;
+    auto second = first + 1;
+    while (second < end && ! sounds (links_[second]))
+        ++second;
+    const bool isSingle = second == end;
 
-    for (auto l = input.first; l < input.first + input.count; ++l)
+    for (auto l = first; l < end; ++l)
     {
         const auto& link         = links_[l];
         const auto* const source = sourceOf (link);
@@ -522,7 +538,7 @@ const double* PatchProgram::gather (std::size_t voice, std::size_t inputIndex, s
         gain.setTarget (static_cast<double> (link.cable->gain.load (std::memory_order_relaxed)));
 
         // The usual case, a single plain cable, costs nothing.
-        if (sounding == 1 && source != standStill_.data() && gain.isSettled() && gain.value() == 1.0 && link.toTrigger == link.fromTrigger)
+        if (isSingle && source != standStill_.data() && gain.isSettled() && gain.value() == 1.0 && link.toTrigger == link.fromTrigger)
             return source;
 
         if (! mixed)

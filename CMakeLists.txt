@@ -6,7 +6,7 @@ if(NOT DEFINED CMAKE_OSX_ARCHITECTURES)
 endif()
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest supported macOS")
 
-project(MoogModular VERSION 0.9.0 LANGUAGES C CXX)
+project(MoogModular VERSION 1.0.0 LANGUAGES C CXX)
 
 # ---- Product identity. Rename the instrument here and nowhere else. ----
 # Once released, never change the two codes: hosts identify the plugin by them.
@@ -41,6 +41,7 @@ add_subdirectory(source/core)
 if(MM_BUILD_PLUGIN)
     include(cmake/Juce.cmake)
     add_subdirectory(source/plugin)
+    include(cmake/Packaging.cmake)
 endif()
 
 if(MM_BUILD_TOOLS)

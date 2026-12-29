@@ -73,6 +73,9 @@ void FilterBankModule::prepare (double sampleRate)
     for (std::size_t b = 0; b < g_.size(); ++b)
     {
         g_[b] = std::tan (kPi * std::min (kFrequencies[b], 0.45 * sampleRate) / sampleRate);
+        a1_[b] = 1.0 / (1.0 + g_[b] * (g_[b] + kBandDamping));
+        a2_[b] = g_[b] * a1_[b];
+        a3_[b] = g_[b] * a2_[b];
         levels_[b].prepare (sampleRate, 0.005);
     }
     wet_.prepare (sampleRate, 0.005);
@@ -81,8 +84,8 @@ void FilterBankModule::prepare (double sampleRate)
 
 void FilterBankModule::reset() noexcept
 {
-    for (auto& b : bands_)
-        b.reset();
+    s1_.fill (0.0);
+    s2_.fill (0.0);
     lowState_ = highState_ = 0.0;
     for (auto& l : levels_)
         l.snapTo (l.target());
@@ -111,8 +114,22 @@ void FilterBankModule::process (const ProcessArgs& args) noexcept
         {
             constexpr auto last = kNumBankBands - 1;
             y = levels_[0].next() * lowPass (lowState_, x, g_[0]);
+            std::array<double, kNumBankBands> level, band;
             for (std::size_t b = 1; b < last; ++b)
-                y += levels_[b].next() * bands_[b].process (x, g_[b], kBandDamping).band;
+                level[b] = levels_[b].next();
+            for (std::size_t b = 1; b < last; ++b)
+            {
+                const auto rest = x - s2_[b];
+                const auto v1   = a1_[b] * s1_[b] + a2_[b] * rest;
+                const auto v2   = s2_[b] + a2_[b] * s1_[b] + a3_[b] * rest;
+                s1_[b]  = 2.0 * v1 - s1_[b];
+                s2_[b]  = 2.0 * v2 - s2_[b];
+                band[b] = level[b] * v1;
+            }
+            double sum = 0.0;
+            for (std::size_t b = 1; b < last; ++b)
+                sum += band[b];
+            y += kBandDamping * sum;
             y += levels_[last].next() * (x - lowPass (highState_, x, g_[last]));
             y = x + wet * (y - x);
         }

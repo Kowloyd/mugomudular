@@ -218,6 +218,14 @@ beside the parameters as versioned text, one statement per line **[P4]**, and so
   with `validate()` before it is offered. Every edit is a whole new `Patch`, given to the engine and to the undo history.
 * Panels are kept as pictures and redrawn only when they change; cables lie on a transparent sheet in front of them.
 
+### Patch generator [P10]
+
+`presets/PatchGenerator` writes a sound in the shorthand of the factory banks: a foundation for the kind, then ideas drawn from a
+list until the complexity is used up. An idea names what it occupies (an oscillator, a place in the signal path, an LFO), so that
+two never fight over the same thing. The text is read by the same reader as the factory sounds, played by `audition()` on an engine
+of its own, and levelled. Up to twelve attempts, the last ones simpler. The preset page runs it with `std::async`; the future's
+destructor waits, so the work never outlives the plugin.
+
 ## 10. Points in the specification that need care
 
 1. **904C.** The specification calls it a filter bank. The original 904-C is a *filter

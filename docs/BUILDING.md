@@ -26,7 +26,7 @@ auval -v aumu Mmdl Indp
 ```
 
 Building for Apple Silicon only is faster: add `-DCMAKE_OSX_ARCHITECTURES=arm64` to the first command.
-Giving the plugin to other people requires code signing and notarisation (Phase 10).
+Giving the plugin to other people requires code signing and notarisation; see [Releasing](RELEASING.md).
 
 ## Windows (VST3, Standalone)
 
@@ -62,12 +62,17 @@ cmake --preset core && cmake --build --preset core && ctest --preset core
 build/core/tools/mm_render demo.wav
 build/core/tools/mm_render tour.wav presets   # two factory sounds of each category
 build/core/tools/mm_presets                   # loudness and peak of every factory sound
+build/core/tools/mm_presets generate 10       # the same for ten generated sounds of each kind
 ```
 
 ## Windows build on GitHub
 
 `.github/workflows/windows.yml` builds and tests the VST3 and the standalone app. It never runs by itself: open the
 repository's *Actions* tab, choose *Windows build*, then *Run workflow*. The finished files are attached to the run.
+
+## Archive
+
+`cpack -C Release` in the build folder makes a ZIP with the plugin, the application and the manuals.
 
 ## Options
 

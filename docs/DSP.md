@@ -108,3 +108,21 @@ The feedback return is AC-coupled and saturated. An output limiter keeps the
 sum below -1 dBFS: its gain falls at once, holds for 40 ms and recovers over 150 ms, and is exactly 1 below the ceiling. With the
 limiter off, the output is untouched up to +6 dBFS and rounded off to a
 ceiling of +12 dBFS, so no patch can produce more.
+
+## Modern modules (Phase 10)
+
+* **Wavefolder.** The signal, scaled by 1 to 10 quarter turns per volt, goes through a sine or a triangle. Each output is the mean
+  of that curve between two samples (the difference of its integral over the distance), inside the instrument's oversampling. A
+  2 kHz sine at full fold has no alias above -90 dB below 16 kHz, at 2x and more. A 5 Hz high-pass removes the DC of asymmetry.
+* **Digital oscillator.** Four banks of eight waves, made by adding harmonics, each in ten versions with 1 to 512 of them, 4096
+  points, cubic interpolation. The richest version whose top harmonic stays below 0.58 of the sample rate is read, faded over a
+  quarter of an octave. Below 0.4 of the sample rate aliases are at least 78 dB down from 65 Hz to over 4 kHz at all rates tested.
+* **Quantizer.** Nearest note of the scale. The held note keeps a tenth of a semitone more room on each side, against flutter.
+
+## CPU (Phase 10)
+
+* **Ladder.** Newton's method now starts from where the four stages were heading, and stops at a step of 2e-4. The remaining error
+  is below -140 dB; the reference scenes differed from before by less than -160 dB.
+* **Patch graph.** Silent cables are skipped before their signal is looked up.
+* **Drift** is computed every 16 samples with straight lines between. **Oscillators** skip smoothing while all knobs rest. The
+  **914 bank** has fixed coefficients and runs its bands side by side.

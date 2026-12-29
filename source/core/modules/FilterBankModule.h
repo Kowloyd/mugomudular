@@ -1,7 +1,6 @@
 #pragma once
 
 #include "dsp/Smoother.h"
-#include "dsp/StateVariable.h"
 #include "graph/Module.h"
 #include "params/Parameters.h"
 
@@ -30,9 +29,12 @@ public:
     void set (const Settings&) noexcept;
 
 private:
-    std::array<StateVariable, kNumBankBands> bands_; ///< the first and last are unused
+    using PerBand = std::array<double, kNumBankBands>;
+    /** Two-pole state-variable filters, side by side with coefficients that never change.
+        The first and last are unused. */
+    PerBand s1_ {}, s2_ {}, a1_ {}, a2_ {}, a3_ {};
     double lowState_ = 0.0, highState_ = 0.0;
-    std::array<double, kNumBankBands> g_ {};
+    PerBand g_ {};
     std::array<Smoother, kNumBankBands> levels_;
     Smoother wet_;
 };

@@ -217,20 +217,26 @@ void VcoModule::process (const ProcessArgs& args) noexcept
     const auto* widthCv = args.inputs[widthIn];
     auto* const main    = args.outputs[mainOut];
 
+    // Knobs stand still most of the time, and then there is nothing to smooth.
+    bool rests = true;
+    for (const auto* s : { &fineVolts_, &width_, &expFm_, &linFm_, &driftVolts_, &pitchMod_, &pwmEnv_, &pwmOsc_ })
+        rests = rests && s->isSettled();
+    const auto turn = [rests] (Smoother& s) { return rests ? s.value() : s.next(); };
+
     for (std::size_t i = 0; i < frames; ++i)
     {
         // Half fixed tolerance, half slow wandering: the sum can never exceed driftCents.
         const auto wander = drift_.next();
-        const auto drift  = driftVolts_.next() * 0.5 * (drift_.tolerance() + wander);
-        const auto depth  = expFm_.next();
-        const auto linear = linFm_.next();
+        const auto drift  = turn (driftVolts_) * 0.5 * (drift_.tolerance() + wander);
+        const auto depth  = turn (expFm_);
+        const auto linear = turn (linFm_);
 
-        auto volts = switchedVolts_ + fineVolts_.next() + drift;
+        auto volts = switchedVolts_ + turn (fineVolts_) + drift;
         if (pitch != nullptr)
             volts += pitch[i];
         if (tune != nullptr)
             volts += tune[i];
-        const auto bendDepth = pitchMod_.next();
+        const auto bendDepth = turn (pitchMod_);
         if (bend != nullptr)
             volts += bendDepth * bend[i];
         if (expFm != nullptr)
@@ -243,9 +249,9 @@ void VcoModule::process (const ProcessArgs& args) noexcept
             increment *= 1.0 + settings_.jitter * jitterNoise_.bipolar();
 
         increment_[i] = increment;
-        const auto envDepth = pwmEnv_.next();
-        const auto oscDepth = pwmOsc_.next();
-        widths_[i]    = width_.next() + (pwmEnv != nullptr ? envDepth * pwmEnv[i] : 0.0)
+        const auto envDepth = turn (pwmEnv_);
+        const auto oscDepth = turn (pwmOsc_);
+        widths_[i]    = turn (width_) + (pwmEnv != nullptr ? envDepth * pwmEnv[i] : 0.0)
                                       + (pwmOsc != nullptr ? oscDepth * pwmOsc[i] : 0.0)
                                       + (widthCv != nullptr ? widthCv[i] : 0.0);
     }

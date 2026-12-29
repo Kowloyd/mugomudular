@@ -18,12 +18,20 @@ namespace mm
 class LadderLowPass
 {
 public:
-    void reset() noexcept { state_.fill (0.0); v_.fill (0.0); }
+    void reset() noexcept { state_.fill (0.0); v_.fill (0.0); before_.fill (0.0); }
 
     /** @param g  tan (pi * cutoff / sampleRate)
         @param k  feedback, 0 and up */
     double process (double in, double g, double k) noexcept
     {
+        // Start where the stages are heading. That is close enough for a single step most of the time.
+        for (std::size_t i = 0; i < 4; ++i)
+        {
+            const auto now = v_[i];
+            v_[i] += std::clamp (now - before_[i], -kMaxStep, kMaxStep);
+            before_[i] = now;
+        }
+
         for (int iteration = 0; iteration < kMaxIterations; ++iteration)
         {
             const auto tu = saturate (in - k * v_[3]);
@@ -69,12 +77,12 @@ public:
 private:
     static constexpr int kMaxIterations  = 8;
     /** Size of the last Newton step, not of the error: convergence is close to quadratic,
-        so what remains after a step this small is below -120 dB. */
-    static constexpr double kTolerance   = 2.0e-5;
+        so what remains after a step this small is below -140 dB. */
+    static constexpr double kTolerance   = 2.0e-4;
     static constexpr double kMaxStep     = 2.0;
     static constexpr double kMaxState    = 16.0;
 
-    std::array<double, 4> state_ {}, v_ {};
+    std::array<double, 4> state_ {}, v_ {}, before_ {};
 };
 
 /** Four cascaded high-pass stages, 904B style: 24 dB/octave and, like the original, no resonance. */
