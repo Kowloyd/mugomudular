@@ -39,8 +39,9 @@ class ModulePanel final : public juce::Component
 public:
     using Items = std::vector<std::pair<ParamId, const char*>>;
 
-    /** @param columns  knob columns; three rows are always reserved so that rows line up */
-    ModulePanel (juce::AudioProcessorValueTreeState&, const juce::String& title, int columns, const Items&);
+    /** @param columns  knob columns
+        @param rows     knob rows; unused positions stay empty so that panels line up */
+    ModulePanel (juce::AudioProcessorValueTreeState&, const juce::String& title, int columns, int rows, const Items&);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -48,26 +49,27 @@ public:
 
 private:
     juce::String title_;
-    int columns_;
+    int columns_, rows_;
     std::vector<std::unique_ptr<ParameterKnob>> knobs_;
 };
 
-/** Gate lamp and level meter. */
+/** Sixteen voice lamps, gate lamp and level meter. */
 class StatusDisplay final : public juce::Component, private juce::Timer
 {
 public:
-    explicit StatusDisplay (Engine&);
+    explicit StatusDisplay (PluginProcessor&);
     void paint (juce::Graphics&) override;
 
 private:
     void timerCallback() override;
 
-    Engine& engine_;
+    PluginProcessor& processor_;
     float levelDb_ = -60.0f;
+    std::uint32_t voices_ = 0;
     bool lit_ = false;
 };
 
-/** Fixed-wiring panel of Phase 2: every parameter that exists, in signal order. It is laid out
+/** Panel for the fixed wiring: every parameter that exists, in signal order. It is laid out
     once at a design size and scaled as a whole. Phase 9 replaces it with the modular cabinet. */
 class PluginEditor final : public juce::AudioProcessorEditor
 {

@@ -31,6 +31,7 @@ target_sources(MoogModular PRIVATE
     PluginEditor.h
     PluginProcessor.cpp
     PluginProcessor.h
+    ScreenKeyboard.h
     StateMigration.h)
 
 target_compile_definitions(MoogModular PUBLIC

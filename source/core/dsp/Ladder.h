@@ -68,7 +68,9 @@ public:
 
 private:
     static constexpr int kMaxIterations  = 8;
-    static constexpr double kTolerance   = 1.0e-7;
+    /** Size of the last Newton step, not of the error: convergence is close to quadratic,
+        so what remains after a step this small is below -120 dB. */
+    static constexpr double kTolerance   = 2.0e-5;
     static constexpr double kMaxStep     = 2.0;
     static constexpr double kMaxState    = 16.0;
 

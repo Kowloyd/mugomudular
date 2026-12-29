@@ -40,6 +40,12 @@ void NoiseModule::reset() noexcept
     lowState_ = highState_ = 0.0;
 }
 
+void NoiseModule::wake (std::uint64_t moment) noexcept
+{
+    reset();
+    source_.restart (Random (seed_ ^ moment).next());
+}
+
 void NoiseModule::set (const Settings& s) noexcept
 {
     // One-pole coefficients; at the ends of the knobs the filters are fully open.

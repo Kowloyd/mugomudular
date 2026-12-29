@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HostParameters.h"
+#include "ScreenKeyboard.h"
 #include "engine/Engine.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -32,6 +33,7 @@ public:
 
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return true; }
+    bool supportsMPE() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 10.0; } // longest release
 
@@ -45,17 +47,18 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState& hostParameters() noexcept { return hostParameters_; }
-    juce::MidiKeyboardState& keyboard() noexcept { return keyboard_; }
+    ScreenKeyboard& keyboard() noexcept { return keyboard_; }
     Engine& engine() noexcept { return engine_; }
 
 private:
     template <typename Sample>
     void processAny (juce::AudioBuffer<Sample>&, juce::MidiBuffer&);
 
+    void addEvent (const NoteEvent&) noexcept;
     void collectEvents (const juce::MidiBuffer&, int numFrames);
 
     Engine engine_;
-    juce::MidiKeyboardState keyboard_;
+    ScreenKeyboard keyboard_;
     juce::AudioProcessorValueTreeState hostParameters_;
     std::array<std::atomic<float>*, kNumParams> hostValues_ {};
     std::vector<NoteEvent> events_;

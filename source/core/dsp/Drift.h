@@ -30,6 +30,15 @@ public:
         countdown_ = 0;
     }
 
+    /** Starts a new stretch of wandering. The component's own tolerance stays as it is. */
+    void restart (std::uint64_t seed) noexcept
+    {
+        random_.seed (seed);
+        first_.snapTo (random_.bipolar());
+        second_.snapTo (first_.value());
+        countdown_ = 0;
+    }
+
     double next() noexcept
     {
         if (--countdown_ <= 0)

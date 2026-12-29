@@ -1,5 +1,7 @@
 #pragma once
 
+#include "base/FastMath.h"
+
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -22,7 +24,7 @@ inline constexpr double kZeroVoltHz   = 261.625565300598634; // 440 * 2^(-9/12)
 
 [[nodiscard]] inline double voltsToHz (double volts) noexcept
 {
-    return kZeroVoltHz * std::exp2 (volts);
+    return kZeroVoltHz * fastExp2 (volts);
 }
 
 [[nodiscard]] inline double decibelsToGain (double dB) noexcept

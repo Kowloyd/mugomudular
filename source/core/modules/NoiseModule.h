@@ -23,6 +23,9 @@ public:
     void process (const ProcessArgs&) noexcept override;
     void set (const Settings&) noexcept;
 
+    /** As reset(), with a different stretch of noise. */
+    void wake (std::uint64_t moment) noexcept;
+
 private:
     std::uint64_t seed_;
     NoiseSource source_;

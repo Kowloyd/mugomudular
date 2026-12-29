@@ -48,7 +48,7 @@ MM_TEST ("Parameters", "store rejects out-of-range and NaN input")
     CHECK (store.get (vcoParam (0, VcoParam::waveform)) == 2.0f);
 }
 
-MM_TEST ("Parameters", "persistent IDs are unchanged since release 2")
+MM_TEST ("Parameters", "persistent IDs are unchanged since their release")
 {
     // Renaming any of these breaks saved projects. Append new IDs; never edit this list.
     for (const auto* id : {
@@ -74,7 +74,9 @@ MM_TEST ("Parameters", "persistent IDs are unchanged since release 2")
             "env3.attack", "env3.decay", "env3.sustain", "env3.release", "env3.velocity", "env3.type",
             "env3.trigger", "env3.curve", "env4.attack", "env4.decay", "env4.sustain", "env4.release",
             "env4.velocity", "env4.type", "env4.trigger", "env4.curve", "glide.time", "bend.range",
-            "key.reset", "analog.amount", "analog.jitter", "quality.oversampling", "master.tune", "master.level" })
+            "key.reset", "analog.amount", "analog.jitter", "quality.oversampling", "master.tune", "master.level",
+            "voice.mode", "poly.voices", "poly.allocation", "mono.priority", "unison.voices", "unison.detune", "unison.spread", "glide.type",
+            "glide.mode", "wheel.vibrato", "wheel.cutoff", "pressure.vibrato", "pressure.cutoff", "timbre.cutoff", "mpe.on", "mpe.range" })
         CHECK (findParameter (id).has_value());
 }
 
@@ -93,6 +95,10 @@ MM_TEST ("Parameters", "table order follows ParamId")
     is (ParamId::ampModulation, "amp.modulation");
     is (envParam (1, EnvParam::release), "env2.release");
     is (ParamId::envLast, "env4.curve");
+    is (ParamId::voiceMode, "voice.mode");
+    is (ParamId::unisonSpread, "unison.spread");
+    is (ParamId::timbreCutoff, "timbre.cutoff");
+    is (ParamId::mpeBendRange, "mpe.range");
     is (ParamId::oversampling, "quality.oversampling");
     is (ParamId::masterLevel, "master.level");
 }

@@ -19,6 +19,12 @@ namespace
     constexpr std::array<std::string_view, 3> kCurves { "Exponential", "Linear", "Logarithmic" };
     constexpr std::array<std::string_view, 4> kFactors { "1x", "2x", "4x", "8x" };
 
+    constexpr std::array<std::string_view, 2> kVoiceModes { "Mono", "Poly" };
+    constexpr std::array<std::string_view, 4> kAllocations { "Round Robin", "Oldest", "Lowest Prio", "Highest Prio" };
+    constexpr std::array<std::string_view, 3> kPriorities { "Last", "Lowest", "Highest" };
+    constexpr std::array<std::string_view, 2> kGlideTypes { "Glide", "Portamento" };
+    constexpr std::array<std::string_view, 2> kGlideModes { "Always", "Legato" };
+
     // The order must follow ParamId; tests/ParameterTests.cpp checks it.
     constexpr ParameterTable kTable
     {{
@@ -167,8 +173,24 @@ namespace
         { .id = "env4.trigger", .name = "Envelope 4 Trigger", .unit = "", .min = 0.0f, .max = 2.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kTriggers },
         { .id = "env4.curve", .name = "Envelope 4 Curve", .unit = "", .min = 0.0f, .max = 2.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kCurves },
         // Performance and global
+        { .id = "voice.mode", .name = "Voice Mode", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kVoiceModes },
+        { .id = "poly.voices", .name = "Polyphony", .unit = "", .min = 1.0f, .max = 16.0f, .def = 16.0f, .scale = ParamScale::integer },
+        { .id = "poly.allocation", .name = "Voice Allocation", .unit = "", .min = 0.0f, .max = 3.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kAllocations },
+        { .id = "mono.priority", .name = "Mono Note Priority", .unit = "", .min = 0.0f, .max = 2.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kPriorities },
+        { .id = "unison.voices", .name = "Unison Voices", .unit = "", .min = 1.0f, .max = 8.0f, .def = 1.0f, .scale = ParamScale::integer },
+        { .id = "unison.detune", .name = "Unison Detune", .unit = "ct", .min = 0.0f, .max = 100.0f, .def = 12.0f, .decimals = 1 },
+        { .id = "unison.spread", .name = "Unison Spread", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 50.0f, .decimals = 0 },
         { .id = "glide.time", .name = "Glide", .unit = "ms", .min = 0.0f, .max = 5000.0f, .def = 0.0f, .scale = ParamScale::power, .curve = 3.0f, .decimals = 0 },
+        { .id = "glide.type", .name = "Glide Type", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kGlideTypes },
+        { .id = "glide.mode", .name = "Glide Mode", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kGlideModes },
         { .id = "bend.range", .name = "Pitch Bend Range", .unit = "st", .min = 0.0f, .max = 24.0f, .def = 2.0f, .scale = ParamScale::integer },
+        { .id = "wheel.vibrato", .name = "Mod Wheel to Vibrato", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "wheel.cutoff", .name = "Mod Wheel to Cutoff", .unit = "oct", .min = -6.0f, .max = 6.0f, .def = 0.0f },
+        { .id = "pressure.vibrato", .name = "Pressure to Vibrato", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "pressure.cutoff", .name = "Pressure to Cutoff", .unit = "oct", .min = -6.0f, .max = 6.0f, .def = 0.0f },
+        { .id = "timbre.cutoff", .name = "Timbre to Cutoff", .unit = "oct", .min = -6.0f, .max = 6.0f, .def = 0.0f },
+        { .id = "mpe.on", .name = "MPE", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "mpe.range", .name = "MPE Bend Range", .unit = "st", .min = 1.0f, .max = 96.0f, .def = 48.0f, .scale = ParamScale::integer },
         { .id = "key.reset", .name = "Oscillator Key Reset", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
         { .id = "analog.amount", .name = "Analog Character", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 25.0f, .decimals = 0 },
         { .id = "analog.jitter", .name = "Oscillator Jitter", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },

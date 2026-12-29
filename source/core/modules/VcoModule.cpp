@@ -79,6 +79,30 @@ void VcoModule::reset() noexcept
         gain.snapTo (gain.target());
 }
 
+void VcoModule::wake (std::uint64_t moment) noexcept
+{
+    reset();
+    Random random (seed_ ^ moment);
+    core_.reset (random.unipolar());
+    drift_.restart (random.next());
+    jitterNoise_.seed (random.next());
+
+    // Fill the delay line with the waveform standing still at its starting phase,
+    // so that the output begins there instead of stepping up from zero.
+    VcoCore::Outputs outputs {};
+    for (std::size_t w = 0; w < waves_.size(); ++w)
+        if (waveGain_[w].target() > 0.0)
+        {
+            outputs[w]  = waves_[w].data();
+            running_[w] = true;
+        }
+    constexpr int frames = BlepTable::kLatency;
+    static_assert (frames <= kMaxModuleFrames);
+    std::fill_n (increment_.begin(), frames, 0.0);
+    std::fill_n (widths_.begin(), frames, width_.target());
+    core_.process ({ increment_.data(), widths_.data() }, outputs, nullptr, frames);
+}
+
 void VcoModule::set (const Settings& s) noexcept
 {
     settings_ = s;

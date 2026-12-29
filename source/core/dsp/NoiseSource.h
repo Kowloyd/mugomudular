@@ -13,7 +13,8 @@ class NoiseSource
 {
 public:
     void prepare (double sampleRate, std::uint64_t seed) noexcept;
-    void reset() noexcept;
+    void reset() noexcept { restart (seed_); }
+    void restart (std::uint64_t seed) noexcept;
 
     struct Sample { double white, pink; };
     Sample next() noexcept;

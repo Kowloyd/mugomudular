@@ -1,7 +1,7 @@
 # Architecture
 
 This document fixes the decisions that later phases depend on. Items marked
-**[P1]** or **[P2]** exist in the code today. Everything else names the phase that builds it.
+**[P1]**, **[P2]** or **[P3]** exist in the code today. Everything else names the phase that builds it.
 
 ## 1. Layers
 
@@ -11,11 +11,11 @@ This document fixes the decisions that later phases depend on. Items marked
   source/plugin     JUCE: buffers, MIDI translation, host parameters, state, GUI
       |             (one direction only: plugin knows core, core never knows plugin)
   source/core       C++20 standard library only
-      engine/       Engine -> voices -> output                          [P1]
+      engine/       Controllers, key engines, voices, output        [P1, P3]
       graph/        Module contract [P1]; registry, patches, scheduler   P4
       modules/      VCO, VCA, noise, mixer, filters [P1, P2]; utilities    P5
       dsp/          Reusable maths with no idea of ports or patches     [P1]
-      midi/         Events, held-key logic [P1]; allocator, MPE          P3
+      midi/         Events, held-key logic                              [P1]
       params/       The single parameter table and lock-free store      [P1]
       sequencer/    Step sequencer, arpeggiator, clocks                  P6
       presets/      Format, migration, library                           P7
@@ -53,7 +53,8 @@ null output pointer means nothing listens, and the module skips that work.
 | Data | Direction | Mechanism |
 |------|-----------|-----------|
 | Parameter values | host, GUI -> audio | one relaxed atomic each **[P1]** |
-| Meters, gate lamp | audio -> GUI | atomics **[P1]** |
+| Meters, gate and voice lamps, keys played | audio -> GUI | atomics **[P1, P3]** |
+| Clicked keys | GUI -> audio | lock-free queue **[P3]** |
 | Patch graph | message -> audio | immutable compiled plan, atomic pointer swap (P4) |
 | Retired plans | audio -> message | lock-free single-producer queue; freed off the audio thread (P4) |
 | Scope and analyser data | audio -> GUI | lock-free ring, overwrites when full (P9) |
@@ -102,17 +103,24 @@ reliably accept parameters that come and go. The resolution:
 
 IDs are append-only. A test holds the list for release 1.
 
-## 7. Voices (P3)
+## 7. Voices [P3]
 
-Two separate engines behind one interface:
+```
+events -> Controllers (bend, pressure, timbre, wheel, pedal; per channel in MPE)
+       -> MonoEngine or PolyEngine (which note, which voice, when)
+       -> Voice x 16 (sound; knows nothing of keys or MIDI)
+```
 
-* **MonoEngine** owns key priority, legato, retrigger and glide. `MonoVoice` **[P1]** is
-  its first stage: last-note priority, glide and a click-free gate.
-* **PolyEngine** owns 16 voices, allocation strategies, stealing, sustain and MPE. A
-  stolen voice fades for about 2 ms before it restarts.
+* **MonoEngine** owns key priority, legato, glide and a unison stack of one to eight voices.
+* **PolyEngine** owns allocation, stealing and the pedal. A free voice is always preferred, then the note that has
+  been fading longest, and only then a held one, by strategy. A stolen voice fades for 1.5 ms before it restarts.
+* Both share one pool of 16 voices. Changing mode ends what is sounding.
 
-Idle voices are skipped once their amplifier has closed, while their oscillator phase
-is advanced arithmetically so that free-running behaviour is kept.
+**Idle voices are not computed**, and neither are oscillators that nothing listens to. A voice that starts again wakes
+with a phase and drift derived from the sample clock, as a free-running oscillator would have, and runs 64 samples
+unheard so that its filters have settled. Because the clock is absolute, output still does not depend on block size.
+
+Settings are derived only when a parameter has changed, not in every block.
 
 ## 8. Main DSP decisions
 
@@ -125,7 +133,7 @@ See `DSP.md` for figures and rationale.
 | Ladder filter (904A) | Four trapezoidal stages, zero-delay feedback, `tanh` per stage, bounded Newton iteration | **[P2]** |
 | Oversampling | Per nonlinear module: 1x, 2x, 4x, 8x; polyphase half-band; default 2x | **[P2]** |
 | Analogue variation | Seeded per voice and per component, bounded in cents, a single amount control, exactly zero when off | **[P2]** |
-| CPU | Structure-of-arrays, four voices per SIMD lane, after correctness is proven by scalar reference | P10, layout from P3 |
+| CPU | Structure-of-arrays, four voices per SIMD lane, after correctness is proven by scalar reference | P10 |
 
 ## 9. State and presets
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -13,6 +14,8 @@ namespace mm
 class NoteStack
 {
 public:
+    enum class Priority { last, lowest, highest };
+
     void press (std::uint8_t note) noexcept
     {
         if (note >= kMaxNotes)
@@ -35,17 +38,33 @@ public:
     [[nodiscard]] bool empty() const noexcept { return size_ == 0; }
     [[nodiscard]] std::size_t size() const noexcept { return size_; }
 
-    /** Last-note priority. */
-    [[nodiscard]] std::optional<std::uint8_t> current() const noexcept
+    [[nodiscard]] bool contains (std::uint8_t note) const noexcept
+    {
+        return std::find (notes_.begin(), end(), note) != end();
+    }
+
+    /** The key that sounds under the given priority. */
+    [[nodiscard]] std::optional<std::uint8_t> current (Priority priority) const noexcept
     {
         if (size_ == 0)
             return std::nullopt;
+
+        switch (priority)
+        {
+            case Priority::lowest:  return *std::min_element (notes_.begin(), end());
+            case Priority::highest: return *std::max_element (notes_.begin(), end());
+            case Priority::last:    break;
+        }
         return notes_[size_ - 1];
     }
 
 private:
     static constexpr std::size_t kMaxNotes = 128;
-    std::array<std::uint8_t, kMaxNotes> notes_ {};
+    using Notes = std::array<std::uint8_t, kMaxNotes>;
+
+    [[nodiscard]] Notes::const_iterator end() const noexcept { return notes_.begin() + static_cast<std::ptrdiff_t> (size_); }
+
+    Notes notes_ {};
     std::size_t size_ = 0;
 };
 

@@ -59,6 +59,25 @@ void MultimodeFilterModule::process (const ProcessArgs& args) noexcept
     const auto* cutoff = args.inputs[cutoffIn];
     auto* const out    = args.outputs[audioOut];
 
+    // Switched off and faded out: pass the signal on, and start afresh when it is wanted again.
+    if (mix_[0].isSettled() && mix_[0].value() == 1.0)
+    {
+        if (in == nullptr && out != nullptr)
+            std::fill_n (out, args.numFrames, 0.0);
+        else if (out != nullptr && in != out)
+            std::copy_n (in, args.numFrames, out);
+        bypassed_ = true;
+        return;
+    }
+
+    if (bypassed_)
+    {
+        bypassed_ = false;
+        filter_.reset();
+        for (auto* s : { &cutoff_, &damping_, &tracking_ })
+            s->snapTo (s->target());
+    }
+
     for (std::size_t i = 0; i < static_cast<std::size_t> (args.numFrames); ++i)
     {
         const auto x = in != nullptr ? in[i] : 0.0;
@@ -72,7 +91,7 @@ void MultimodeFilterModule::process (const ProcessArgs& args) noexcept
         const auto hz = std::clamp (voltsToHz (volts), 10.0, std::min (20000.0, 0.45 * sampleRate_));
         const auto damping = damping_.next();
         const auto level   = std::sqrt (damping / 1.41421356); // unity without resonance
-        const auto r  = filter_.process (x, std::tan (kPi * hz / sampleRate_), damping);
+        const auto r  = filter_.process (x, fastTan (kPi * hz / sampleRate_), damping);
         const auto y  = mix_[0].next() * x + mix_[1].next() * level * r.low + mix_[2].next() * r.band
                       + mix_[3].next() * level * r.high + mix_[4].next() * (r.low + r.high);
 

@@ -1,4 +1,4 @@
-/** Offline renderer: plays five short patches through the engine and writes a 24-bit WAV.
+/** Offline renderer: plays seven short patches through the engine and writes a 24-bit WAV.
     Usage: mm_render <output.wav> [sampleRate] */
 
 #include "base/Math.h"
@@ -18,22 +18,22 @@ namespace
             out.put (static_cast<char> ((value >> (8 * i)) & 0xffu));
     }
 
-    bool writeWav (const std::string& path, const std::vector<float>& mono, std::uint32_t rate)
+    bool writeWav (const std::string& path, const std::vector<float>& stereo, std::uint32_t rate)
     {
         std::ofstream out (path, std::ios::binary);
-        const auto dataBytes = static_cast<std::uint32_t> (mono.size() * 3);
+        const auto dataBytes = static_cast<std::uint32_t> (stereo.size() * 3);
 
         out << "RIFF"; writeLittleEndian (out, 36 + dataBytes, 4);
         out << "WAVEfmt "; writeLittleEndian (out, 16, 4);
         writeLittleEndian (out, 1, 2);            // PCM
-        writeLittleEndian (out, 1, 2);            // mono
+        writeLittleEndian (out, 2, 2);            // stereo, interleaved
         writeLittleEndian (out, rate, 4);
-        writeLittleEndian (out, rate * 3, 4);
-        writeLittleEndian (out, 3, 2);
+        writeLittleEndian (out, rate * 6, 4);
+        writeLittleEndian (out, 6, 2);
         writeLittleEndian (out, 24, 2);
         out << "data"; writeLittleEndian (out, dataBytes, 4);
 
-        for (const auto v : mono)
+        for (const auto v : stereo)
             writeLittleEndian (out, static_cast<std::uint32_t> (static_cast<std::int32_t> (
                 std::lround (std::clamp (v, -1.0f, 1.0f) * 8388607.0f))), 3);
 
@@ -66,6 +66,7 @@ int main (int argc, char** argv)
         std::vector<int> notes; ///< 0 is a rest
         double stepSeconds;
         double gate;            ///< fraction of a step
+        std::vector<std::vector<int>> chords {}; ///< played one per step, after the notes
     };
 
     const std::vector<Scene> scenes {
@@ -86,6 +87,13 @@ int main (int argc, char** argv)
         { "metallic percussion", { { "vco1.level", 0 }, { "vco2.level", 0 }, { "mixer.ring", 90 }, { "vco1.waveform", 2 }, { "vco2.waveform", 2 }, { "vco2.semitone", 6 }, { "vco2.range", 5 },
                     { "vco1.fmlin", 45 }, { "vco3.range", 4 }, { "vco3.semitone", 7 }, { "filter.cutoff", 6000 }, { "env1.decay", 380 }, { "env1.sustain", 0 }, { "env1.release", 380 }, { "amp.response", 1 }, { "master.level", 6 } },
           { 60, 0, 67, 63, 0, 72, 60, 55 }, 0.22, 0.4 },
+        { "unison lead", { { "unison.voices", 6 }, { "unison.detune", 28 }, { "unison.spread", 90 }, { "glide.time", 120 }, { "glide.mode", 1 },
+                    { "filter.cutoff", 1400 }, { "filter.env", 2.2f }, { "filter.resonance", 20 }, { "env1.release", 350 }, { "master.level", -10 } },
+          { 57, 60, 64, 69, 67, 64, 62, 64 }, 0.28, 1.0 },
+        { "polyphonic strings", { { "voice.mode", 1 }, { "vco1.waveform", 3 }, { "vco1.pulsewidth", 45 }, { "vco3.range", 0 }, { "vco3.keyboard", 0 }, { "vco3.semitone", -11 },
+                    { "vco1.pwmosc", 50 }, { "vco2.fine", 7 }, { "analog.amount", 70 }, { "filter.cutoff", 900 }, { "filter.env", 1.6f }, { "filter.resonance", 12 },
+                    { "env2.attack", 700 }, { "env2.sustain", 60 }, { "env1.attack", 350 }, { "env1.release", 1400 }, { "master.level", -13 } },
+          {}, 1.5, 1.0, { { 45, 57, 60, 64, 71 }, { 41, 57, 60, 65, 69 }, { 48, 55, 60, 64, 67 }, { 43, 55, 59, 62, 69 }, { 45, 52, 57, 60, 64 } } },
     };
 
     std::vector<float> audio;
@@ -104,9 +112,15 @@ int main (int argc, char** argv)
         const auto play = [&] (int frames, std::vector<NoteEvent> events)
         {
             const auto start = audio.size();
-            audio.resize (start + static_cast<std::size_t> (frames));
-            float* out[] { audio.data() + start };
-            engine.process (out, 1, frames, std::span<const NoteEvent> (events));
+            std::vector<float> left (static_cast<std::size_t> (frames)), right (left);
+            float* out[] { left.data(), right.data() };
+            engine.process (out, 2, frames, std::span<const NoteEvent> (events));
+            audio.resize (start + 2 * left.size());
+            for (std::size_t i = 0; i < left.size(); ++i)
+            {
+                audio[start + 2 * i]     = left[i];
+                audio[start + 2 * i + 1] = right[i];
+            }
         };
 
         int held = 0;
@@ -129,7 +143,18 @@ int main (int argc, char** argv)
             }
             play (stepFrames, events);
         }
-        play (static_cast<int> (rate * 0.6), { { 0, NoteEvent::Type::allNotesOff, 0, 0, 0.0f } });
+        std::vector<int> down;
+        for (const auto& chord : scene.chords)
+        {
+            std::vector<NoteEvent> events;
+            for (const auto note : down)
+                events.push_back ({ 0, NoteEvent::Type::noteOff, 0, static_cast<std::uint8_t> (note), 0.0f });
+            for (const auto note : chord)
+                events.push_back ({ 0, NoteEvent::Type::noteOn, 0, static_cast<std::uint8_t> (note), 0.8f });
+            down = chord;
+            play (stepFrames, events);
+        }
+        play (static_cast<int> (rate * (scene.chords.empty() ? 0.6 : 2.0)), { { 0, NoteEvent::Type::allNotesOff, 0, 0, 0.0f } });
     }
 
     if (! writeWav (argv[1], audio, static_cast<std::uint32_t> (rate)))

@@ -13,16 +13,22 @@ struct NoteEvent
     {
         noteOn,
         noteOff,
-        pitchBend,    ///< value: -1..+1, scaled by the bend range parameter
-        allNotesOff,  ///< release held notes normally
-        allSoundOff   ///< silence quickly, click-free
+        pitchBend,        ///< value: -1..+1, scaled by a bend range parameter
+        channelPressure,  ///< value: 0..1
+        polyPressure,     ///< value: 0..1, for `note`
+        timbre,           ///< value: 0..1, controller 74, MPE's third dimension
+        modWheel,         ///< value: 0..1
+        sustain,          ///< value: 0 or 1
+        resetControllers,
+        allNotesOff,      ///< release held notes normally
+        allSoundOff       ///< silence quickly, click-free
     };
 
     int offset = 0;             ///< Sample position within the current host block.
     Type type = Type::noteOn;
-    std::uint8_t channel = 0;   ///< 0..15; carried now because MPE needs it.
+    std::uint8_t channel = 0;   ///< 0..15
     std::uint8_t note = 0;
-    float value = 0.0f;         ///< Velocity 0..1, or bend.
+    float value = 0.0f;         ///< Velocity 0..1, or as described above.
 };
 
 } // namespace mm

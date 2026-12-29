@@ -47,7 +47,7 @@ void PluginProcessor::prepareToPlay (double sampleRate, int)
     for (std::size_t i = 0; i < kNumParams; ++i)
         engine_.parameters().set (static_cast<ParamId> (i), hostValues_[i]->load());
     engine_.prepare (sampleRate);
-    keyboard_.reset();
+    keyboard_.observe ({ 0, NoteEvent::Type::allSoundOff });
 }
 
 void PluginProcessor::reset()
@@ -55,51 +55,73 @@ void PluginProcessor::reset()
     engine_.reset();
 }
 
+void PluginProcessor::addEvent (const NoteEvent& event) noexcept
+{
+    // Whatever could leave a note hanging if it were lost may use the reserved space.
+    const bool ends  = event.type == NoteEvent::Type::noteOff || event.type == NoteEvent::Type::allNotesOff
+                    || event.type == NoteEvent::Type::allSoundOff || event.type == NoteEvent::Type::sustain;
+    const auto limit = ends ? kMaxEventsPerBlock : kMaxEventsPerBlock - kReservedForNoteOffs;
+    if (events_.size() < limit)
+    {
+        events_.push_back (event);
+        keyboard_.observe (event);
+    }
+}
+
 void PluginProcessor::collectEvents (const juce::MidiBuffer& midi, int numFrames)
 {
+    using Type = NoteEvent::Type;
+
     events_.clear();
+    keyboard_.collect ([this] (const NoteEvent& e) { addEvent (e); });
 
     for (const auto metadata : midi)
     {
-        const auto message = metadata.getMessage(); // three bytes or fewer never allocate
+        if (metadata.numBytes > 3)
+            continue; // system exclusive; copying it would allocate
+
+        const auto message = metadata.getMessage();
         NoteEvent event;
         event.offset  = juce::jlimit (0, juce::jmax (0, numFrames - 1), metadata.samplePosition);
         event.channel = static_cast<std::uint8_t> (juce::jmax (0, message.getChannel() - 1));
 
+        const auto as = [&] (Type type, float value, int note = 0)
+        {
+            event.type  = type;
+            event.value = value;
+            event.note  = static_cast<std::uint8_t> (note);
+            addEvent (event);
+        };
+
         if (message.isNoteOn())
-        {
-            event.type  = NoteEvent::Type::noteOn;
-            event.note  = static_cast<std::uint8_t> (message.getNoteNumber());
-            event.value = message.getFloatVelocity();
-        }
+            as (Type::noteOn, message.getFloatVelocity(), message.getNoteNumber());
         else if (message.isNoteOff())
-        {
-            event.type = NoteEvent::Type::noteOff;
-            event.note = static_cast<std::uint8_t> (message.getNoteNumber());
-        }
+            as (Type::noteOff, 0.0f, message.getNoteNumber());
         else if (message.isPitchWheel())
         {
             const auto centred = message.getPitchWheelValue() - 8192;
-            event.type  = NoteEvent::Type::pitchBend;
-            event.value = static_cast<float> (centred) / (centred < 0 ? 8192.0f : 8191.0f);
+            as (Type::pitchBend, static_cast<float> (centred) / (centred < 0 ? 8192.0f : 8191.0f));
         }
+        else if (message.isChannelPressure())
+            as (Type::channelPressure, static_cast<float> (message.getChannelPressureValue()) / 127.0f);
+        else if (message.isAftertouch())
+            as (Type::polyPressure, static_cast<float> (message.getAfterTouchValue()) / 127.0f, message.getNoteNumber());
         else if (message.isAllNotesOff())
-        {
-            event.type = NoteEvent::Type::allNotesOff;
-        }
+            as (Type::allNotesOff, 0.0f);
         else if (message.isAllSoundOff())
+            as (Type::allSoundOff, 0.0f);
+        else if (message.isController())
         {
-            event.type = NoteEvent::Type::allSoundOff;
+            const auto value = static_cast<float> (message.getControllerValue()) / 127.0f;
+            switch (message.getControllerNumber())
+            {
+                case 1:   as (Type::modWheel, value); break;
+                case 64:  as (Type::sustain, message.getControllerValue() >= 64 ? 1.0f : 0.0f); break;
+                case 74:  as (Type::timbre, value); break;
+                case 121: as (Type::resetControllers, 0.0f); break;
+                default:  break;
+            }
         }
-        else
-        {
-            continue;
-        }
-
-        const bool ends  = event.type != NoteEvent::Type::noteOn && event.type != NoteEvent::Type::pitchBend;
-        const auto limit = ends ? kMaxEventsPerBlock : kMaxEventsPerBlock - kReservedForNoteOffs;
-        if (events_.size() < limit)
-            events_.push_back (event);
     }
 }
 
@@ -108,7 +130,6 @@ void PluginProcessor::processAny (juce::AudioBuffer<Sample>& buffer, juce::MidiB
 {
     const auto frames = buffer.getNumSamples();
 
-    keyboard_.processNextMidiBuffer (midi, 0, frames, true);
     collectEvents (midi, frames);
     midi.clear();
 

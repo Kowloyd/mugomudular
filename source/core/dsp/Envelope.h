@@ -26,6 +26,9 @@ public:
     /** Shorter segments click, so this is the floor for every time. */
     static constexpr double kShortestSegment = 0.0003;
 
+    /** Time silence() takes. */
+    static constexpr double kSilenceSeconds = 0.0015;
+
     void prepare (double sampleRate) noexcept;
     void reset() noexcept;
     void set (const Settings&) noexcept;

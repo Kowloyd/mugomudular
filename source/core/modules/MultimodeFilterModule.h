@@ -31,6 +31,7 @@ private:
     Smoother cutoff_, damping_, tracking_;
     std::array<Smoother, 5> mix_; ///< dry, low, band, high, notch
     double sampleRate_ = 44100.0;
+    bool bypassed_ = false;
 };
 
 } // namespace mm

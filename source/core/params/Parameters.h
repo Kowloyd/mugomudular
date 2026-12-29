@@ -52,7 +52,12 @@ enum class ParamId : std::size_t
     envFirst,
     envLast = envFirst + kNumEnvelopes * kEnvParams - 1,
 
-    glideTime, pitchBendRange, keyReset, analogAmount, analogJitter, oversampling,
+    voiceMode, polyVoices, polyAllocation, monoPriority,
+    unisonVoices, unisonDetune, unisonSpread,
+    glideTime, glideType, glideMode, pitchBendRange,
+    wheelVibrato, wheelCutoff, pressureVibrato, pressureCutoff, timbreCutoff,
+    mpeSwitch, mpeBendRange,
+    keyReset, analogAmount, analogJitter, oversampling,
     masterTune, masterLevel,
     count
 };

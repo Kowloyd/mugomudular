@@ -44,6 +44,9 @@ public:
     void process (const ProcessArgs&) noexcept override;
 
     void set (const Settings&) noexcept;
+    /** Brings an oscillator that was not being computed back to life, at the phase and drift that
+        a free-running one might have at this `moment`. The same moment gives the same result. */
+    void wake (std::uint64_t moment) noexcept;
     void restartPhase() noexcept { core_.restart(); }
 
 private:

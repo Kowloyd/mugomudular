@@ -43,6 +43,7 @@ public:
     void reset() noexcept override;
     void process (const ProcessArgs&) noexcept override;
     void set (const Settings&) noexcept;
+    void wake (std::uint64_t moment) noexcept;
 
 private:
     std::uint64_t seed_;

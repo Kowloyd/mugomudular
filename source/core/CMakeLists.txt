@@ -1,5 +1,6 @@
 # The instrument itself. This target must never link JUCE or include a GUI header.
 add_library(mm_core STATIC
+    base/FastMath.h
     base/Math.h
     base/Random.h
     base/ScopedFlushToZero.h
@@ -13,6 +14,7 @@ add_library(mm_core STATIC
     dsp/NoiseSource.h
     dsp/Oversampler.cpp
     dsp/Oversampler.h
+    dsp/PitchGlide.h
     dsp/Saturator.h
     dsp/Smoother.h
     dsp/StateVariable.h
@@ -20,8 +22,12 @@ add_library(mm_core STATIC
     dsp/VcoCore.h
     engine/Engine.cpp
     engine/Engine.h
-    engine/MonoVoice.cpp
-    engine/MonoVoice.h
+    engine/Controllers.h
+    engine/KeyEngines.h
+    engine/MonoEngine.cpp
+    engine/PolyEngine.cpp
+    engine/Voice.cpp
+    engine/Voice.h
     graph/Module.h
     midi/NoteEvent.h
     midi/NoteStack.h

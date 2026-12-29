@@ -17,8 +17,9 @@ namespace
     constexpr float kMeterFloor = -60.0f;
 
     // Design size; the window scales it.
-    constexpr int kWidth = 1420, kHeaderHeight = 42, kRowHeight = 252, kKeyboardHeight = 78, kMargin = 10, kGap = 6;
-    constexpr int kHeight = kHeaderHeight + 3 * (kRowHeight + kGap) + kKeyboardHeight + kMargin;
+    constexpr int kWidth = 1420, kHeaderHeight = 42, kRowHeight = 252, kLowRowHeight = 104,
+                  kKeyboardHeight = 72, kMargin = 10, kGap = 6;
+    constexpr int kHeight = kHeaderHeight + 3 * (kRowHeight + kGap) + kLowRowHeight + kGap + kKeyboardHeight + kMargin;
 }
 
 PanelLookAndFeel::PanelLookAndFeel()
@@ -45,9 +46,10 @@ void PanelLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const auto outer  = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f;
     const auto radius = outer * 0.74f;
 
-    // Scale marks: one per position for switches, eleven for continuous knobs.
-    const auto steps = slider.getInterval() >= 1.0
-                           ? juce::roundToInt ((slider.getMaximum() - slider.getMinimum()) / slider.getInterval()) : 10;
+    // Scale marks: one per position for switches, eleven for everything else.
+    const auto positions = slider.getInterval() >= 1.0
+                               ? juce::roundToInt ((slider.getMaximum() - slider.getMinimum()) / slider.getInterval()) : 0;
+    const auto steps = positions >= 1 && positions <= 24 ? positions : 10;
     g.setColour (kLegend.withAlpha (0.65f));
     for (int i = 0; i <= steps; ++i)
     {
@@ -98,8 +100,8 @@ void ParameterKnob::resized()
     slider_.setBounds (area);
 }
 
-ModulePanel::ModulePanel (juce::AudioProcessorValueTreeState& state, const juce::String& title, int columns, const Items& items)
-    : title_ (title), columns_ (columns)
+ModulePanel::ModulePanel (juce::AudioProcessorValueTreeState& state, const juce::String& title, int columns, int rows, const Items& items)
+    : title_ (title), columns_ (columns), rows_ (rows)
 {
     for (const auto& [id, caption] : items)
     {
@@ -142,28 +144,31 @@ void ModulePanel::paint (juce::Graphics& g)
 
 void ModulePanel::resized()
 {
-    constexpr int rows = 3;
     const auto grid = getLocalBounds().withTrimmedTop (25).withTrimmedBottom (4).reduced (4, 0);
     for (std::size_t k = 0; k < knobs_.size(); ++k)
     {
         const auto column = static_cast<int> (k) % columns_, row = static_cast<int> (k) / columns_;
-        knobs_[k]->setBounds (grid.getX() + column * grid.getWidth() / columns_, grid.getY() + row * grid.getHeight() / rows,
-                              grid.getWidth() / columns_, grid.getHeight() / rows - 1);
+        knobs_[k]->setBounds (grid.getX() + column * grid.getWidth() / columns_, grid.getY() + row * grid.getHeight() / rows_,
+                              grid.getWidth() / columns_, grid.getHeight() / rows_ - 1);
     }
 }
 
-StatusDisplay::StatusDisplay (Engine& engine) : engine_ (engine) { startTimerHz (30); }
+StatusDisplay::StatusDisplay (PluginProcessor& processor) : processor_ (processor) { startTimerHz (30); }
 
 void StatusDisplay::timerCallback()
 {
-    const auto peakDb = static_cast<float> (gainToDecibels (static_cast<double> (engine_.takePeak()), static_cast<double> (kMeterFloor)));
+    const auto peakDb = static_cast<float> (gainToDecibels (static_cast<double> (processor_.engine().takePeak()), static_cast<double> (kMeterFloor)));
     const auto level  = juce::jmax (peakDb, levelDb_ - 1.2f, kMeterFloor); // fast rise, slow fall
-    const auto lit    = engine_.isGateOpen();
+    const auto lit    = processor_.engine().isGateOpen();
+    const auto voices = processor_.engine().activeVoices();
 
-    if (! juce::approximatelyEqual (level, levelDb_) || lit != lit_)
+    processor_.keyboard().mirror();
+
+    if (! juce::approximatelyEqual (level, levelDb_) || lit != lit_ || voices != voices_)
     {
         levelDb_ = level;
         lit_     = lit;
+        voices_  = voices;
         repaint();
     }
 }
@@ -171,6 +176,13 @@ void StatusDisplay::timerCallback()
 void StatusDisplay::paint (juce::Graphics& g)
 {
     auto area = getLocalBounds();
+    for (int i = 0; i < static_cast<int> (kMaxVoices); ++i)
+    {
+        g.setColour (((voices_ >> i) & 1u) != 0 ? kLampOn : juce::Colour (0xff3a2a20));
+        g.fillRect (area.removeFromLeft (10).withSizeKeepingCentre (7, 7));
+    }
+    area.removeFromLeft (14);
+
     g.setColour (lit_ ? kLampOn : juce::Colour (0xff4a3020));
     g.fillEllipse (area.removeFromLeft (14).withSizeKeepingCentre (13, 13).toFloat());
     area.removeFromLeft (10);
@@ -191,16 +203,16 @@ void PluginEditor::Cabinet::paint (juce::Graphics& g)
 }
 
 PluginEditor::PluginEditor (PluginProcessor& p)
-    : AudioProcessorEditor (p), status_ (p.engine()),
-      keyboardView_ (p.keyboard(), juce::MidiKeyboardComponent::horizontalKeyboard)
+    : AudioProcessorEditor (p), status_ (p),
+      keyboardView_ (p.keyboard().state(), juce::MidiKeyboardComponent::horizontalKeyboard)
 {
     setLookAndFeel (&lookAndFeel_);
     auto& state = p.hostParameters();
-    rows_.resize (3);
+    rows_.resize (4);
 
     const auto add = [&] (std::size_t row, const juce::String& title, int columns, const ModulePanel::Items& items)
     {
-        rows_[row].push_back (std::make_unique<ModulePanel> (state, title, columns, items));
+        rows_[row].push_back (std::make_unique<ModulePanel> (state, title, columns, row == 3 ? 1 : 3, items));
         cabinet_.addAndMakeVisible (*rows_[row].back());
     };
 
@@ -247,9 +259,17 @@ PluginEditor::PluginEditor (PluginProcessor& p)
                { id (EnvParam::release), "RELEASE" }, { id (EnvParam::velocity), "VELOCITY" }, { id (EnvParam::type), "TYPE" },
                { id (EnvParam::trigger), "TRIGGER" }, { id (EnvParam::curve), "CURVE" } });
     }
-    add (2, "KEYBOARD AND CHARACTER", 2, { { ParamId::glideTime, "GLIDE" }, { ParamId::pitchBendRange, "BEND RANGE" }, { ParamId::keyReset, "KEY RESET" },
-                                           { ParamId::analogAmount, "ANALOG" }, { ParamId::analogJitter, "JITTER" }, { ParamId::masterTune, "TUNE" } });
-    add (2, "AMPLIFIER", 1, { { ParamId::masterLevel, "VOLUME" }, { ParamId::ampResponse, "RESPONSE" }, { ParamId::ampModulation, "AM VCO 3" } });
+    add (2, "CHARACTER", 1, { { ParamId::analogAmount, "ANALOG" }, { ParamId::analogJitter, "JITTER" }, { ParamId::keyReset, "KEY RESET" } });
+    add (2, "AMPLIFIER", 1, { { ParamId::ampResponse, "RESPONSE" }, { ParamId::ampModulation, "AM VCO 3" } });
+    add (2, "MASTER", 1, { { ParamId::masterLevel, "VOLUME" }, { ParamId::masterTune, "TUNE" } });
+
+    add (3, "VOICES", 7, { { ParamId::voiceMode, "MODE" }, { ParamId::polyVoices, "POLYPHONY" }, { ParamId::polyAllocation, "ALLOCATION" },
+                           { ParamId::monoPriority, "MONO PRIO" }, { ParamId::unisonVoices, "UNISON" }, { ParamId::unisonDetune, "DETUNE" },
+                           { ParamId::unisonSpread, "SPREAD" } });
+    add (3, "GLIDE", 3, { { ParamId::glideTime, "TIME" }, { ParamId::glideType, "TYPE" }, { ParamId::glideMode, "WHEN" } });
+    add (3, "EXPRESSION", 8, { { ParamId::pitchBendRange, "BEND RANGE" }, { ParamId::wheelVibrato, "WHEEL VIB" }, { ParamId::wheelCutoff, "WHEEL CUT" },
+                               { ParamId::pressureVibrato, "PRESS VIB" }, { ParamId::pressureCutoff, "PRESS CUT" },
+                               { ParamId::timbreCutoff, "TIMBRE CUT" }, { ParamId::mpeSwitch, "MPE" }, { ParamId::mpeBendRange, "MPE RANGE" } });
 
     keyboardView_.setAvailableRange (24, 96);
     keyboardView_.setOctaveForMiddleC (4);
@@ -259,7 +279,7 @@ PluginEditor::PluginEditor (PluginProcessor& p)
     addAndMakeVisible (cabinet_);
 
     cabinet_.setSize (kWidth, kHeight);
-    status_.setBounds (kWidth - 220 - kMargin, 0, 220, kHeaderHeight);
+    status_.setBounds (kWidth - 400 - kMargin, 0, 400, kHeaderHeight);
     keyboardView_.setBounds (kMargin, kHeight - kKeyboardHeight - kMargin, kWidth - 2 * kMargin, kKeyboardHeight);
     keyboardView_.setKeyWidth (static_cast<float> (kWidth - 2 * kMargin) / 43.0f);
 
@@ -276,15 +296,15 @@ PluginEditor::PluginEditor (PluginProcessor& p)
             const auto left = usable * used / total;
             used += panel->columns();
             const auto width = usable * used / total - left;
-            panel->setBounds (x, kHeaderHeight + static_cast<int> (r) * (kRowHeight + kGap), width, kRowHeight);
+            panel->setBounds (x, kHeaderHeight + static_cast<int> (r) * (kRowHeight + kGap), width, r == 3 ? kLowRowHeight : kRowHeight);
             x += width + kGap;
         }
     }
 
     setResizable (true, true);
     getConstrainer()->setFixedAspectRatio (static_cast<double> (kWidth) / kHeight);
-    setResizeLimits (kWidth * 6 / 10, kHeight * 6 / 10, kWidth * 2, kHeight * 2);
-    setSize (kWidth * 85 / 100, kHeight * 85 / 100);
+    setResizeLimits (kWidth * 55 / 100, kHeight * 55 / 100, kWidth * 2, kHeight * 2);
+    setSize (kWidth * 80 / 100, kHeight * 80 / 100);
 }
 
 PluginEditor::~PluginEditor()

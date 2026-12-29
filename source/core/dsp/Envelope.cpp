@@ -18,7 +18,7 @@ void Envelope::prepare (double sampleRate) noexcept
     sampleRate_ = sampleRate;
     velocityGain_.prepare (sampleRate, 0.001);
     sustainCoeff_ = -std::expm1 (-1.0 / (0.005 * sampleRate));
-    fall_.configure (0.0015 * sampleRate, 0.0);
+    fall_.configure (kSilenceSeconds * sampleRate, 0.0);
     set (settings_);
     reset();
 }

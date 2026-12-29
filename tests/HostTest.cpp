@@ -138,6 +138,33 @@ int main (int argc, char** argv)
     glide->setValueNotifyingHost (0.5f);
     (void) play (*plugin, 48000.0, 512, false, 4);
 
+    if (auto* mode = find (*plugin, "Voice Mode"))
+    {
+        // A chord, the sustain pedal and a system exclusive message, as MIDI.
+        mode->setValueNotifyingHost (1.0f);
+        juce::AudioBuffer<float> buffer (juce::jmax (2, plugin->getTotalNumOutputChannels()), 512);
+        const auto run = [&] (std::initializer_list<juce::MidiMessage> messages, int blocks)
+        {
+            juce::MidiBuffer midi;
+            for (const auto& m : messages)
+                midi.addEvent (m, 3);
+            for (int i = 0; i < blocks; ++i)
+            {
+                buffer.clear();
+                plugin->processBlock (buffer, midi);
+                midi.clear();
+            }
+            return buffer.getMagnitude (0, 512);
+        };
+        const juce::uint8 sysex[] { 0x7e, 0x7f, 0x06, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+        (void) run ({}, 100);
+        run ({ juce::MidiMessage::createSysExMessage (sysex, sizeof (sysex)), juce::MidiMessage::controllerEvent (1, 64, 127),
+               juce::MidiMessage::noteOn (1, 48, 0.8f), juce::MidiMessage::noteOn (1, 55, 0.8f), juce::MidiMessage::noteOn (1, 64, 0.8f) }, 20);
+        const auto held = run ({ juce::MidiMessage::noteOff (1, 48), juce::MidiMessage::noteOff (1, 55), juce::MidiMessage::noteOff (1, 64) }, 60);
+        const auto ended = run ({ juce::MidiMessage::controllerEvent (1, 64, 0) }, 100);
+        check (held > 0.01f && ended < 1.0e-6f, "poly chord is held by the pedal and ends with it");
+    }
+
     juce::MemoryBlock state;
     plugin->getStateInformation (state);
     plugin->releaseResources();
@@ -155,7 +182,7 @@ int main (int argc, char** argv)
         const auto* b = find (*second, name);
         return a != nullptr && b != nullptr && std::abs (a->getValue() - b->getValue()) < 1.0e-4f;
     };
-    check (matches ("Master Level") && matches ("VCO 1 Waveform") && matches ("Glide") && matches ("Filter Cutoff"), "a new instance restores the saved state");
+    check (matches ("Master Level") && matches ("VCO 1 Waveform") && matches ("Glide") && matches ("Filter Cutoff") && matches ("Voice Mode"), "a new instance restores the saved state");
 
     const char rubbish[] = "this is not a preset";
     second->setStateInformation (rubbish, sizeof (rubbish));

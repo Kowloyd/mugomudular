@@ -1,7 +1,9 @@
 #pragma once
 
 #include "dsp/Smoother.h"
-#include "engine/MonoVoice.h"
+#include "engine/Controllers.h"
+#include "engine/KeyEngines.h"
+#include "engine/Voice.h"
 #include "midi/NoteEvent.h"
 #include "params/Parameters.h"
 
@@ -19,15 +21,15 @@ namespace mm
 class Engine
 {
 public:
-    Engine() = default;
+    Engine();
 
     /** Allocation is allowed here and nowhere later. */
     void prepare (double sampleRate);
     void reset() noexcept;
 
     /** Renders one host block, overwriting `outputs`. Events must be sorted by offset;
-        each takes effect at its exact sample. Any channel count is accepted and every
-        channel receives the same signal. Instantiated for float and double. */
+        each takes effect at its exact sample. One channel receives the sum of both sides;
+        channels beyond two repeat them. Instantiated for float and double. */
     template <typename Sample>
     void process (Sample* const* outputs, int numChannels, int numFrames, std::span<const NoteEvent> events) noexcept
     {
@@ -47,18 +49,35 @@ public:
     [[nodiscard]] float takePeak() noexcept { return peak_.exchange (0.0f, std::memory_order_relaxed); }
     [[nodiscard]] bool isGateOpen() const noexcept { return gateOpen_.load (std::memory_order_relaxed); }
 
+    /** One bit per sounding voice. */
+    [[nodiscard]] std::uint32_t activeVoices() const noexcept { return active_.load (std::memory_order_relaxed); }
+
     /** Times a non-finite sample was caught and the voice restarted. Should stay 0. */
     [[nodiscard]] std::uint32_t faultCount() const noexcept { return faults_.load (std::memory_order_relaxed); }
 
 private:
     void readParameters() noexcept;
+    void applyParameters() noexcept;
+    void handle (const NoteEvent&, std::uint64_t now) noexcept;
+
+    using Buffer = std::array<double, static_cast<std::size_t> (kMaxModuleFrames)>;
 
     ParameterStore parameters_;
-    MonoVoice voice_;
+    std::array<float, kNumParams> applied_ {}; ///< values the voices are set to
+    bool applyAll_ = true;
+
+    std::array<Voice, kMaxVoices> voices_;
+    Controllers controllers_;
+    MonoEngine mono_;
+    PolyEngine poly_;
+    bool isPoly_ = false;
+    std::uint64_t clock_ = 0; ///< samples since reset
+
     Smoother masterGain_;
-    std::array<double, static_cast<std::size_t> (kMaxModuleFrames)> buffer_ {}, external_ {};
+    Buffer left_ {}, right_ {}, external_ {};
     std::atomic<float> peak_ { 0.0f };
     std::atomic<bool> gateOpen_ { false };
+    std::atomic<std::uint32_t> active_ { 0 };
     std::atomic<std::uint32_t> faults_ { 0 };
 };
 

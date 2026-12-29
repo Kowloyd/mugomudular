@@ -20,27 +20,59 @@ namespace
     }
 }
 
+Engine::Engine()
+    : voices_ { Voice (0), Voice (1), Voice (2), Voice (3), Voice (4), Voice (5), Voice (6), Voice (7),
+                Voice (8), Voice (9), Voice (10), Voice (11), Voice (12), Voice (13), Voice (14), Voice (15) },
+      mono_ (voices_, controllers_),
+      poly_ (voices_, controllers_)
+{
+}
+
 void Engine::prepare (double sampleRate)
 {
     masterGain_.prepare (sampleRate, 0.010);
-    readParameters();
-    voice_.prepare (sampleRate);
+    for (auto& voice : voices_)
+        voice.prepare (sampleRate);
     reset();
 }
 
 void Engine::reset() noexcept
 {
+    clock_    = 0;
+    applyAll_ = true;
+    controllers_.reset();
     readParameters();
-    voice_.reset();
+    mono_.clear();
+    poly_.clear();
+    if (! isPoly_)
+        mono_.clear(); // last word on the voices' places in the stack
+    for (auto& voice : voices_)
+        voice.reset();
     masterGain_.snapTo (masterGain_.target());
     peak_.store (0.0f, std::memory_order_relaxed);
     gateOpen_.store (false, std::memory_order_relaxed);
+    active_.store (0, std::memory_order_relaxed);
 }
 
+/** Deriving all settings costs far more than comparing the values, which rarely change. */
 void Engine::readParameters() noexcept
 {
-    const auto value = [this] (ParamId id) { return static_cast<double> (parameters_.get (id)); };
-    const auto index = [this] (ParamId id) { return static_cast<int> (parameters_.get (id)); };
+    bool changed = applyAll_;
+    for (std::size_t i = 0; i < kNumParams; ++i)
+    {
+        const auto now = parameters_.get (static_cast<ParamId> (i));
+        changed        = changed || now != applied_[i];
+        applied_[i]    = now;
+    }
+    applyAll_ = false;
+    if (changed)
+        applyParameters();
+}
+
+void Engine::applyParameters() noexcept
+{
+    const auto value = [this] (ParamId id) { return static_cast<double> (applied_[indexOf (id)]); };
+    const auto index = [this] (ParamId id) { return static_cast<int> (applied_[indexOf (id)]); };
 
     const auto percent = [&] (ParamId id) { return value (id) / 100.0; };
     const auto isOn    = [&] (ParamId id) { return index (id) != 0; };
@@ -50,7 +82,7 @@ void Engine::readParameters() noexcept
     const auto character  = percent (ParamId::analogAmount);
     const int factor      = 1 << index (ParamId::oversampling);
 
-    MonoVoice::Settings s;
+    Voice::Settings s;
 
     for (std::size_t n = 0; n < kNumVcos; ++n)
     {
@@ -135,14 +167,68 @@ void Engine::readParameters() noexcept
         e.curve   = static_cast<Envelope::Curve> (index (id (EnvParam::curve)));
     }
 
-    s.glideSeconds     = value (ParamId::glideTime) / 1000.0 / 4.0; // the knob shows time to reach 98 %
-    s.bendRangeVolts   = value (ParamId::pitchBendRange) / 12.0;
+    const auto squared = [&] (ParamId id) { return percent (id) * percent (id); };
+    s.glideType        = static_cast<PitchGlide::Type> (index (ParamId::glideType));
+    s.glideSeconds     = value (ParamId::glideTime) / 1000.0;
     s.tuneVolts        = value (ParamId::masterTune) / 1200.0;
     s.temperatureVolts = 3.0 * character / 1200.0;
     s.keyReset         = isOn (ParamId::keyReset);
-    voice_.set (s);
+    s.wheelVibrato     = squared (ParamId::wheelVibrato); // up to an octave
+    s.pressureVibrato  = squared (ParamId::pressureVibrato);
+    s.wheelCutoff      = value (ParamId::wheelCutoff);
+    s.pressureCutoff   = value (ParamId::pressureCutoff);
+    s.timbreCutoff     = value (ParamId::timbreCutoff);
+    for (auto& voice : voices_)
+        voice.set (s, clock_);
+
+    controllers_.set ({ value (ParamId::pitchBendRange) / 12.0, value (ParamId::mpeBendRange) / 12.0, isOn (ParamId::mpeSwitch) });
+
+    const bool wantsPoly = isOn (ParamId::voiceMode);
+    if (wantsPoly != isPoly_)
+    {
+        // The two keyboards share the voices, so changing over ends whatever is sounding.
+        isPoly_ = wantsPoly;
+        for (auto& voice : voices_)
+            voice.silence();
+        if (isPoly_)
+            poly_.clear();
+        else
+            mono_.clear();
+    }
+
+    const bool legatoGlide = isOn (ParamId::glideMode);
+    if (isPoly_)
+        poly_.set ({ static_cast<PolyEngine::Allocation> (index (ParamId::polyAllocation)),
+                     static_cast<std::size_t> (index (ParamId::polyVoices)), legatoGlide, s.glideSeconds > 0.0 });
+    else
+        mono_.set ({ static_cast<NoteStack::Priority> (index (ParamId::monoPriority)),
+                     static_cast<std::size_t> (index (ParamId::unisonVoices)), value (ParamId::unisonDetune) / 1200.0,
+                     percent (ParamId::unisonSpread), legatoGlide });
+
+    // Bend ranges and expression depths may have changed under held notes.
+    if (isPoly_)
+        poly_.controllersChanged();
+    else
+        mono_.controllersChanged();
 
     masterGain_.setTarget (decibelsToGain (value (ParamId::masterLevel)));
+}
+
+void Engine::handle (const NoteEvent& e, std::uint64_t now) noexcept
+{
+    const bool isController = controllers_.handle (e);
+    const auto pass = [&] (auto& engine)
+    {
+        if (isController)
+            engine.controllersChanged();
+        else
+            engine.handle (e, now);
+    };
+
+    if (isPoly_)
+        pass (poly_);
+    else
+        pass (mono_);
 }
 
 template <typename Sample>
@@ -160,7 +246,7 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
     const auto applyEventsUpTo = [&] (int position)
     {
         for (; next != events.end() && next->offset <= position; ++next)
-            voice_.handle (*next);
+            handle (*next, clock_);
     };
 
     while (done < numFrames)
@@ -169,9 +255,10 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
 
         const auto untilEvent = next != events.end() ? next->offset - done : numFrames - done;
         const auto frames     = std::min ({ kMaxModuleFrames, numFrames - done, untilEvent });
+        const auto count      = static_cast<std::size_t> (frames);
 
         // Copied before anything is written, because hosts reuse input memory for output.
-        for (std::size_t i = 0; numInputs > 0 && i < static_cast<std::size_t> (frames); ++i)
+        for (std::size_t i = 0; numInputs > 0 && i < count; ++i)
         {
             double sum = 0.0;
             for (int channel = 0; channel < numInputs; ++channel)
@@ -179,40 +266,59 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
             external_[i] = std::isfinite (sum) ? std::clamp (sum / numInputs, -4.0, 4.0) : 0.0;
         }
 
-        voice_.render (numInputs > 0 ? external_.data() : nullptr, buffer_.data(), frames);
+        std::fill_n (left_.begin(), count, 0.0);
+        std::fill_n (right_.begin(), count, 0.0);
+        for (auto& voice : voices_)
+            if (! voice.isIdle())
+                voice.renderAdding (numInputs > 0 ? external_.data() : nullptr, left_.data(), right_.data(), frames);
 
         bool finite = true;
-        for (std::size_t i = 0; i < static_cast<std::size_t> (frames); ++i)
+        for (std::size_t i = 0; i < count; ++i)
         {
-            buffer_[i] = protect (buffer_[i] * masterGain_.next());
-            finite = finite && std::isfinite (buffer_[i]);
-            peak   = std::max (peak, static_cast<float> (std::abs (buffer_[i])));
+            const auto gain = masterGain_.next();
+            if (numChannels == 1)
+                left_[i] = right_[i] = 0.5 * (left_[i] + right_[i]);
+            left_[i]  = protect (left_[i] * gain);
+            right_[i] = protect (right_[i] * gain);
+            finite = finite && std::isfinite (left_[i]) && std::isfinite (right_[i]);
+            peak   = std::max (peak, static_cast<float> (std::max (std::abs (left_[i]), std::abs (right_[i]))));
         }
 
         // Last line of defence: never hand NaN or infinity to the host.
         if (! finite)
         {
-            buffer_.fill (0.0);
-            voice_.reset();
-            masterGain_.snapTo (masterGain_.target());
-            peak = 0.0f;
+            left_.fill (0.0);
+            right_.fill (0.0);
+            const auto position = clock_;
+            reset();
+            clock_ = position;
+            peak   = 0.0f;
             faults_.fetch_add (1, std::memory_order_relaxed);
         }
 
         for (int channel = 0; channel < numChannels; ++channel)
+        {
+            const auto& side = channel % 2 == 0 ? left_ : right_;
             for (int i = 0; i < frames; ++i)
-                outputs[channel][done + i] = static_cast<Sample> (buffer_[static_cast<std::size_t> (i)]);
+                outputs[channel][done + i] = static_cast<Sample> (side[static_cast<std::size_t> (i)]);
+        }
 
         done += frames;
+        clock_ += count;
     }
 
     // Late or zero-length-block events are applied now rather than lost.
     for (; next != events.end(); ++next)
-        voice_.handle (*next);
+        handle (*next, clock_);
+
+    std::uint32_t active = 0;
+    for (std::size_t i = 0; i < kMaxVoices; ++i)
+        active |= voices_[i].isIdle() ? 0u : 1u << i;
 
     if (peak > peak_.load (std::memory_order_relaxed))
         peak_.store (peak, std::memory_order_relaxed);
-    gateOpen_.store (voice_.isGateOpen(), std::memory_order_relaxed);
+    gateOpen_.store (isPoly_ ? poly_.isGateOpen() : mono_.isGateOpen(), std::memory_order_relaxed);
+    active_.store (active, std::memory_order_relaxed);
 }
 
 template void Engine::process<float> (const float* const*, int, float* const*, int, int, std::span<const NoteEvent>) noexcept;

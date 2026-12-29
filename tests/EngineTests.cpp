@@ -146,6 +146,7 @@ MM_TEST ("Engine", "waveform and level changes while playing do not click")
     mmtest::makeBare (engine);
     engine.parameters().set (vcoParam (0, VcoParam::waveform), 4.0f);
     engine.parameters().set (ParamId::masterLevel, 0.0f);
+    mmtest::set (engine, "env1.attack", 10.0f);
     engine.prepare (48000.0);
     auto x = render (engine, 9601, 480, { noteOn (0, 27) });
     const auto change = [&] (ParamId id, float v)
@@ -188,6 +189,8 @@ MM_TEST ("Engine", "process never allocates")
         for (int block = 0; block < 200; ++block)
         {
             engine.parameters().set (vcoParam (0, VcoParam::waveform), static_cast<float> (block % 5));
+            engine.parameters().set (ParamId::voiceMode, static_cast<float> (block / 20 % 2));
+            engine.parameters().set (ParamId::polyVoices, static_cast<float> (1 + block % 3));
             engine.process (channels, 2, 512, std::span<const NoteEvent> (events));
         }
     });
@@ -245,7 +248,8 @@ MM_TEST ("Stress", "random events and parameters stay finite, bounded and recove
             const auto frames = pick (1, 1024);
             std::vector<NoteEvent> events;
             for (int n = pick (0, 12); n > 0; --n)
-                events.push_back ({ pick (0, frames - 1), static_cast<NoteEvent::Type> (pick (0, 4)), 0,
+                events.push_back ({ pick (0, frames - 1), static_cast<NoteEvent::Type> (pick (0, 4) > 0 ? pick (0, 1) : pick (0, static_cast<int> (NoteEvent::Type::allSoundOff))),
+                                    static_cast<std::uint8_t> (pick (0, 3)),
                                     static_cast<std::uint8_t> (pick (0, 127)), static_cast<float> (pick (-100, 100)) / 100.0f });
             std::stable_sort (events.begin(), events.end(), [] (const auto& x, const auto& y) { return x.offset < y.offset; });
 

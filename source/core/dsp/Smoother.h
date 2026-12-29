@@ -31,6 +31,9 @@ public:
 
     double next() noexcept
     {
+        if (value_ == target_)
+            return value_;
+
         const auto delta = target_ - value_;
 
         // Land exactly on the target instead of crawling towards it for ever.

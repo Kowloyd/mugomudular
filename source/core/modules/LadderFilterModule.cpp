@@ -56,6 +56,12 @@ void LadderFilterModule::reset() noexcept
     fade_ = 1.0;
 }
 
+void LadderFilterModule::wake (std::uint64_t moment) noexcept
+{
+    reset();
+    drift_.restart (Random (seed_ ^ moment).next());
+}
+
 void LadderFilterModule::set (const Settings& s) noexcept
 {
     wantedMode_ = s.mode;
@@ -84,7 +90,7 @@ void LadderFilterModule::process (const ProcessArgs& args) noexcept
     const auto highestHighPass = std::min (kHighestHz, 0.25 * innerRate);
     const auto warp = [=] (double volts, double limit)
     {
-        return std::tan (kPi * std::clamp (voltsToHz (volts), kLowestHz, limit) / innerRate);
+        return fastTan (kPi * std::clamp (voltsToHz (volts), kLowestHz, limit) / innerRate);
     };
 
     for (std::size_t i = 0; i < static_cast<std::size_t> (args.numFrames); ++i)

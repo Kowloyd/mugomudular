@@ -50,9 +50,9 @@ void NoiseSource::prepare (double sampleRate, std::uint64_t seed) noexcept
     reset();
 }
 
-void NoiseSource::reset() noexcept
+void NoiseSource::restart (std::uint64_t seed) noexcept
 {
-    random_.seed (seed_);
+    random_.seed (seed);
     for (auto& s : shelves_)
         s.x = s.y = 0.0;
 }
