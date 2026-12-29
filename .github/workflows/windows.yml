@@ -14,7 +14,9 @@ jobs:
       - run: cmake --preset windows -DMM_WARNINGS_AS_ERRORS=ON
       - run: cmake --build --preset windows --parallel
       - run: ctest --preset windows
+      # Also when a test fails, so that the build can be looked at.
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: moog-modular-windows
           path: |

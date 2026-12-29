@@ -135,7 +135,9 @@ MM_TEST ("Filter", "904A self-oscillates in tune, tracks the keyboard and is sil
             kick[0] = 1.0;
             const auto pitch = noteToVolts (note);
             const auto out   = run (m, kick, &pitch);
-            const std::vector<float> tail (out.end() - static_cast<std::ptrdiff_t> (rate), out.end());
+            std::vector<float> tail;
+            for (auto x = out.end() - static_cast<std::ptrdiff_t> (rate); x != out.end(); ++x)
+                tail.push_back (static_cast<float> (*x));
             double peak = 0.0;
             for (const auto v : tail)
                 peak = std::max (peak, static_cast<double> (std::abs (v)));

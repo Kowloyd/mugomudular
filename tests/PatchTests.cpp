@@ -138,14 +138,14 @@ MM_TEST ("Patch", "each modulation path changes the sound")
 
     const auto plain = play ({});
     const std::vector<std::vector<std::pair<const char*, float>>> variants {
-        { { "vco1.fmexp", 40 } }, { { "vco1.fmlin", 40 } }, { { "vco2.fmexp", 40 } }, { { "vco1.pwmosc", 60 } }, { { "vco1.pwmenv", 60 } },
-        { { "vco1.pitchenv", 7 } }, { { "vco1.sync", 1 }, { "vco3.range", 4 } }, { { "vco2.sync", 1 }, { "vco2.semitone", 5 } }, { { "vco1.keyboard", 0 } },
-        { { "vco1.phase", 90 }, { "key.reset", 1 } }, { { "noise.level", 30 } }, { { "mixer.ring", 80 } }, { { "mixer.feedback", 60 } },
-        { { "mixer.saturation", 60 } }, { { "filter.mode", 1 } }, { { "filter.mode", 2 } }, { { "filter.mode", 3 } }, { { "filter.resonance", 70 } },
-        { { "filter.drive", 20 } }, { { "filter.resonance", 70 }, { "filter.bass", 100 } }, { { "filter.track", 100 } }, { { "filter.env", 3 } },
-        { { "filter.fmosc", 40 } }, { { "filter.fmnoise", 40 } }, { { "filter.gain", -6 } }, { { "multi.mode", 1 } }, { { "multi.mode", 1 }, { "multi.env", 3 } },
-        { { "multi.mode", 1 }, { "multi.track", 100 } }, { { "bank.on", 1 } }, { { "bank.on", 1 }, { "bank.500", 0 } }, { { "bank.on", 1 }, { "bank.mix", 30 } },
-        { { "amp.modulation", 80 } }, { { "amp.response", 1 }, { "env1.sustain", 50 } }, { { "env1.attack", 100 } }, { { "analog.amount", 100 } } };
+        { { "vco1.fmexp", 40.0f } }, { { "vco1.fmlin", 40.0f } }, { { "vco2.fmexp", 40.0f } }, { { "vco1.pwmosc", 60.0f } }, { { "vco1.pwmenv", 60.0f } },
+        { { "vco1.pitchenv", 7.0f } }, { { "vco1.sync", 1.0f }, { "vco3.range", 4.0f } }, { { "vco2.sync", 1.0f }, { "vco2.semitone", 5.0f } }, { { "vco1.keyboard", 0.0f } },
+        { { "vco1.phase", 90.0f }, { "key.reset", 1.0f } }, { { "noise.level", 30.0f } }, { { "mixer.ring", 80.0f } }, { { "mixer.feedback", 60.0f } },
+        { { "mixer.saturation", 60.0f } }, { { "filter.mode", 1.0f } }, { { "filter.mode", 2.0f } }, { { "filter.mode", 3.0f } }, { { "filter.resonance", 70.0f } },
+        { { "filter.drive", 20.0f } }, { { "filter.resonance", 70.0f }, { "filter.bass", 100.0f } }, { { "filter.track", 100.0f } }, { { "filter.env", 3.0f } },
+        { { "filter.fmosc", 40.0f } }, { { "filter.fmnoise", 40.0f } }, { { "filter.gain", -6.0f } }, { { "multi.mode", 1.0f } }, { { "multi.mode", 1.0f }, { "multi.env", 3.0f } },
+        { { "multi.mode", 1.0f }, { "multi.track", 100.0f } }, { { "bank.on", 1.0f } }, { { "bank.on", 1.0f }, { "bank.500", 0.0f } }, { { "bank.on", 1.0f }, { "bank.mix", 30.0f } },
+        { { "amp.modulation", 80.0f } }, { { "amp.response", 1.0f }, { "env1.sustain", 50.0f } }, { { "env1.attack", 100.0f } }, { { "analog.amount", 100.0f } } };
 
     for (std::size_t a = 0; a < variants.size(); ++a)
     {
