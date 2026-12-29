@@ -138,6 +138,23 @@ PresetView::PresetView (PluginProcessor& processor) : processor_ (processor), pr
     init_.onClick   = [this] { presets_.loadInit(); say ({}); };
     init_.setTooltip ("Starts from the plain sound of the panel");
 
+    for (std::size_t i = 0; i < kPatchKinds.size(); ++i)
+        kind_.addItem (juce::String (kPatchKinds[i].data(), kPatchKinds[i].size()), static_cast<int> (i) + 1);
+    kind_.setSelectedId (1, juce::dontSendNotification);
+    kind_.setTooltip ("What the generator is to make");
+    complexityName_.setText ("Complexity", juce::dontSendNotification);
+    complexityName_.setColour (juce::Label::textColourId, kDim);
+    complexity_.setSliderStyle (juce::Slider::LinearHorizontal);
+    complexity_.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
+    complexity_.setRange (0.0, 1.0);
+    complexity_.setValue (0.5, juce::dontSendNotification);
+    complexity_.setTitle ("Complexity");
+    complexity_.setTooltip ("From two oscillators and a filter to a cabinet full of added modules and cables");
+    complexity_.setColour (juce::Slider::trackColourId, kAccent);
+    generate_.setColour (juce::TextButton::buttonColourId, kAccent.darker (0.3f));
+    generate_.setTooltip ("Invents a new sound. Save it if you like it: the next one replaces it");
+    generate_.onClick = [this] { generate(); };
+
     a_.onClick    = [this] { presets_.moveTo (0.0f); };
     b_.onClick    = [this] { presets_.moveTo (1.0f); };
     copy_.onClick = [this] { presets_.copyToOther(); };
@@ -178,7 +195,7 @@ PresetView::PresetView (PluginProcessor& processor) : processor_ (processor), pr
         addAndMakeVisible (*panel);
 
     for (auto* c : std::initializer_list<juce::Component*> { &search_, &all_, &factory_, &user_, &favourites_, &tag_, &count_, &title_, &facts_, &description_, &message_,
-                                                            &save_, &saveAs_, &rename_, &delete_, &import_, &export_, &init_, &a_, &b_, &copy_, &nameA_, &nameB_, &morph_ })
+                                                            &save_, &saveAs_, &rename_, &delete_, &import_, &export_, &init_, &kind_, &complexityName_, &complexity_, &generate_, &a_, &b_, &copy_, &nameA_, &nameB_, &morph_ })
         addAndMakeVisible (c);
 
     presets_.addChangeListener (this);
@@ -215,6 +232,13 @@ void PresetView::changeListenerCallback (juce::ChangeBroadcaster*)
 void PresetView::timerCallback()
 {
     // Turning a knob changes the sound without a message.
+    if (invented_.valid() && invented_.wait_for (std::chrono::seconds (0)) == std::future_status::ready)
+    {
+        presets_.use (invented_.get());
+        generate_.setEnabled (true);
+        say ({}, "A new sound");
+        startTimerHz (4);
+    }
     save_.setEnabled (presets_.isModified() && presets_.id().starts_with ("user/"));
 }
 
@@ -229,6 +253,17 @@ std::vector<std::string> PresetView::shownIds() const
 }
 
 void PresetView::search (const juce::String& words) { search_.setText (words); }
+
+void PresetView::generate()
+{
+    if (invented_.valid())
+        return;
+    generate_.setEnabled (false);
+    say ({}, "Inventing...");
+    invented_ = std::async (std::launch::async, [kind = static_cast<PatchKind> (juce::jmax (0, kind_.getSelectedItemIndex())), complexity = complexity_.getValue(),
+                                                 seed = static_cast<std::uint64_t> (juce::Random::getSystemRandom().nextInt64())] { return generatePreset (kind, complexity, seed); });
+    startTimerHz (20);
+}
 
 void PresetView::rebuild()
 {
@@ -443,7 +478,7 @@ void PresetView::paint (juce::Graphics& g)
 {
     g.fillAll (juce::Colour (0xff17181a));
     g.setColour (kField);
-    g.fillRect (title_.getBounds().getUnion (init_.getBounds()).getUnion (message_.getBounds()).expanded (10, 8));
+    g.fillRect (title_.getBounds().getUnion (generate_.getBounds()).getUnion (message_.getBounds()).expanded (10, 8));
 }
 
 void PresetView::resized()
@@ -500,6 +535,11 @@ void PresetView::resized()
             placed (line, *c, width, 6);
         details.removeFromBottom (6);
     };
+    grid ({ &kind_, &generate_ });
+    auto line = details.removeFromBottom (24);
+    complexityName_.setBounds (line.removeFromLeft (90));
+    complexity_.setBounds (line);
+    details.removeFromBottom (10);
     grid ({ &init_ });
     grid ({ &import_, &export_ });
     grid ({ &rename_, &delete_ });

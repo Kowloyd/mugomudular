@@ -2,8 +2,10 @@
 
 #include "PanelWidgets.h"
 #include "PluginProcessor.h"
+#include "presets/PatchGenerator.h"
 
 #include <array>
+#include <future>
 #include <memory>
 #include <vector>
 
@@ -26,6 +28,9 @@ public:
 
     /** Narrows the list, as typing into the search field does. */
     void search (const juce::String& words);
+
+    /** Has a new sound invented in the background; it is loaded when it is ready. */
+    void generate();
 
 private:
     struct CategoryList final : juce::ListBoxModel
@@ -76,7 +81,11 @@ private:
     juce::TextButton all_ { "ALL" }, factory_ { "FACTORY" }, user_ { "USER" }, favourites_ { "FAVOURITES" };
     juce::ComboBox tag_;
     juce::Label count_, title_, facts_, description_, message_;
-    juce::TextButton save_ { "SAVE" }, saveAs_ { "SAVE AS..." }, rename_ { "RENAME..." }, delete_ { "DELETE..." }, import_ { "IMPORT..." }, export_ { "EXPORT..." }, init_ { "INIT" };
+    juce::TextButton save_ { "SAVE" }, saveAs_ { "SAVE AS..." }, rename_ { "RENAME..." }, delete_ { "DELETE..." }, import_ { "IMPORT..." }, export_ { "EXPORT..." }, init_ { "INIT" }, generate_ { "GENERATE" };
+    juce::ComboBox kind_;
+    juce::Label complexityName_;
+    juce::Slider complexity_;
+    std::future<Preset> invented_; ///< its destructor waits, so that the work never outlives the plugin
 
     juce::TextButton a_ { "A" }, b_ { "B" }, copy_;
     juce::Label nameA_, nameB_;

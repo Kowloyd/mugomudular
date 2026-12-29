@@ -59,8 +59,15 @@ namespace
     constexpr ParameterSpec kRandomRate { .id = "rate", .name = "Rate", .unit = "Hz", .min = 0.01f, .max = 100.0f, .def = 2.0f, .scale = ParamScale::logarithmic };
     constexpr ParameterSpec kRandomSmooth { .id = "smooth", .name = "Smooth", .unit = "ms", .min = 1.0f, .max = 5000.0f, .def = 100.0f, .scale = ParamScale::logarithmic, .decimals = 0 };
     constexpr ParameterSpec kRandomRange { .id = "range", .name = "Range", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 };
-    constexpr std::array<ModuleParameter, 3> kRandomParameters
-        {{ { .id = "rate", .name = "Rate", .own = &kRandomRate }, { .id = "smooth", .name = "Smooth", .own = &kRandomSmooth }, { .id = "range", .name = "Range", .own = &kRandomRange } }};
+    constexpr std::array<std::string_view, 3> kRandomSpreads { "Even", "Middle", "Edges" };
+    constexpr ParameterSpec kRandomSpread { .id = "spread", .name = "Spread", .unit = "", .min = 0.0f, .max = 2.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kRandomSpreads };
+    constexpr ParameterSpec kRandomChance { .id = "chance", .name = "Chance", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 };
+    constexpr ParameterSpec kRandomLoop { .id = "loop", .name = "Loop", .unit = "steps", .min = 0.0f, .max = 16.0f, .def = 0.0f, .scale = ParamScale::integer, .decimals = 0 };
+    constexpr ParameterSpec kRandomRenewal { .id = "renewal", .name = "Renewal", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 };
+    constexpr std::array<ModuleParameter, 7> kRandomParameters
+        {{ { .id = "rate", .name = "Rate", .own = &kRandomRate }, { .id = "smooth", .name = "Smooth", .own = &kRandomSmooth }, { .id = "range", .name = "Range", .own = &kRandomRange },
+           { .id = "spread", .name = "Spread", .own = &kRandomSpread }, { .id = "chance", .name = "Chance", .own = &kRandomChance },
+           { .id = "loop", .name = "Loop", .own = &kRandomLoop }, { .id = "renewal", .name = "Renewal", .own = &kRandomRenewal } }};
 
     //==============================================================================
     constexpr std::array<PortInfo, 1> kFollowerInputs {{ { "in", "In", SignalType::audio } }};
@@ -218,8 +225,9 @@ void RandomModule::prepare (double sampleRate)
 void RandomModule::wake (std::uint64_t moment) noexcept
 {
     random_.seed (Random (seed_ ^ moment).next());
-    phase_ = 0.0;
-    value_ = random_.bipolar();
+    phase_  = 0.0;
+    filled_ = place_ = 0;
+    value_  = draw();
     first_.snapTo (value_);
     second_.snapTo (value_);
 }
@@ -229,8 +237,39 @@ void RandomModule::apply (std::span<const float> p, const ModuleContext&) noexce
     hz_            = static_cast<double> (p[0]);
     smoothSeconds_ = static_cast<double> (p[1]) / 1000.0 / 4.0;
     spread_        = static_cast<double> (p[2]) / 100.0;
+    shape_         = static_cast<Spread> (static_cast<int> (p[3]));
+    chance_        = static_cast<double> (p[4]) / 100.0;
+    renewal_       = static_cast<double> (p[6]) / 100.0;
+    if (const auto length = static_cast<std::size_t> (p[5]); length != loopLength_)
+    {
+        loopLength_ = length;
+        filled_     = std::min (filled_, length);
+        place_      = 0;
+    }
     first_.setTimeConstant (smoothSeconds_);
     second_.setTimeConstant (smoothSeconds_);
+}
+
+double RandomModule::draw() noexcept
+{
+    if (loopLength_ > 0 && place_ < filled_ && ! (renewal_ > 0.0 && random_.unipolar() < renewal_))
+    {
+        const auto known = loop_[place_];
+        place_ = (place_ + 1) % loopLength_;
+        return known;
+    }
+    auto x = random_.bipolar();
+    if (shape_ == Spread::middle)
+        x = 0.5 * (x + random_.bipolar());
+    else if (shape_ == Spread::edges)
+        x = std::copysign (std::sqrt (std::abs (x)), x);
+    if (loopLength_ > 0)
+    {
+        loop_[place_] = x;
+        filled_       = std::max (filled_, place_ + 1);
+        place_        = (place_ + 1) % loopLength_;
+    }
+    return x;
 }
 
 void RandomModule::process (const ProcessArgs& args) noexcept
@@ -252,8 +291,10 @@ void RandomModule::process (const ProcessArgs& args) noexcept
             if (changes)
                 phase_ -= 1.0;
         }
+        if (changes && chance_ < 1.0)
+            changes = random_.unipolar() < chance_;
         if (changes)
-            value_ = random_.bipolar();
+            value_ = draw();
 
         first_.setTarget (value_);
         second_.setTarget (first_.next());

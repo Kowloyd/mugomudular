@@ -40,6 +40,7 @@ public:
     /** Return the reason if something went wrong. */
     std::string load (std::string_view id);
     void loadInit();
+    void use (const Preset&); ///< a sound that does not come from the library
     std::string save();
     std::string saveAs (const std::string& name, const std::string& category, const std::string& tags, const std::string& description);
     std::string rename (std::string id, const std::string& name); // copies, because the ID may belong to the list that changes

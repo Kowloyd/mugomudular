@@ -1,7 +1,9 @@
 #include "TestFramework.h"
 #include "TestSupport.h"
 
+#include "presets/Audition.h"
 #include "presets/Bank.h"
+#include "presets/PatchGenerator.h"
 #include "presets/PresetLibrary.h"
 
 #include <algorithm>
@@ -399,4 +401,38 @@ MM_TEST ("Factory", "every sound plays: audible, below full scale, and quiet aga
             std::printf ("    %s never ends\n", p.name.c_str());
         CHECK (engine->activeVoices() == 0);
     }
+}
+
+MM_TEST ("Generator", "every kind at every complexity: valid, playable, saveable, and never the same twice")
+{
+    std::set<std::string> sounds;
+    std::size_t simple = 0, complex = 0;
+    for (std::size_t kind = 0; kind < kPatchKinds.size(); ++kind)
+        for (const double complexity : { 0.0, 0.5, 1.0 })
+            for (std::uint64_t seed = 1; seed <= 4; ++seed)
+            {
+                std::vector<std::string> problems;
+                const auto sound = generatePreset (static_cast<PatchKind> (kind), complexity, seed, &problems);
+                for (const auto& problem : problems)
+                    mmtest::report (false, problem, __FILE__, __LINE__);
+                CHECK (problems.empty());
+                CHECK (validate (sound.patch).empty());
+
+                const bool isPoly = sound.values[indexOf (ParamId::voiceMode)] != 0.0f;
+                const std::vector<int> notes = isPoly ? std::vector<int> { 48, 60, 63, 67 } : std::vector<int> { kind == 0 ? 36 : kind == 1 ? 60 : 48 };
+                const auto heard = audition (sound, notes, kind == 3 ? 6.0 : kind == 2 ? 4.0 : 2.5);
+                CHECK (heard.loudness > -29.0 && heard.loudness < -20.0);
+                CHECK (heard.peak < -2.5 && heard.faults == 0);
+
+                Preset back;
+                CHECK (fromText (toText (sound), back, problems) && problems.empty() && back.soundsLike (sound));
+                sounds.insert (toText (sound.patch) + toText (sound));
+                if (complexity == 0.0)
+                    simple += sound.patch.modules.size();
+                if (complexity == 1.0)
+                    complex += sound.patch.modules.size();
+            }
+    CHECK (sounds.size() == kPatchKinds.size() * 12);
+    CHECK (complex > simple + 24);
+    CHECK (toText (generatePreset (PatchKind::experimental, 0.8, 99)) == toText (generatePreset (PatchKind::experimental, 0.8, 99)));
 }

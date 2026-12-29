@@ -141,10 +141,12 @@ std::string PresetManager::load (std::string_view id)
     return {};
 }
 
-void PresetManager::loadInit()
+void PresetManager::loadInit() { use (Preset()); }
+
+void PresetManager::use (const Preset& sound)
 {
     const juce::ScopedLock lock (lock_);
-    put (Preset(), {});
+    put (sound, {});
 }
 
 std::string PresetManager::save()

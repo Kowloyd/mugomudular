@@ -999,11 +999,11 @@ public:
     explicit Drawer (CabinetView& owner) : owner_ (owner)
     {
         const std::vector<std::pair<const char*, std::vector<const char*>>> groups {
-            { "SOUND", { "vco", "noise" } },
+            { "SOUND", { "vco", "digital", "noise", "wavefolder" } },
             { "FILTERS", { "filter.904", "filter.multimode", "filter.914" } },
             { "LEVEL", { "mixer", "vca", "attenuverter" } },
             { "ENVELOPES", { "env", "stages", "follower" } },
-            { "MODULATION", { "lfo", "random", "samplehold", "slew", "vibrato" } },
+            { "MODULATION", { "lfo", "random", "samplehold", "slew", "quantizer", "vibrato" } },
             { "TIME", { "clock", "divider", "multiplier" } } };
         std::vector<std::string_view> named;
         for (const auto& [title, types] : groups)

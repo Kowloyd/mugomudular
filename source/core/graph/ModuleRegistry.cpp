@@ -8,6 +8,7 @@
 #include "modules/LfoModule.h"
 #include "modules/MatrixModule.h"
 #include "modules/MixerModule.h"
+#include "modules/ModernModules.h"
 #include "modules/ModulationModules.h"
 #include "modules/MultimodeFilterModule.h"
 #include "modules/NoiseModule.h"
@@ -29,6 +30,7 @@ std::span<const ModuleType* const> moduleTypes() noexcept
         &MultimodeFilterModule::type(), &FilterBankModule::type(), &VcaModule::type(), &EnvelopeModule::type(),
         &StageEnvelopeModule::type(), &LfoModule::type(), &RandomModule::type(), &SampleHoldModule::type(), &SlewModule::type(),
         &AttenuverterModule::type(), &FollowerModule::type(), &ClockModule::type(), &ClockDividerModule::type(), &ClockMultiplierModule::type(),
+        &WavefolderModule::type(), &DigitalOscillatorModule::type(), &QuantizerModule::type(),
         &VibratoModule::type(), &MatrixModule::type(), &KeyboardModule::type(), &ControlsModule::type(), &SequencerModule::type(), &ExternalModule::type(), &OutputModule::type() };
     return types;
 }

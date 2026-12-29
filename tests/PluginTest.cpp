@@ -456,6 +456,8 @@ int main (int argc, char** argv)
                     return b;
             return nullptr;
         };
+        std::unique_ptr<juce::TimedCallback> waiting;
+        int waited = 0;
         // Changes reach the view as messages, so each step waits for the message loop.
         juce::Timer::callAfterDelay (200, [&]
         {
@@ -595,7 +597,33 @@ int main (int argc, char** argv)
                 check (capture ("cabinet-close.png"), "cabinet drawn from close by");
             }
             check (first.editPatch (mm::Patch::classic()).empty(), "patch reset");
-            juce::Timer::callAfterDelay (600, [&] { check (capture ("classic.png"), "cabinet follows a change"); juce::MessageManager::getInstance()->stopDispatchLoop(); });
+            juce::Timer::callAfterDelay (600, [&] { 
+                check (capture ("classic.png"), "cabinet follows a change");
+                for (const auto* text : { "PRESETS", "GENERATE" })
+                {
+                    wanted = text;
+                    auto* const button = find (*editor);
+                    check (button != nullptr, "generator button");
+                    if (button == nullptr)
+                        break;
+                    if (wanted == "PRESETS")
+                        button->setToggleState (true, juce::sendNotificationSync);
+                    else
+                        button->onClick();
+                }
+                waiting = std::make_unique<juce::TimedCallback> ([&]
+                {
+                    const auto sound = first.presets().current();
+                    if (sound.author != "Generator" && ++waited < 600)
+                        return;
+                    waiting->stopTimer();
+                    check (sound.author == "Generator" && ! sound.name.empty(), "the generator makes a sound and loads it");
+                    (void) play (first, 20);
+                    check (capture ("generated.png"), "and the page shows it");
+                    juce::MessageManager::getInstance()->stopDispatchLoop();
+                });
+                waiting->startTimer (100);
+            });
         });
         juce::MessageManager::getInstance()->runDispatchLoop();
     }

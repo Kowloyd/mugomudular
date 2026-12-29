@@ -91,6 +91,8 @@ add_library(mm_core STATIC
     modules/MatrixModule.h
     modules/MixerModule.cpp
     modules/MixerModule.h
+    modules/ModernModules.cpp
+    modules/ModernModules.h
     modules/ModulationModules.cpp
     modules/ModulationModules.h
     modules/MultimodeFilterModule.cpp
@@ -111,10 +113,14 @@ add_library(mm_core STATIC
     params/ParameterSpec.h
     params/Parameters.cpp
     params/Parameters.h
+    presets/Audition.cpp
+    presets/Audition.h
     presets/Bank.cpp
     presets/Bank.h
     "${CMAKE_CURRENT_BINARY_DIR}/Factory.cpp"
     presets/Factory.cpp.in
+    presets/PatchGenerator.cpp
+    presets/PatchGenerator.h
     presets/Preset.cpp
     presets/Preset.h
     presets/PresetLibrary.cpp

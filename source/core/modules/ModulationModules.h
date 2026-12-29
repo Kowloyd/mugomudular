@@ -65,12 +65,15 @@ private:
     Smoother gain_, offset_;
 };
 
-/** Random voltages: a new value at its own rate or at each trigger, as steps and as a smooth curve. */
+/** Random voltages: a new value at its own rate or at each trigger, as steps and as a smooth curve. Values can crowd
+    in the middle or at the edges, come only by chance, or go round in a loop that slowly rewrites itself. */
 class RandomModule final : public Module
 {
 public:
     enum Input : std::size_t { triggerIn, rateIn, numInputs };
     enum Output : std::size_t { steppedOut, smoothOut, triggerOut, numOutputs };
+    enum class Spread { even, middle, edges };
+    static constexpr std::size_t kMaxLoop = 16;
 
     explicit RandomModule (std::uint64_t seed = 1) : seed_ (seed), random_ (seed) {}
     [[nodiscard]] const ModuleInfo& info() const noexcept override;
@@ -82,8 +85,14 @@ public:
     static const ModuleType& type() noexcept;
 
 private:
+    [[nodiscard]] double draw() noexcept;
+
     std::uint64_t seed_;
     Random random_;
+    std::array<double, kMaxLoop> loop_ {};
+    std::size_t loopLength_ = 0, filled_ = 0, place_ = 0; ///< 0 = no loop; how much of it is known; where it stands
+    Spread shape_ = Spread::even;
+    double chance_ = 1.0, renewal_ = 0.0;
     Smoother first_, second_;
     double sampleRate_ = 44100.0, hz_ = 2.0, spread_ = 1.0, phase_ = 1.0, value_ = 0.0, smoothSeconds_ = 0.1;
 };
