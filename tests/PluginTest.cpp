@@ -162,6 +162,157 @@ int main (int argc, char** argv)
         check (ons > 15 && std::abs (ons - offs) <= 1, "sequenced notes reach the MIDI output, each with its end");
     }
 
+    // The cabinet, worked with a mouse.
+    {
+        mm::PluginProcessor synth;
+        prepare (synth);
+        juce::Component parent;
+        parent.setSize (1400, 878);
+        const auto started = juce::Time::getMillisecondCounterHiRes();
+        mm::CabinetView cabinet (synth);
+        parent.addChildComponent (cabinet);
+        cabinet.setBounds (parent.getLocalBounds());
+        cabinet.setVisible (true);
+        std::cout << "  cabinet opens in " << juce::roundToInt (juce::Time::getMillisecondCounterHiRes() - started) << " ms\n";
+        auto& canvas = cabinet.canvas();
+        check (canvas.view ("vco1") != nullptr && canvas.view ("matrix") != nullptr && canvas.view ("vco1")->sockets().size() == 16, "all modules stand in it with their jacks");
+
+        bool allApart = true, allInside = true;
+        for (const auto& rack : mm::rackModules())
+        {
+            const auto& sockets = canvas.view (rack.id)->sockets();
+            for (std::size_t i = 0; i < sockets.size(); ++i)
+            {
+                allInside = allInside && canvas.view (rack.id)->getLocalBounds().contains (sockets[i].cell);
+                for (std::size_t j = 0; j < i; ++j)
+                    allApart = allApart && ! sockets[i].cell.intersects (sockets[j].cell);
+            }
+        }
+        check (allApart && allInside, "no jack covers another or lies outside its panel");
+        const auto asBuilt = synth.engine().patch();
+        check (std::all_of (asBuilt.cables.begin(), asBuilt.cables.end(), [&] (const auto& c) { return canvas.socketPosition (c.from, true) && canvas.socketPosition (c.to, false); }), "every cable of the classic patch has two ends");
+
+        const auto now   = juce::Time::getCurrentTime();
+        const auto mouse = [&] (juce::Point<int> at, juce::Point<int> from, juce::ModifierKeys keys = juce::ModifierKeys::leftButtonModifier)
+        {
+            return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at.toFloat(), keys, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &canvas, &canvas, now, from.toFloat(), now, 1, at != from);
+        };
+        const auto under = [&] (juce::Point<int> p) -> mm::ModuleView*
+        {
+            for (const auto& row : synth.cabinetLayout().rows)
+                for (const auto& id : row)
+                    if (canvas.view (id)->getBounds().contains (p))
+                        return canvas.view (id);
+            return nullptr;
+        };
+        const auto pull = [&] (juce::Point<int> from, juce::Point<int> to, juce::ModifierKeys keys = juce::ModifierKeys::leftButtonModifier)
+        {
+            canvas.press (mouse (from, from, keys), under (from));
+            canvas.drag (mouse ((from + to) / 2, from));
+            canvas.drag (mouse (to, from));
+            canvas.release (mouse (to, from));
+        };
+        const auto out   = [&] (const char* module, const char* port) { return *canvas.socketPosition ({ module, port }, true); };
+        const auto in    = [&] (const char* module, const char* port) { return *canvas.socketPosition ({ module, port }, false); };
+        const auto has   = [&] (const char* fm, const char* fp, const char* tm, const char* tp)
+        {
+            const auto patch = synth.engine().patch();
+            return std::any_of (patch.cables.begin(), patch.cables.end(), [&] (const auto& c) { return c.joins ({ fm, fp }, { tm, tp }); });
+        };
+        const auto count = [&] { return synth.engine().patch().cables.size(); };
+        const auto usual = count();
+
+        pull (out ("lfo1", "out"), in ("filter", "resonance"), juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier);
+        check (has ("lfo1", "out", "filter", "resonance") && count() == usual + 1 && canvas.selected() != nullptr, "a cable drawn from an output to an input");
+        const auto* chosen = canvas.selected();
+        check (chosen != nullptr && chosen->from.module == "lfo1", "and chosen");
+        canvas.setSelectedGain (-0.5f);
+        check (juce::approximatelyEqual (synth.engine().patch().cables.back().gain, -0.5f), "its level turned");
+
+        // A taken input dropped on an output: that one feeds it from now on.
+        pull (in ("vco1", "width"), out ("lfo2", "out"));
+        check (has ("lfo2", "out", "vco1", "width") && ! has ("matrix", "width", "vco1", "width") && count() == usual + 1, "another source for a taken input");
+        // Backwards, from an input to an output, on a free one.
+        pull (in ("output", "left"), out ("noise", "white"));
+        check (has ("noise", "white", "output", "left"), "a cable drawn from an input to an output");
+        while (synth.undoPatch()) {}
+        canvas.refresh();
+        check (synth.engine().patch() == mm::Patch::classic() && synth.canRedoPatch(), "undone to the beginning");
+        (void) synth.redoPatch();
+        canvas.refresh();
+        check (has ("lfo1", "out", "filter", "resonance"), "and redone");
+
+        // Pull a cable's end out of one input and put it into another, then drop it on the floor.
+        const auto before = count();
+        pull (in ("bank", "in"), in ("vibrato", "osc"));
+        check (! has ("multimode", "out", "bank", "in") && has ("multimode", "out", "vibrato", "osc") && count() == before, "a cable moved to another input");
+        pull (in ("vibrato", "osc"), { canvas.getWidth() - 3, canvas.getHeight() - 3 });
+        check (! has ("multimode", "out", "vibrato", "osc") && count() == before - 1, "and dropped: removed");
+
+        // Output to output is no connection.
+        const auto same = synth.engine().patch();
+        pull (out ("vco1", "out"), out ("vco2", "out"));
+        check (synth.engine().patch() == same, "two outputs cannot be joined");
+        pull (out ("vco1", "out"), in ("mixer", "vco1"), juce::ModifierKeys::leftButtonModifier);
+        check (synth.engine().patch() == same, "nor the same two jacks twice");
+
+        // Modules: add at a place, move, fold, bypass, remove.
+        canvas.add ("filter.multimode", canvas.view ("vco2")->getBounds().getCentre() - juce::Point<int> (20, 0));
+        mm::CabinetLayout::Place place;
+        const auto id = synth.engine().patch().modules.back().id;
+        check (synth.cabinetLayout().find (id, place) && place.row == 0 && place.index == 2, "a module dropped between two others");
+        const auto title = [&] (const std::string& module) { return canvas.view (module)->getPosition() + juce::Point<int> (40, 8); };
+        pull (title (id), { 30, canvas.getHeight() - 100 });
+        check (synth.cabinetLayout().find (id, place) && place.row == 3 && place.index == 0, "moved to a new row");
+        canvas.toggleCompact ("filter");
+        check (canvas.view ("filter")->isCompact() && canvas.view ("filter")->getWidth() < mm::ModuleView::widthOf (*mm::findRackModule ("filter")->type, mm::findRackModule ("filter"), false), "a module folded to its jacks");
+        const auto lamp = canvas.view ("filter")->getPosition() + juce::Point<int> (12, 12);
+        pull (lamp, lamp);
+        check (synth.engine().patch().isBypassed ("filter"), "bypassed by its lamp");
+        const auto cross = canvas.view (id)->getBounds().getTopRight() + juce::Point<int> (-10, 10);
+        pull (cross, cross);
+        check (synth.engine().patch().findModule (id) == nullptr && canvas.view (id) == nullptr, "removed by its cross");
+
+        // Zooming keeps the point under the mouse where it is.
+        cabinet.fit();
+        const auto fitted = cabinet.zoom();
+        const auto point  = canvas.view ("env1")->getBounds().getCentre().toFloat();
+        cabinet.setZoom (1.0f, point);
+        const auto there = cabinet.getLocalPoint (&canvas, point);
+        cabinet.setZoom (1.3f, point);
+        check (cabinet.getLocalPoint (&canvas, point).getDistanceFrom (there) < 2.0f && fitted > 0.3f && fitted < 1.0f, "zooming around a point");
+
+        // The project remembers the places.
+        juce::MemoryBlock saved;
+        synth.getStateInformation (saved);
+        mm::PluginProcessor other;
+        other.setStateInformation (saved.getData(), static_cast<int> (saved.getSize()));
+        check (other.cabinetLayout() == synth.cabinetLayout() && other.engine().patch() == synth.engine().patch(), "the project keeps the cabinet as it stands");
+        check (play (synth, 40) >= 0.0f && synth.engine().faultCount() == 0, "and it plays on");
+    }
+
+    // A switch is thrown by a click, a knob is not.
+    {
+        mm::PluginProcessor synth;
+        mm::PanelLookAndFeel look;
+        mm::ParameterKnob onOff (synth.hostParameters(), mm::ParamId::bankSwitch, "BANK"), knob (synth.hostParameters(), mm::ParamId::filterCutoff, "CUTOFF");
+        const auto click = [] (juce::Slider& s)
+        {
+            const auto now = juce::Time::getCurrentTime();
+            const juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), { 20.0f, 20.0f }, juce::ModifierKeys::leftButtonModifier, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &s, &s, now, { 20.0f, 20.0f }, now, 1, false);
+            s.mouseDown (e);
+            s.mouseUp (e);
+        };
+        onOff.setSize (62, 62);
+        knob.setSize (62, 62);
+        const auto cutoff = synth.knob (mm::ParamId::filterCutoff);
+        click (onOff.slider());
+        click (knob.slider());
+        check (juce::approximatelyEqual (synth.knob (mm::ParamId::bankSwitch), 1.0f) && juce::approximatelyEqual (synth.knob (mm::ParamId::filterCutoff), cutoff), "a click throws a switch");
+        click (onOff.slider());
+        check (juce::approximatelyEqual (synth.knob (mm::ParamId::bankSwitch), 0.0f), "and back");
+    }
+
     // Presets: loading, changes, saving, A and B, morphing, and the project's memory of all that.
     {
         const auto folderOfUser = juce::File::createTempFile ("presets");
@@ -309,11 +460,34 @@ int main (int argc, char** argv)
         juce::Timer::callAfterDelay (200, [&]
         {
             check (capture ("panel.png"), "front panel drawn");
-            for (const auto* page : { "PRESETS", "MODULATION", "SEQUENCER", "EFFECTS", "PATCH" })
+            for (const auto* page : { "PRESETS", "MODULATION", "SEQUENCER", "EFFECTS", "SCOPE", "CABINET" })
             {
                 wanted = page;
                 if (auto* button = find (*editor))
                     button->setToggleState (true, juce::sendNotificationSync);
+                if (wanted == "SCOPE")
+                {
+                    (void) play (first, 60);
+                    std::function<mm::ScopeView* (juce::Component&)> findScope = [&] (juce::Component& c) -> mm::ScopeView*
+                    {
+                        if (auto* scope = dynamic_cast<mm::ScopeView*> (&c))
+                            return scope;
+                        for (auto* child : c.getChildren())
+                            if (auto* scope = findScope (*child))
+                                return scope;
+                        return nullptr;
+                    };
+                    auto* scope = findScope (*editor);
+                    check (scope != nullptr && first.output().isWatched(), "the scope listens while it is open");
+                    if (scope != nullptr)
+                        for (int i = 0; i < 3; ++i)
+                            scope->update();
+                    check (capture ("scope.png"), "scope drawn");
+                }
+                if (wanted == "CABINET")
+                    (void) first.presets().load ("factory/Drones/Under the Ice");
+                if (wanted == "CABINET")
+                    check (! first.output().isWatched(), "and stops when it is closed");
                 if (wanted == "PRESETS")
                     check (capture ("presets.png"), "preset page drawn");
                 if (wanted == "EFFECTS")
@@ -384,8 +558,45 @@ int main (int argc, char** argv)
                 }
             }
         });
-        juce::Timer::callAfterDelay (500, [&] { check (capture ("patch.png"), "patch view drawn"); check (first.editPatch (mm::Patch::classic()).empty(), "patch reset"); });
-        juce::Timer::callAfterDelay (900, [&] { check (capture ("classic.png"), "patch view follows a change"); juce::MessageManager::getInstance()->stopDispatchLoop(); });
+        juce::Timer::callAfterDelay (1500, [&]
+        {
+            std::function<mm::CabinetView* (juce::Component&)> findCabinet = [&] (juce::Component& c) -> mm::CabinetView*
+            {
+                if (auto* cabinet = dynamic_cast<mm::CabinetView*> (&c))
+                    return cabinet;
+                for (auto* child : c.getChildren())
+                    if (auto* cabinet = findCabinet (*child))
+                        return cabinet;
+                return nullptr;
+            };
+            auto* cabinet = findCabinet (*editor);
+            if (cabinet != nullptr)
+                cabinet->canvas().refresh(); // the message may still be on its way
+            check (cabinet != nullptr && cabinet->canvas().view ("mouth") == nullptr && cabinet->canvas().view ("la") != nullptr, "the cabinet follows a preset");
+            if (cabinet != nullptr)
+            {
+                cabinet->fit();
+                const auto time = juce::Time::getMillisecondCounterHiRes();
+                check (capture ("cabinet.png"), "cabinet drawn");
+                std::cout << "  picture of the cabinet in " << juce::roundToInt (juce::Time::getMillisecondCounterHiRes() - time) << " ms\n";
+                const auto again = juce::Time::getMillisecondCounterHiRes();
+                (void) capture ("cabinet.png");
+                std::cout << "  once more, from the kept pictures, in " << juce::roundToInt (juce::Time::getMillisecondCounterHiRes() - again) << " ms\n";
+                wanted = "LIST";
+                auto* list = find (*cabinet);
+                check (list != nullptr, "list button");
+                if (list != nullptr)
+                {
+                    list->setToggleState (true, juce::sendNotificationSync);
+                    check (capture ("cabinet-list.png"), "the patch as a list");
+                    list->setToggleState (false, juce::sendNotificationSync);
+                }
+                cabinet->setZoom (1.0f, cabinet->canvas().view ("a")->getBounds().getCentre().toFloat());
+                check (capture ("cabinet-close.png"), "cabinet drawn from close by");
+            }
+            check (first.editPatch (mm::Patch::classic()).empty(), "patch reset");
+            juce::Timer::callAfterDelay (600, [&] { check (capture ("classic.png"), "cabinet follows a change"); juce::MessageManager::getInstance()->stopDispatchLoop(); });
+        });
         juce::MessageManager::getInstance()->runDispatchLoop();
     }
 

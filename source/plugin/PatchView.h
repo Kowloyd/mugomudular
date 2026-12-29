@@ -1,6 +1,6 @@
 #pragma once
 
-#include "PluginProcessor.h"
+#include "ModuleKnob.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -11,11 +11,7 @@
 namespace mm
 {
 
-/** Names for the user, such as "VCO 1" or "filter-904-1", and "VCO 1: Exp FM". */
-[[nodiscard]] juce::String moduleTitle (const Patch&, std::string_view module);
-[[nodiscard]] juce::String jackTitle (const Patch&, const Jack&, bool isOutput);
-
-/** An added module: its knobs, bypass and removal. Right-click a knob to assign a patch control. */
+/** An added module: its knobs, bypass and removal. */
 class AddedModulePanel final : public juce::Component, private juce::Timer
 {
 public:
@@ -26,29 +22,19 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
-    void mouseDown (const juce::MouseEvent&) override;
 
 private:
-    struct Knob
-    {
-        juce::Label caption;
-        juce::Slider slider;
-        int control = -1;
-    };
-
     void timerCallback() override;
-    void showControlMenu (std::size_t knob);
-    juce::RangedAudioParameter* controlParameter (int slot) const;
 
     PluginProcessor& processor_;
     std::string id_;
     const ModuleType& type_;
-    std::vector<std::unique_ptr<Knob>> knobs_;
+    std::vector<std::unique_ptr<ModuleKnob>> knobs_;
     juce::TextButton shared_ { "SHARED" }, bypass_ { "BYPASS" }, remove_ { "REMOVE" };
 };
 
-/** Working view of the patch as lists: every cable with its gain, and every added module.
-    It edits the same graph that the audio thread plays. Phase 9 adds the drawn cabinet with cables. */
+/** The patch as lists: every cable with its gain, and every added module. The same as the cabinet shows, for those
+    who want to see all numbers at once or do not use a mouse. */
 class PatchView final : public juce::Component, private juce::ListBoxModel, private juce::ChangeListener, private juce::Timer
 {
 public:

@@ -13,12 +13,14 @@ namespace
     constexpr std::size_t kMaxEventsPerBlock = 4096;
     constexpr std::size_t kReservedForNoteOffs = 512;
 
-    constexpr int kStateVersion = 6;
+    constexpr int kStateVersion = 7;
     const juce::Identifier kStateTag { "MM_STATE" };
     const juce::Identifier kVersionAttribute { "version" };
     const juce::Identifier kParametersTag { "PARAMETERS" };
     const juce::Identifier kPatchTag { "PATCH" };
     const juce::Identifier kSequenceTag { "SEQUENCE" };
+    const juce::Identifier kCabinetTag { "CABINET" };
+    constexpr std::size_t kMaxUndo = 100;
     const juce::Identifier kTextAttribute { "text" };
 }
 
@@ -198,6 +200,8 @@ void PluginProcessor::processAny (juce::AudioBuffer<Sample>& buffer, juce::MidiB
     engine_.process (buffer.getArrayOfReadPointers(), getTotalNumInputChannels(),
                      buffer.getArrayOfWritePointers(), getTotalNumOutputChannels(), frames,
                      std::span<const NoteEvent> (events_));
+    if (getTotalNumOutputChannels() > 0)
+        tap_.write (buffer.getReadPointer (0), buffer.getReadPointer (getTotalNumOutputChannels() > 1 ? 1 : 0), frames);
     writePlayedNotes (midi);
 }
 
@@ -211,13 +215,74 @@ void PluginProcessor::markChanged()
 
 std::vector<std::string> PluginProcessor::editPatch (const Patch& patch)
 {
-    auto problems = engine_.setPatch (patch);
+    const auto before = engine_.patch();
+    auto problems     = engine_.setPatch (patch);
     if (problems.empty())
     {
+        if (! (before == patch))
+        {
+            undo_.push_back (before);
+            redo_.clear();
+            if (undo_.size() > kMaxUndo)
+                undo_.erase (undo_.begin());
+        }
         patchChanges_.sendChangeMessage();
         markChanged();
     }
     return problems;
+}
+
+void PluginProcessor::rememberPatch()
+{
+    undo_.push_back (engine_.patch());
+    redo_.clear();
+    if (undo_.size() > kMaxUndo)
+        undo_.erase (undo_.begin());
+}
+
+bool PluginProcessor::undoPatch()
+{
+    // A gesture that changed nothing in the end left a step that would seem to do nothing.
+    const auto now = engine_.patch();
+    while (! undo_.empty() && undo_.back() == now)
+        undo_.pop_back();
+    if (undo_.empty())
+        return false;
+    (void) engine_.setPatch (undo_.back());
+    undo_.pop_back();
+    redo_.push_back (now);
+    patchChanges_.sendChangeMessage();
+    markChanged();
+    return true;
+}
+
+bool PluginProcessor::redoPatch()
+{
+    if (redo_.empty())
+        return false;
+    undo_.push_back (engine_.patch());
+    (void) engine_.setPatch (redo_.back());
+    redo_.pop_back();
+    patchChanges_.sendChangeMessage();
+    markChanged();
+    return true;
+}
+
+CabinetLayout PluginProcessor::cabinetLayout() const
+{
+    const juce::ScopedLock lock (layoutLock_);
+    return layout_;
+}
+
+void PluginProcessor::setCabinetLayout (const CabinetLayout& layout)
+{
+    {
+        const juce::ScopedLock lock (layoutLock_);
+        if (layout_ == layout)
+            return;
+        layout_ = layout;
+    }
+    markChanged();
 }
 
 float PluginProcessor::knob (ParamId id) const noexcept { return hostValues_[indexOf (id)]->load (std::memory_order_relaxed); }
@@ -232,6 +297,8 @@ void PluginProcessor::turnKnob (ParamId id, float value)
 
 void PluginProcessor::soundReplaced()
 {
+    undo_.clear();
+    redo_.clear();
     patchChanges_.sendChangeMessage();
     markChanged();
 }
@@ -267,6 +334,7 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& destination)
     state.appendChild (hostParameters_.copyState(), nullptr);
     state.appendChild ({ kPatchTag, { { kTextAttribute, juce::String (toText (engine_.patch())) } } }, nullptr);
     state.appendChild (presets_.toState(), nullptr);
+    state.appendChild ({ kCabinetTag, { { kTextAttribute, juce::String (toText (cabinetLayout())) } } }, nullptr);
     state.appendChild ({ kSequenceTag, { { kTextAttribute, juce::String (toText (engine_.sequence())) } } }, nullptr);
 
     if (const auto xml = state.createXml())
@@ -303,6 +371,9 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
         juce::Logger::writeToLog ("State: " + juce::String (problem));
     engine_.setPatch (patch);
     engine_.setSequence (sequence);
+    auto layout = CabinetLayout::standard(); // also for projects that have none
+    (void) fromText (state.getChildWithName (kCabinetTag).getProperty (kTextAttribute).toString().toStdString(), layout);
+    setCabinetLayout (layout);
     presets_.fromState (state.getChildWithName ("PRESETS"));
     patchChanges_.sendChangeMessage();
 }

@@ -472,6 +472,7 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
     auto next = events.begin();
     int done  = 0;
     float peak = 0.0f;
+    double lowestGain = 1.0;
 
     const auto applyEventsUpTo = [&] (int position)
     {
@@ -539,7 +540,10 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
             left_[i] *= gain;
             right_[i] *= gain;
             if (limits_)
+            {
                 limiter_.process (left_[i], right_[i]);
+                lowestGain = std::min (lowestGain, limiter_.gain());
+            }
             left_[i]  = protect (left_[i]);
             right_[i] = protect (right_[i]);
             finite = finite && std::isfinite (left_[i]) && std::isfinite (right_[i]);
@@ -580,6 +584,8 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
     for (std::size_t i = 0; i < kMaxVoices; ++i)
         active |= voices_[i].isIdle() ? 0u : 1u << i;
 
+    if (const auto gain = static_cast<float> (lowestGain); gain < limiterGain_.load (std::memory_order_relaxed))
+        limiterGain_.store (gain, std::memory_order_relaxed);
     if (peak > peak_.load (std::memory_order_relaxed))
         peak_.store (peak, std::memory_order_relaxed);
     gateOpen_.store (isPoly_ ? poly_.isGateOpen() : mono_.isGateOpen(), std::memory_order_relaxed);

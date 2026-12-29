@@ -4,6 +4,9 @@
 #include "TestSupport.h"
 #include "base/Math.h"
 #include "graph/Patch.h"
+#include "analysis/AudioTap.h"
+#include "analysis/Spectrum.h"
+#include "graph/CabinetLayout.h"
 
 #include <algorithm>
 #include <random>
@@ -509,4 +512,82 @@ MM_TEST ("Graph", "an unusual patch cannot keep a voice alive or silent by mista
     CHECK (e.setPatch (Patch {}).empty());
     CHECK (rms (render (e, 4800, 512, { noteOn (0, 50), noteOff (1000, 50) })) == 0.0);
     CHECK (e.activeVoices() == 0);
+}
+
+MM_TEST ("Cabinet", "modules keep their places, new ones find room, and those that are gone are forgotten")
+{
+    auto patch = Patch::classic();
+    auto l     = CabinetLayout::standard();
+    const auto width = [] (const std::string&) { return 300; };
+    l.adapt (patch, width, 1000);
+    CHECK (l == CabinetLayout::standard());
+    std::size_t count = 0;
+    CabinetLayout::Place place;
+    for (const auto& rack : rackModules())
+        count += l.find (rack.id, place) ? 1u : 0u;
+    CHECK (count == rackModules().size());
+
+    // Three fit into a row of a thousand; the fourth begins another.
+    std::vector<std::string> ids;
+    for (int i = 0; i < 4; ++i)
+        ids.push_back (patch.addModule ("vca")->id);
+    l.adapt (patch, width, 1000);
+    CHECK (l.rows.size() == 5 && l.rows[3].size() == 3 && l.rows[4].size() == 1);
+
+    l.move (ids[3], { 0, 1 });
+    CHECK (l.rows.size() == 4 && l.rows[0][1] == ids[3]);
+    l.move (ids[3], { 0, 3 }); // to the right within the row: in front of what stood third
+    CHECK (l.rows[0][2] == ids[3] && l.rows[0][3] == "vco2");
+    l.move ("vco1", { 99, 7 });
+    CHECK (l.rows.back() == std::vector<std::string> { "vco1" });
+    l.compact = { ids[0], "matrix" };
+
+    CabinetLayout back;
+    CHECK (fromText (toText (l), back) && back == l);
+    CHECK (! fromText ("moog-patch 3", back) && back == l);
+    CHECK (fromText ("moog-cabinet 1\nrow vco1 vco1 ghost\nnonsense\nrow", back));
+    back.adapt (patch, width, 1000);
+    count = 0;
+    for (const auto& row : back.rows)
+        count += row.size();
+    CHECK (count == rackModules().size() + 4 && ! back.find ("ghost", place));
+
+    (void) patch.removeModule (ids[0]);
+    l.adapt (patch, width, 1000);
+    CHECK (! l.find (ids[0], place) && l.compact == std::set<std::string> { "matrix" });
+}
+
+MM_TEST ("Analysis", "the tap gives the newest sound, and the spectrum its true level")
+{
+    auto tap = std::make_unique<AudioTap>();
+    std::vector<float> l (1000), r (1000), left (4096), right (4096);
+    int n = 0;
+    const auto write = [&] (int times)
+    {
+        for (int t = 0; t < times; ++t)
+        {
+            for (std::size_t i = 0; i < l.size(); ++i, ++n)
+            {
+                l[i] = 0.5f * static_cast<float> (std::sin (2.0 * 3.14159265358979 * 100.0 / 4096.0 * n));
+                r[i] = static_cast<float> (n);
+            }
+            tap->write (l.data(), r.data(), 1000);
+        }
+    };
+    write (3);
+    CHECK (tap->position() == 0); // nobody looks
+    tap->setWatched (true);
+    n = 0;
+    write (2);
+    tap->read (tap->position(), left, right);
+    CHECK (right.back() == 1999.0f && right[4096 - 2000] == 0.0f && right[4096 - 1999] == 1.0f && left[0] == 0.0f);
+    write (70); // more than it holds
+    tap->read (tap->position(), left, right);
+    CHECK (right.back() == 71999.0f && right.front() == 71999.0f - 4095.0f);
+
+    Spectrum spectrum;
+    std::vector<float> levels (Spectrum::kBins);
+    spectrum.analyse (left, levels);
+    CHECK_NEAR (levels[100], -6.02, 0.05);
+    CHECK (levels[50] < -100.0f && levels[1000] < -100.0f && levels[0] < -100.0f);
 }

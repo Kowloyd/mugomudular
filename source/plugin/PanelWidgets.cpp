@@ -31,6 +31,35 @@ juce::Label* PanelLookAndFeel::createSliderTextBox (juce::Slider& slider)
     return label;
 }
 
+juce::Font PanelLookAndFeel::getTextButtonFont (juce::TextButton&, int height)
+{
+    return juce::FontOptions (juce::jmin (13.0f, static_cast<float> (height) * 0.58f));
+}
+
+void PanelSlider::mouseDown (const juce::MouseEvent& e)
+{
+    if (! isSwitch() || e.mods.isPopupMenu())
+        juce::Slider::mouseDown (e);
+    else if (isEnabled())
+    {
+        // As one gesture, so that the host records and undoes it as such.
+        const juce::Slider::ScopedDragNotification gesture (*this);
+        setValue (getValue() < 0.5 * (getMinimum() + getMaximum()) ? getMaximum() : getMinimum(), juce::sendNotificationSync);
+    }
+}
+
+void PanelSlider::mouseDrag (const juce::MouseEvent& e)
+{
+    if (! isSwitch())
+        juce::Slider::mouseDrag (e);
+}
+
+void PanelSlider::mouseUp (const juce::MouseEvent& e)
+{
+    if (! isSwitch())
+        juce::Slider::mouseUp (e);
+}
+
 void PanelLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height, float position,
                                          float startAngle, float endAngle, juce::Slider& slider)
 {
@@ -38,6 +67,35 @@ void PanelLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const auto centre = area.getCentre();
     const auto outer  = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f;
     const auto radius = outer * 0.74f;
+
+    if (const auto* panelSlider = dynamic_cast<PanelSlider*> (&slider); panelSlider != nullptr && panelSlider->isSwitch())
+    {
+        // A bat-handle switch with a lamp above it.
+        const bool on    = position > 0.5f;
+        const auto unit  = juce::jmin (outer, 26.0f) / 26.0f;
+        const auto plate = juce::Rectangle<float> (24.0f, 34.0f) * unit;
+        const auto body  = plate.withCentre (centre.translated (0.0f, 4.0f * unit));
+        g.setGradientFill ({ juce::Colour (0xffa4a7aa), body.getX(), body.getY(), juce::Colour (0xff6c6f73), body.getX(), body.getBottom(), false });
+        g.fillRoundedRectangle (body, 3.0f * unit);
+        g.setColour (juce::Colour (0xff17181a));
+        g.fillEllipse (juce::Rectangle<float> (13.0f, 13.0f).withCentre ({}).transformedBy (juce::AffineTransform::scale (unit)).translated (body.getCentreX(), body.getCentreY()));
+        const auto tip = body.getCentre().translated (0.0f, (on ? -13.0f : 13.0f) * unit);
+        g.setColour (juce::Colours::black.withAlpha (0.4f));
+        g.drawLine ({ body.getCentre().translated (1.5f, 2.0f), tip.translated (1.5f, 2.0f) }, 7.0f * unit);
+        g.setColour (juce::Colour (0xffd8dadc));
+        g.drawLine ({ body.getCentre(), tip }, 6.0f * unit);
+        g.setColour (slider.hasKeyboardFocus (true) ? kTerracotta : juce::Colours::white);
+        g.fillEllipse (juce::Rectangle<float> (10.0f * unit, 10.0f * unit).withCentre (tip));
+        const auto lamp = juce::Rectangle<float> (7.0f * unit, 7.0f * unit).withCentre ({ body.getCentreX(), body.getY() - 6.0f * unit });
+        if (on)
+        {
+            g.setColour (juce::Colour (0x40ff9a3c));
+            g.fillEllipse (lamp.expanded (3.0f * unit));
+        }
+        g.setColour (juce::Colour (on ? 0xffff9a3c : 0xff4a3020));
+        g.fillEllipse (lamp);
+        return;
+    }
 
     // Scale marks: one per position for switches, eleven for everything else.
     const auto positions = slider.getInterval() >= 1.0

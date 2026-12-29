@@ -25,12 +25,16 @@ juce_add_plugin(MoogModular
     COPY_PLUGIN_AFTER_BUILD     FALSE)
 
 target_sources(MoogModular PRIVATE
+    CabinetView.cpp
+    CabinetView.h
     EffectsView.cpp
     EffectsView.h
     HostParameters.cpp
     HostParameters.h
     ModulationView.cpp
     ModulationView.h
+    ModuleKnob.cpp
+    ModuleKnob.h
     PanelWidgets.cpp
     PanelWidgets.h
     PatchView.cpp
@@ -44,6 +48,8 @@ target_sources(MoogModular PRIVATE
     PresetView.cpp
     PresetView.h
     ScreenKeyboard.h
+    ScopeView.cpp
+    ScopeView.h
     SequencerView.cpp
     SequencerView.h
     StateMigration.h)
@@ -63,6 +69,6 @@ target_link_libraries(MoogModular
         juce::juce_recommended_lto_flags)
 
 if(NOT MSVC)
-    set_source_files_properties(EffectsView.cpp HostParameters.cpp ModulationView.cpp PanelWidgets.cpp PatchView.cpp PresetManager.cpp PresetView.cpp SequencerView.cpp PluginEditor.cpp PluginProcessor.cpp
+    set_source_files_properties(CabinetView.cpp EffectsView.cpp HostParameters.cpp ModulationView.cpp ModuleKnob.cpp PanelWidgets.cpp PatchView.cpp PresetManager.cpp PresetView.cpp ScopeView.cpp SequencerView.cpp PluginEditor.cpp PluginProcessor.cpp
         PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wshadow")
 endif()

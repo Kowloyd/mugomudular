@@ -1,7 +1,7 @@
 # Architecture
 
 This document fixes the decisions that later phases depend on. Items marked
-**[P1]** to **[P8]** exist in the code today. Everything else names the phase that builds it.
+**[P1]** to **[P9]** exist in the code today. Everything else names the phase that builds it.
 
 ## 1. Layers
 
@@ -90,7 +90,7 @@ voices -> dip (hides a change of patch) -> effects, in the order of nine places 
 | Macro assignments | message -> audio | whole new object, lock-free handover **[P7]** |
 | Patch graph | message -> audio | immutable compiled plan, atomic pointer swap **[P4]** |
 | Retired plans | audio -> message | lock-free list; freed off the audio thread **[P4]** |
-| Scope and analyser data | audio -> GUI | lock-free ring, overwrites when full (P9) |
+| Scope and analyser data | audio -> GUI | lock-free ring, overwrites when full; only while watched **[P9]** |
 
 `prepare()` may allocate. Nothing reachable from `process()` may allocate, lock, block
 or throw. A test replaces the global allocator and fails on a single allocation. The exception is the host's own MIDI
@@ -209,6 +209,14 @@ beside the parameters as versioned text, one statement per line **[P4]**, and so
   else in the other sound fades out and in around that point. If both patches do not fit into the cabinet together, the
   patch changes over half way.
 * A and B are the two ends of that one control. A project stores both, and the position.
+
+### The cabinet [P9]
+
+* `CabinetLayout` (core) says which module stands where: rows without gaps, so that panels never overlap. It has no influence on
+  the sound, is saved with the project, and adapts itself to any patch.
+* `CabinetCanvas` handles the mouse for all panels, because cables and moving modules cross their borders. A connection is tried
+  with `validate()` before it is offered. Every edit is a whole new `Patch`, given to the engine and to the undo history.
+* Panels are kept as pictures and redrawn only when they change; cables lie on a transparent sheet in front of them.
 
 ## 10. Points in the specification that need care
 

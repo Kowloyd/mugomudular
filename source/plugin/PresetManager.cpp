@@ -192,7 +192,7 @@ std::string PresetManager::saveAs (const std::string& name, const std::string& c
     return problem;
 }
 
-std::string PresetManager::rename (const std::string& id, const std::string& name)
+std::string PresetManager::rename (std::string id, const std::string& name)
 {
     const juce::ScopedLock lock (lock_);
     std::string newId;
@@ -208,7 +208,7 @@ std::string PresetManager::rename (const std::string& id, const std::string& nam
     return problem;
 }
 
-std::string PresetManager::remove (const std::string& id)
+std::string PresetManager::remove (std::string id)
 {
     const juce::ScopedLock lock (lock_);
     const auto problem = library_.remove (id);

@@ -20,6 +20,8 @@ configure_file(presets/Factory.cpp.in "${CMAKE_CURRENT_BINARY_DIR}/Factory.cpp" 
 
 # The instrument itself. This target must never link JUCE or include a GUI header.
 add_library(mm_core STATIC
+    analysis/AudioTap.h
+    analysis/Spectrum.h
     base/FastMath.h
     base/Handover.h
     base/Math.h
@@ -62,6 +64,8 @@ add_library(mm_core STATIC
     engine/PolyEngine.cpp
     engine/Voice.cpp
     engine/Voice.h
+    graph/CabinetLayout.cpp
+    graph/CabinetLayout.h
     graph/Module.h
     graph/ModuleRegistry.cpp
     graph/ModuleRegistry.h

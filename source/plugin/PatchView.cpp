@@ -19,80 +19,14 @@ namespace
     juce::String upper (std::string_view s) { return toJuce (s).toUpperCase(); }
 }
 
-juce::String moduleTitle (const Patch&, std::string_view module)
-{
-    if (module == "filter")
-        return "904 FILTER";
-    if (module == "bank")
-        return "914 BANK";
-    if (module == "amp")
-        return "AMPLIFIER";
-    auto name = upper (module);
-    for (const auto* prefix : { "VCO", "ENV", "LFO" })
-        if (findRackModule (module) != nullptr && name.startsWith (prefix) && name.length() == 4)
-            return juce::String (prefix) + " " + name.substring (3);
-    return name;
-}
-
-juce::String jackTitle (const Patch& patch, const Jack& jack, bool isOutput)
-{
-    auto port = toJuce (jack.port);
-    if (const auto* type = patch.typeOf (jack.module))
-    {
-        if (isOutput)
-        {
-            if (const auto i = findOutput (*type, jack.port))
-                port = toJuce (type->info->outputs[*i].name);
-        }
-        else if (const auto i = findInput (*type, jack.port))
-        {
-            port = toJuce (type->info->inputs[*i].name);
-        }
-    }
-    return moduleTitle (patch, jack.module) + ": " + port;
-}
-
 //==============================================================================
 AddedModulePanel::AddedModulePanel (PluginProcessor& processor, const PatchModule& module, bool isBypassed)
     : processor_ (processor), id_ (module.id), type_ (*findModuleType (module.type))
 {
     for (std::size_t i = 0; i < type_.parameters.size(); ++i)
     {
-        const auto& spec = specOf (type_.parameters[i]);
-        auto& knob       = *knobs_.emplace_back (std::make_unique<Knob>());
-        knob.control     = module.controls[i];
-
-        knob.caption.setText (toJuce (type_.parameters[i].name).toUpperCase(), juce::dontSendNotification);
-        knob.caption.setJustificationType (juce::Justification::centred);
-        knob.caption.setFont (juce::FontOptions (10.5f, juce::Font::bold));
-        knob.caption.setMinimumHorizontalScale (0.7f);
-        knob.caption.setBorderSize ({ 0, 0, 0, 0 });
-        knob.caption.setInterceptsMouseClicks (false, false);
-        addAndMakeVisible (knob.caption);
-
-        auto& slider = knob.slider;
-        slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 62, 13);
-        slider.setNormalisableRange ({ spec.min, spec.max,
-            [&spec] (double, double, double n) { return static_cast<double> (fromNormalised (spec, static_cast<float> (n))); },
-            [&spec] (double, double, double v) { return static_cast<double> (toNormalised (spec, static_cast<float> (v))); },
-            [&spec] (double, double, double v) { return static_cast<double> (sanitise (spec, static_cast<float> (v))); } });
-        slider.textFromValueFunction = [&spec] (double v) { return toJuce (toText (spec, static_cast<float> (v))); };
-        slider.valueFromTextFunction = [&spec] (const juce::String& t) { return static_cast<double> (fromText (spec, t.toStdString())); };
-        slider.setValue (static_cast<double> (module.values[i]), juce::dontSendNotification);
-        slider.setDoubleClickReturnValue (true, static_cast<double> (spec.def));
-        slider.setPopupMenuEnabled (false);
-        slider.updateText();
-        slider.addMouseListener (this, true);
-        slider.onValueChange = [this, i, &spec]
-        {
-            const auto value = static_cast<float> (knobs_[i]->slider.getValue());
-            if (auto* parameter = controlParameter (knobs_[i]->control))
-                parameter->setValueNotifyingHost (toNormalised (spec, value));
-            else
-                processor_.setModuleValue (id_, i, value);
-        };
-        addAndMakeVisible (slider);
+        knobs_.push_back (std::make_unique<ModuleKnob> (processor, module, i));
+        addAndMakeVisible (*knobs_.back());
     }
 
     bypass_.setToggleState (isBypassed, juce::dontSendNotification);
@@ -129,67 +63,10 @@ AddedModulePanel::AddedModulePanel (PluginProcessor& processor, const PatchModul
     startTimerHz (15);
 }
 
-juce::RangedAudioParameter* AddedModulePanel::controlParameter (int slot) const
-{
-    if (slot < 0)
-        return nullptr;
-    return processor_.hostParameters().getParameter (toJuce (specFor (controlParam (static_cast<std::size_t> (slot))).id));
-}
-
-/** Knobs under a patch control follow the host. */
 void AddedModulePanel::timerCallback()
 {
-    for (std::size_t i = 0; i < knobs_.size(); ++i)
-        if (const auto* parameter = controlParameter (knobs_[i]->control))
-            if (! knobs_[i]->slider.isMouseButtonDown())
-                knobs_[i]->slider.setValue (static_cast<double> (fromNormalised (specOf (type_.parameters[i]), parameter->getValue())),
-                                            juce::dontSendNotification);
-}
-
-void AddedModulePanel::mouseDown (const juce::MouseEvent& e)
-{
-    if (! e.mods.isPopupMenu())
-        return;
-    for (std::size_t i = 0; i < knobs_.size(); ++i)
-        if (e.originalComponent == &knobs_[i]->slider || knobs_[i]->slider.isParentOf (e.originalComponent))
-            showControlMenu (i);
-}
-
-void AddedModulePanel::showControlMenu (std::size_t index)
-{
-    const auto patch   = processor_.engine().patch();
-    const auto current = knobs_[index]->control;
-    juce::PopupMenu menu;
-    menu.addSectionHeader ("Automate " + toJuce (type_.parameters[index].name) + " with");
-    menu.addItem (1, "Nothing", true, current < 0);
-    for (std::size_t slot = 0; slot < kNumPatchControls; ++slot)
-    {
-        juce::String user;
-        for (const auto& m : patch.modules)
-            for (std::size_t i = 0; i < m.controls.size(); ++i)
-                if (m.controls[i] == static_cast<int> (slot))
-                    user = "   (" + moduleTitle (patch, m.id) + ")";
-        menu.addItem (static_cast<int> (slot) + 2, "Patch Control " + juce::String (slot + 1) + user, true, current == static_cast<int> (slot));
-    }
-
-    menu.showMenuAsync ({}, [safe = juce::Component::SafePointer<AddedModulePanel> (this), index] (int choice)
-    {
-        if (safe == nullptr || choice == 0)
-            return;
-        auto edited = safe->processor_.engine().patch();
-        auto* const m = edited.findModule (safe->id_);
-        if (m == nullptr)
-            return;
-
-        // The sound stays the same: the control starts at the knob's position, and the other way round.
-        const auto value = static_cast<float> (safe->knobs_[index]->slider.getValue());
-        const auto& spec = specOf (safe->type_.parameters[index]);
-        m->controls[index] = choice - 2;
-        m->values[index]   = value;
-        if (auto* parameter = safe->controlParameter (choice - 2))
-            parameter->setValueNotifyingHost (toNormalised (spec, value));
-        (void) safe->processor_.editPatch (edited);
-    });
+    for (auto& knob : knobs_)
+        knob->follow();
 }
 
 int AddedModulePanel::preferredHeight() const noexcept
@@ -209,14 +86,6 @@ void AddedModulePanel::paint (juce::Graphics& g)
     g.drawText (upper (id_) + "   " + toJuce (type_.info->name), 10, 0, getWidth() - 235, kHeader, juce::Justification::centredLeft);
     g.setColour (kAccent);
     g.fillRect (8, kHeader - 2, getWidth() - 16, 1);
-
-    g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
-    for (const auto& knob : knobs_)
-        if (knob->control >= 0)
-        {
-            g.setColour (kLamp);
-            g.drawText ("C" + juce::String (knob->control + 1), knob->caption.getBounds().translated (0, 12).withWidth (22), juce::Justification::centred);
-        }
 }
 
 void AddedModulePanel::resized()
@@ -229,8 +98,7 @@ void AddedModulePanel::resized()
     {
         juce::Rectangle<int> cell (grid.getX() + static_cast<int> (i) % kColumns * grid.getWidth() / kColumns,
                                    grid.getY() + static_cast<int> (i) / kColumns * kKnobHeight, grid.getWidth() / kColumns, kKnobHeight - 2);
-        knobs_[i]->caption.setBounds (cell.removeFromTop (13));
-        knobs_[i]->slider.setBounds (cell);
+        knobs_[i]->setBounds (cell);
     }
 }
 

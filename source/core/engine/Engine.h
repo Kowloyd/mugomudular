@@ -95,6 +95,8 @@ public:
 
     /** Highest absolute output level since the previous call. */
     [[nodiscard]] float takePeak() noexcept { return peak_.exchange (0.0f, std::memory_order_relaxed); }
+    /** The limiter's lowest gain since the previous call; 1 if it had nothing to do. */
+    [[nodiscard]] float takeLimiterGain() noexcept { return limiterGain_.exchange (1.0f, std::memory_order_relaxed); }
     [[nodiscard]] bool isGateOpen() const noexcept { return gateOpen_.load (std::memory_order_relaxed); }
 
     /** One bit per sounding voice. */
@@ -184,6 +186,7 @@ private:
     bool limits_ = true;
     Buffer left_ {}, right_ {}, external_ {};
     std::atomic<float> peak_ { 0.0f };
+    std::atomic<float> limiterGain_ { 1.0f };
     std::atomic<bool> gateOpen_ { false };
     std::atomic<std::uint32_t> active_ { 0 };
     std::atomic<std::uint32_t> faults_ { 0 };

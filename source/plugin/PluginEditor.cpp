@@ -70,7 +70,7 @@ void PluginEditor::Cabinet::paint (juce::Graphics& g)
 }
 
 PluginEditor::PluginEditor (PluginProcessor& p)
-    : AudioProcessorEditor (p), status_ (p), modulationView_ (p.hostParameters()), sequencerView_ (p), effectsView_ (p.hostParameters()), patchView_ (p), presetView_ (p),
+    : AudioProcessorEditor (p), status_ (p), modulationView_ (p.hostParameters()), sequencerView_ (p), effectsView_ (p.hostParameters()), cabinetView_ (p), scopeView_ (p), presetView_ (p),
       presetStrip_ (p, [this] { return presetView_.shownIds(); }),
       keyboardView_ (p.keyboard().state(), juce::MidiKeyboardComponent::horizontalKeyboard)
 {
@@ -147,39 +147,42 @@ PluginEditor::PluginEditor (PluginProcessor& p)
     cabinet_.addChildComponent (modulationView_);
     cabinet_.addChildComponent (sequencerView_);
     cabinet_.addChildComponent (effectsView_);
-    cabinet_.addChildComponent (patchView_);
+    cabinet_.addChildComponent (cabinetView_);
+    cabinet_.addChildComponent (scopeView_);
     cabinet_.addChildComponent (presetView_);
     cabinet_.addAndMakeVisible (presetStrip_);
     presetStrip_.onOpen = [this] { showPresets_.setToggleState (true, juce::sendNotificationSync); };
 
-    // Six pages, one of them always chosen. The panel lies underneath the others.
-    for (auto* button : { &showPanel_, &showPresets_, &showModulation_, &showSequencer_, &showEffects_, &showPatch_ })
+    // Seven pages, one of them always chosen. The panel lies underneath the others.
+    for (auto* button : { &showPanel_, &showCabinet_, &showPresets_, &showModulation_, &showSequencer_, &showEffects_, &showScope_ })
     {
         button->setClickingTogglesState (true);
         button->setRadioGroupId (1);
         button->setColour (juce::TextButton::buttonOnColourId, kTerracotta);
-        button->onClick = [this]
+        button->onClick = [this, button, &p]
         {
+            if (button->getToggleState())
+                p.viewState.page = pageNumber (*button);
             presetView_.setVisible (showPresets_.getToggleState());
             modulationView_.setVisible (showModulation_.getToggleState());
             sequencerView_.setVisible (showSequencer_.getToggleState());
             effectsView_.setVisible (showEffects_.getToggleState());
-            patchView_.setVisible (showPatch_.getToggleState());
+            cabinetView_.setVisible (showCabinet_.getToggleState());
+            scopeView_.setVisible (showScope_.getToggleState());
         };
         cabinet_.addAndMakeVisible (*button);
     }
-    showPanel_.setToggleState (true, juce::dontSendNotification);
     addAndMakeVisible (cabinet_);
 
     cabinet_.setSize (kWidth, kHeight);
     presetStrip_.setBounds (180, 9, 250, kHeaderHeight - 18);
     int buttonX = 440;
-    for (auto* button : { &showPanel_, &showPresets_, &showModulation_, &showSequencer_, &showEffects_, &showPatch_ })
+    for (auto* button : { &showPanel_, &showCabinet_, &showPresets_, &showModulation_, &showSequencer_, &showEffects_, &showScope_ })
     {
-        button->setBounds (buttonX, 9, 94, kHeaderHeight - 18);
-        buttonX += 98;
+        button->setBounds (buttonX, 9, 82, kHeaderHeight - 18);
+        buttonX += 85;
     }
-    for (auto* page : std::initializer_list<juce::Component*> { &presetView_, &modulationView_, &sequencerView_, &effectsView_, &patchView_ })
+    for (auto* page : std::initializer_list<juce::Component*> { &presetView_, &modulationView_, &sequencerView_, &effectsView_, &cabinetView_, &scopeView_ })
         page->setBounds (kMargin, kHeaderHeight, kWidth - 2 * kMargin, 3 * (kRowHeight + kGap) + kLowRowHeight);
     status_.setBounds (kWidth - 370 - kMargin, 0, 370, kHeaderHeight);
     keyboardView_.setBounds (kMargin, kHeight - kKeyboardHeight - kMargin, kWidth - 2 * kMargin, kKeyboardHeight);
@@ -207,6 +210,17 @@ PluginEditor::PluginEditor (PluginProcessor& p)
     getConstrainer()->setFixedAspectRatio (static_cast<double> (kWidth) / kHeight);
     setResizeLimits (kWidth * 55 / 100, kHeight * 55 / 100, kWidth * 2, kHeight * 2);
     setSize (kWidth * 80 / 100, kHeight * 80 / 100);
+
+    // Where the user was when the window was closed. Last, because the cabinet fits itself into its space.
+    for (auto* button : { &showPanel_, &showCabinet_, &showPresets_, &showModulation_, &showSequencer_, &showEffects_, &showScope_ })
+        if (pageNumber (*button) == p.viewState.page)
+            button->setToggleState (true, juce::sendNotificationSync);
+}
+
+int PluginEditor::pageNumber (const juce::TextButton& button) const
+{
+    const std::array<const juce::TextButton*, 7> pages { &showPanel_, &showCabinet_, &showPresets_, &showModulation_, &showSequencer_, &showEffects_, &showScope_ };
+    return static_cast<int> (std::find (pages.begin(), pages.end(), &button) - pages.begin());
 }
 
 PluginEditor::~PluginEditor()

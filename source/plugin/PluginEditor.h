@@ -3,9 +3,10 @@
 #include "EffectsView.h"
 #include "ModulationView.h"
 #include "PanelWidgets.h"
-#include "PatchView.h"
+#include "CabinetView.h"
 #include "PluginProcessor.h"
 #include "PresetView.h"
+#include "ScopeView.h"
 #include "SequencerView.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -32,7 +33,7 @@ private:
     bool lit_ = false;
 };
 
-/** The rack's front panels, every parameter in signal order, and five more pages: presets, modulation, sequencer, effects and patch. It is laid out
+/** The rack's front panels, every parameter in signal order, and six more pages: presets, modulation, sequencer, effects, cabinet and scope. It is laid out
     once at a design size and scaled as a whole. Phase 9 replaces it with the modular cabinet. */
 class PluginEditor final : public juce::AudioProcessorEditor
 {
@@ -44,6 +45,7 @@ public:
     void resized() override;
 
 private:
+    [[nodiscard]] int pageNumber (const juce::TextButton&) const;
     struct Cabinet final : public juce::Component
     {
         void paint (juce::Graphics&) override;
@@ -56,10 +58,12 @@ private:
     ModulationView modulationView_;
     SequencerView sequencerView_;
     EffectsView effectsView_;
-    PatchView patchView_;
+    CabinetView cabinetView_;
+    ScopeView scopeView_;
     PresetView presetView_;
     PresetStrip presetStrip_;
-    juce::TextButton showPanel_ { "PANEL" }, showPresets_ { "PRESETS" }, showModulation_ { "MODULATION" }, showSequencer_ { "SEQUENCER" }, showEffects_ { "EFFECTS" }, showPatch_ { "PATCH" };
+    juce::TooltipWindow tooltips_ { this, 900 };
+    juce::TextButton showPanel_ { "PANEL" }, showPresets_ { "PRESETS" }, showModulation_ { "MODULATION" }, showSequencer_ { "SEQUENCER" }, showEffects_ { "EFFECTS" }, showCabinet_ { "CABINET" }, showScope_ { "SCOPE" };
     juce::MidiKeyboardComponent keyboardView_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)

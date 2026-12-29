@@ -18,6 +18,17 @@ public:
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float position,
                            float startAngle, float endAngle, juce::Slider&) override;
     juce::Label* createSliderTextBox (juce::Slider&) override;
+    juce::Font getTextButtonFont (juce::TextButton&, int height) override;
+};
+
+/** A knob, or a toggle switch if there are only two positions: then a click throws it. */
+class PanelSlider final : public juce::Slider
+{
+public:
+    [[nodiscard]] bool isSwitch() const { return juce::exactlyEqual (getInterval(), 1.0) && juce::exactlyEqual (getMaximum() - getMinimum(), 1.0); }
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
 };
 
 /** One labelled knob bound to one parameter. Stepped parameters use it too, as rotary switches. */
@@ -25,12 +36,13 @@ class ParameterKnob final : public juce::Component
 {
 public:
     ParameterKnob (juce::AudioProcessorValueTreeState&, ParamId, const juce::String& caption);
+    [[nodiscard]] juce::Slider& slider() noexcept { return slider_; }
     void setCaption (const juce::String& caption) { caption_.setText (caption, juce::dontSendNotification); }
     void resized() override;
 
 private:
     juce::Label caption_;
-    juce::Slider slider_;
+    PanelSlider slider_;
     juce::AudioProcessorValueTreeState::SliderAttachment attachment_;
 };
 

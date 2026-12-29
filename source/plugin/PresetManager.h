@@ -42,8 +42,8 @@ public:
     void loadInit();
     std::string save();
     std::string saveAs (const std::string& name, const std::string& category, const std::string& tags, const std::string& description);
-    std::string rename (const std::string& id, const std::string& name);
-    std::string remove (const std::string& id);
+    std::string rename (std::string id, const std::string& name); // copies, because the ID may belong to the list that changes
+    std::string remove (std::string id);
 
     /** The next or previous of a list of IDs, going round. */
     void step (const std::vector<std::string>& ids, int direction);
