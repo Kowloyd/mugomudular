@@ -1,7 +1,7 @@
 # Architecture
 
 This document fixes the decisions that later phases depend on. Items marked
-**[P1]** to **[P4]** exist in the code today. Everything else names the phase that builds it.
+**[P1]** to **[P5]** exist in the code today. Everything else names the phase that builds it.
 
 ## 1. Layers
 
@@ -95,7 +95,15 @@ signal fires when that signal rises through one half; a gate input is open at on
 **When does a voice end?** When its gate is closed and it has been silent for 10 ms, whatever the patch. A drone that
 ignores the gate keeps its voice until it is stolen or all sound is switched off.
 
-*Still to come:* modules that exist once for all voices (P5, with the free LFO and the clock) and drawn cables (P9).
+**Shared modules [P5].** A free LFO, a clock, or any added module marked *shared* exists once for all voices. Shared modules
+are computed first, and the voices read their buffers. They hear only each other and the *controls* module (any key, wheel,
+pressure, bend, pedal), because a signal that differs from voice to voice has no single value to give them. The matrix
+works on both sides: once per voice, and once more for the shared modules it steers.
+
+**The matrix is a module** with ordinary jacks. Its sixteen slots route sources to destinations inside it, and the classic
+patch wires the jacks to what their names say. Unused slots, sources and destinations are not computed.
+
+*Still to come:* drawn cables (P9).
 
 ## 6. Parameters
 

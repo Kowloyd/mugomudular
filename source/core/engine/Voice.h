@@ -55,7 +55,7 @@ private:
     using Buffer = std::array<double, static_cast<std::size_t> (kMaxModuleFrames)>;
 
     [[nodiscard]] KeyboardModule& keyboard() noexcept { return program_->keyboard (index_); }
-    void wake (std::uint64_t now) noexcept;
+    void wake (std::uint64_t now, int at) noexcept;
 
     std::size_t index_;
     PatchProgram* program_ = nullptr;

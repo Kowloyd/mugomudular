@@ -13,7 +13,7 @@ namespace mm
 namespace
 {
     constexpr std::string_view kHeader = "moog-patch";
-    constexpr int kVersion = 1;
+    constexpr int kVersion = 2;
 
     std::string describe (const Cable& c)
     {
@@ -113,6 +113,48 @@ namespace
     }
 }
 
+namespace
+{
+    /** Cables of the modules that joined the cabinet with version 2 of the text form. */
+    void addModulationWiring (Patch& p)
+    {
+        const auto cable = [&] (const char* from, const char* out, const char* to, const char* in)
+        {
+            p.cables.push_back ({ { from, out }, { to, in }, 1.0f });
+        };
+
+        for (const auto* lfo : { "lfo1", "lfo2", "lfo3", "lfo4" })
+        {
+            cable ("keyboard", "trigger", lfo, "reset");
+            cable (lfo, "out", "matrix", lfo);
+        }
+        for (const auto* env : { "env1", "env2", "env3", "env4" })
+            cable (env, "out", "matrix", env);
+        for (const auto* port : { "velocity", "wheel", "pressure", "bend", "timbre", "pedal", "random" })
+            cable ("keyboard", port, "matrix", port);
+        cable ("keyboard", "pitch", "matrix", "key");
+        cable ("noise", "out", "matrix", "noise");
+
+        constexpr std::array<std::array<const char*, 2>, 4> vcos {{ { "vco1", "pitch1" }, { "vco2", "pitch2" }, { "vco3", "pitch3" }, { "vco4", "pitch4" } }};
+        for (const auto& [vco, own] : vcos)
+        {
+            cable ("matrix", "pitch", vco, "tune");
+            cable ("matrix", own, vco, "tune");
+            cable ("matrix", "width", vco, "width");
+        }
+        cable ("matrix", "cutoff", "filter", "cutoff");
+        cable ("matrix", "resonance", "filter", "resonance");
+        cable ("matrix", "drive", "filter", "drive");
+        cable ("matrix", "multi", "multimode", "cutoff");
+        cable ("matrix", "level", "amp", "level");
+        cable ("matrix", "pan", "output", "pan");
+        cable ("matrix", "rate1", "lfo1", "rate");
+        cable ("matrix", "rate2", "lfo2", "rate");
+        cable ("matrix", "rate3", "lfo3", "rate");
+        cable ("matrix", "rate4", "lfo4", "rate");
+    }
+}
+
 Patch Patch::classic()
 {
     Patch p;
@@ -172,6 +214,7 @@ Patch Patch::classic()
     cable ("env1", "out", "amp", "gain");
     cable ("vco3", "out", "amp", "mod");
     cable ("amp", "out", "output", "in");
+    addModulationWiring (p);
     return p;
 }
 
@@ -214,9 +257,9 @@ PatchModule* Patch::addModule (std::string_view typeId)
     while (typeOf (stem + std::to_string (number)) != nullptr)
         ++number;
 
-    PatchModule m { stem + std::to_string (number), std::string (typeId), {}, {} };
+    PatchModule m { stem + std::to_string (number), std::string (typeId), {}, {}, false };
     for (const auto& parameter : type->parameters)
-        m.values.push_back (specFor (parameter.spec).def);
+        m.values.push_back (specOf (parameter).def);
     m.controls.assign (type->parameters.size(), -1);
     modules.push_back (std::move (m));
     return &modules.back();
@@ -262,6 +305,9 @@ std::string toText (const Patch& patch)
                 out << "control " << m.id << ' ' << type->parameters[i].id << ' ' << m.controls[i] + 1 << '\n';
         }
     }
+    for (const auto& m : patch.modules)
+        if (m.shared)
+            out << "shared " << m.id << '\n';
     for (const auto& c : patch.cables)
         out << "cable " << c.from.module << ' ' << c.from.port << ' ' << c.to.module << ' ' << c.to.port << ' ' << c.gain << '\n';
     for (const auto& id : patch.bypassed)
@@ -298,11 +344,11 @@ bool fromText (std::string_view text, Patch& patch, std::vector<std::string>& pr
             if (words >> id >> typeId)
             {
                 understood = true;
-                PatchModule m { id, typeId, {}, {} };
+                PatchModule m { id, typeId, {}, {}, false };
                 if (const auto* type = findModuleType (typeId))
                 {
                     for (const auto& parameter : type->parameters)
-                        m.values.push_back (specFor (parameter.spec).def);
+                        m.values.push_back (specOf (parameter).def);
                     m.controls.assign (type->parameters.size(), -1);
                 }
                 result.modules.push_back (std::move (m));
@@ -319,7 +365,7 @@ bool fromText (std::string_view text, Patch& patch, std::vector<std::string>& pr
                         {
                             understood = true;
                             if (keyword == "value")
-                                m->values[*index] = sanitise (specFor (type->parameters[*index].spec), number);
+                                m->values[*index] = sanitise (specOf (type->parameters[*index]), number);
                             else if (number >= 1.0f && number <= static_cast<float> (kNumPatchControls))
                                 m->controls[*index] = static_cast<int> (number) - 1;
                         }
@@ -333,6 +379,11 @@ bool fromText (std::string_view text, Patch& patch, std::vector<std::string>& pr
                 result.cables.push_back (std::move (c));
             }
         }
+        else if (keyword == "shared" && words >> id)
+        {
+            if (auto* m = result.findModule (id))
+                understood = m->shared = true;
+        }
         else if (keyword == "bypass" && words >> id)
         {
             understood = true;
@@ -342,6 +393,10 @@ bool fromText (std::string_view text, Patch& patch, std::vector<std::string>& pr
         if (! understood)
             problems.push_back ("skipped: " + line);
     }
+
+    // Version 1 had no LFOs and no matrix, so it cannot have meant to leave them unconnected.
+    if (version < 2)
+        addModulationWiring (result);
 
     for (auto& problem : repair (result))
         problems.push_back (std::move (problem));

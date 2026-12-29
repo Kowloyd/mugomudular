@@ -20,6 +20,7 @@ namespace
         { "pwm.osc", "PWM Osc",   SignalType::audio },
         { "sync",    "Sync",      SignalType::trigger },
         { "reset",   "Reset",     SignalType::trigger },
+        { "width",   "Width",     SignalType::cv },
     }};
 
     constexpr std::array<PortInfo, VcoModule::numOutputs> kOutputs
@@ -213,6 +214,7 @@ void VcoModule::process (const ProcessArgs& args) noexcept
     const auto* linFm   = args.inputs[linFmIn];
     const auto* pwmEnv  = args.inputs[pwmEnvIn];
     const auto* pwmOsc  = args.inputs[pwmOscIn];
+    const auto* widthCv = args.inputs[widthIn];
     auto* const main    = args.outputs[mainOut];
 
     for (std::size_t i = 0; i < frames; ++i)
@@ -244,7 +246,8 @@ void VcoModule::process (const ProcessArgs& args) noexcept
         const auto envDepth = pwmEnv_.next();
         const auto oscDepth = pwmOsc_.next();
         widths_[i]    = width_.next() + (pwmEnv != nullptr ? envDepth * pwmEnv[i] : 0.0)
-                                      + (pwmOsc != nullptr ? oscDepth * pwmOsc[i] : 0.0);
+                                      + (pwmOsc != nullptr ? oscDepth * pwmOsc[i] : 0.0)
+                                      + (widthCv != nullptr ? widthCv[i] : 0.0);
     }
 
     VcoCore::Outputs coreOut {};

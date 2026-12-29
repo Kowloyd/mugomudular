@@ -34,7 +34,7 @@ namespace
         state->id   = id;
         state->type = &type;
         state->rack = rack;
-        for (std::size_t v = 0; v < kMaxVoices; ++v)
+        for (std::size_t v = 0; v < kNumInstances; ++v)
         {
             state->modules[v] = type.create (seedFor (v, rack != nullptr ? rack->seed : hash (id)));
             state->modules[v]->prepare (sampleRate);
@@ -82,6 +82,7 @@ PatchProgram::PatchProgram (const Patch& patch, const PatchProgram* previous, do
             states_.back()->values[i].store (m.values[i], std::memory_order_relaxed);
             nodes_.back().controls[i] = m.controls[i];
         }
+        nodes_.back().sharedByPatch = m.shared;
     }
 
     for (const auto& cable : patch.cables)
@@ -129,15 +130,29 @@ PatchProgram::PatchProgram (const Patch& patch, const PatchProgram* previous, do
                 link.toTrigger   = info.type == SignalType::trigger;
                 link.fromTrigger = nodes_[link.node].state->type->info->outputs[from].type == SignalType::trigger;
                 outputUsed_[link.output] = 1;
+
+                // A module that serves both sides hears, on the shared side, the controls in place of the keyboard.
+                link.sharedNode   = link.node;
+                link.sharedOutput = link.output;
+                if (nodes_[n].state->type->servesBoth && cables_[c].from.module == "keyboard")
+                    if (const auto common = findOutput (ControlsModule::type(), cables_[c].from.port))
+                    {
+                        link.sharedNode   = indexOfNode ("controls");
+                        link.sharedOutput = nodes_[link.sharedNode].firstOutput + *common;
+                        outputUsed_[link.sharedOutput] = 1;
+                    }
                 links_.push_back (link);
             }
             input.count = links_.size() - input.first;
         }
 
-    buildSchedule (patch);
+    buildSchedule();
 
-    needed_.assign (nodes_.size(), 0);
-    for (std::size_t v = 0; v < kMaxVoices; ++v)
+    for (auto& needed : needed_)
+        needed.assign (nodes_.size(), 0);
+    shared_.assign (nodes_.size(), 0);
+    sharedBefore_.assign (outputUsed_.size(), 0.0);
+    for (std::size_t v = 0; v < kNumInstances; ++v)
     {
         auto& m = memory_[v];
         m.buffers.assign (outputUsed_.size() * kFrames, 0.0);
@@ -146,16 +161,20 @@ PatchProgram::PatchProgram (const Patch& patch, const PatchProgram* previous, do
         m.lastInput.assign (links_.size(), 0.0);
         m.running.assign (nodes_.size(), 0);
         m.unneededFor.assign (nodes_.size(), 0);
+        if (v == kSharedInstance)
+            break;
         keyboards_[v] = static_cast<KeyboardModule*> (states_[indexOfNode ("keyboard")]->modules[v].get());
         externals_[v] = static_cast<ExternalModule*> (states_[indexOfNode ("external")]->modules[v].get());
     }
     outputNode_ = indexOfNode ("output");
+    controls_   = static_cast<ControlsModule*> (states_[indexOfNode ("controls")]->modules[kSharedInstance].get());
 }
 
 /** Groups the modules into loops (strongly connected components, after Tarjan) and puts the groups
-    into dependency order. Inside a loop, a depth-first search from its first module finds the cables
-    that lead back; these get the one-sample delay, and what is left has an order. */
-void PatchProgram::buildSchedule (const Patch&)
+    into dependency order. Modules within a loop are ordered so that few cables lead backwards, by the greedy
+    method of Eades, Lin and Smyth: sources first, sinks last, and otherwise the module that sends more than
+    it receives, or the first in the cabinet. The cables that still lead back get the one-sample delay. */
+void PatchProgram::buildSchedule()
 {
     const auto count = nodes_.size();
 
@@ -210,41 +229,66 @@ void PatchProgram::buildSchedule (const Patch&)
         if (index[n] < 0)
             connect (n);
 
-    std::vector<int> state (count, 0); // 0 new, 1 on the current path, 2 done
     for (auto& component : components)
     {
         std::sort (component.begin(), component.end());
-        std::vector<char> inside (count, 0);
+        std::vector<char> left (count, 0);
         for (const auto n : component)
-            inside[n] = 1;
+            left[n] = 1;
 
-        bool loops = false;
-        std::vector<std::size_t> finished;
-
-        // Forwards this time, so that the loop opens where it returns to its first module.
-        std::function<void (std::size_t)> walk = [&] (std::size_t n)
+        std::vector<std::size_t> head, tail; // the tail is built backwards
+        while (head.size() + tail.size() < component.size())
         {
-            state[n] = 1;
-            for (const auto target : component)
-                eachSource (target, [&] (Link& link)
+            std::vector<int> in (count, 0), out (count, 0);
+            for (const auto n : component)
+                if (left[n])
+                    eachSource (n, [&] (Link& link)
+                    {
+                        if (left[link.node] && link.node != n)
+                        {
+                            ++in[n];
+                            ++out[link.node];
+                        }
+                    });
+
+            auto chosen = count;
+            bool isSink = false;
+            for (const auto n : component)
+            {
+                if (! left[n])
+                    continue;
+                if (in[n] == 0 || out[n] == 0)
                 {
-                    if (link.node != n)
-                        return;
-                    if (state[target] == 1)
-                        link.delayed = loops = true;
-                    else if (state[target] == 0)
-                        walk (target);
-                });
-            state[n] = 2;
-            finished.push_back (n);
-        };
+                    chosen = n;
+                    isSink = in[n] != 0;
+                    break;
+                }
+                if (chosen == count || out[n] - in[n] > out[chosen] - in[chosen])
+                    chosen = n;
+            }
+            (isSink ? tail : head).push_back (chosen);
+            left[chosen] = 0;
+        }
+        head.insert (head.end(), tail.rbegin(), tail.rend());
+
+        std::vector<std::size_t> position (count, count);
+        for (std::size_t i = 0; i < head.size(); ++i)
+            position[head[i]] = i;
+        bool loops = false;
         for (const auto n : component)
-            if (state[n] == 0)
-                walk (n);
+            eachSource (n, [&] (Link& link)
+            {
+                if (position[link.node] < count && position[link.node] >= position[n])
+                    link.delayed = loops = true;
+            });
 
         groups_.push_back ({ order_.size(), component.size(), loops });
-        order_.insert (order_.end(), finished.rbegin(), finished.rend());
+        order_.insert (order_.end(), head.begin(), head.end());
     }
+
+    // Modules without inputs may run first, and the controls must: shared listeners hear them through
+    // cables that name the keyboard, which the order above knows nothing about.
+    std::stable_partition (groups_.begin(), groups_.end(), [this] (const Group& g) { return g.count == 1 && nodes_[order_[g.first]].numInputs == 0; });
 
     for (std::size_t n = 0; n < count; ++n)
         for (std::size_t i = 0; i < nodes_[n].numInputs; ++i)
@@ -287,12 +331,12 @@ void PatchProgram::apply (const std::array<float, kNumParams>& host, const Modul
             if (state.rack != nullptr)
             {
                 const auto id = rackParameter (*state.rack, i);
-                values[i]     = id ? host[indexOf (*id)] : specFor (params[i].spec).def;
+                values[i]     = id ? host[indexOf (*id)] : specOf (params[i]).def;
             }
             else if (node.controls[i] >= 0)
             {
                 const auto& control = host[indexOf (controlParam (static_cast<std::size_t> (node.controls[i])))];
-                values[i] = fromNormalised (specFor (params[i].spec), control / 100.0f);
+                values[i] = fromNormalised (specOf (params[i]), control / 100.0f);
             }
             else
             {
@@ -300,10 +344,7 @@ void PatchProgram::apply (const std::array<float, kNumParams>& host, const Modul
             }
         }
 
-        const auto& old = state.appliedContext;
-        const bool sameContext = old.character == context.character && old.jitter == context.jitter
-                              && old.keyReset == context.keyReset && old.oversampling == context.oversampling;
-        if (state.wasApplied && sameContext && values == state.applied)
+        if (state.wasApplied && state.appliedContext == context && values == state.applied)
             continue;
 
         for (auto& module : state.modules)
@@ -312,6 +353,9 @@ void PatchProgram::apply (const std::array<float, kNumParams>& host, const Modul
         state.appliedContext = context;
         state.wasApplied     = true;
     }
+
+    for (std::size_t n = 0; n < nodes_.size(); ++n)
+        shared_[n] = nodes_[n].sharedByPatch || nodes_[n].state->modules[0]->isShared();
     findNeeded();
 }
 
@@ -320,78 +364,108 @@ bool PatchProgram::isInputActive (const Node& node, std::size_t input) const noe
     return node.bypassed ? input == 0 : node.state->modules[0]->isInputActive (input);
 }
 
+/** Does this module exist on the given side? */
+bool PatchProgram::canServe (std::size_t node, bool toShared) const noexcept
+{
+    return toShared ? shared_[node] || nodes_[node].state->type->servesBoth : ! shared_[node];
+}
+
+/** Can this cable carry anything to a module on the given side, at the present settings? */
+bool PatchProgram::isLive (const Node& node, std::size_t input, const Link& link, bool forShared) const noexcept
+{
+    const auto source = forShared ? link.sharedNode : link.node;
+    if (! isInputActive (node, input) || (forShared && ! canServe (source, true)))
+        return false;
+    const auto& sender = nodes_[source];
+    const auto output  = (forShared ? link.sharedOutput : link.output) - sender.firstOutput;
+    return sender.bypassed ? output == 0 : sender.state->modules[0]->isOutputActive (output);
+}
+
 /** Works backwards from the output: a module is needed if it feeds an input in use of a needed module. */
 void PatchProgram::findNeeded() noexcept
 {
-    std::fill (needed_.begin(), needed_.end(), char { 0 });
-    needed_[outputNode_] = 1;
-    needed_[0]           = 1; // the keyboard keeps track of glide and gate
+    for (auto& needed : needed_)
+        std::fill (needed.begin(), needed.end(), char { 0 });
+    needed_[0][outputNode_] = 1;
+    needed_[0][0]           = 1; // the keyboard keeps track of glide and gate
 
     // Against the running order one pass settles everything outside loops; loops need a few more.
     for (bool changed = true; changed;)
     {
         changed = false;
         for (auto it = order_.rbegin(); it != order_.rend(); ++it)
-        {
-            if (! needed_[*it])
-                continue;
-            const auto& node = nodes_[*it];
-            for (std::size_t i = 0; i < node.numInputs; ++i)
+            for (const auto side : { std::size_t { 0 }, std::size_t { 1 } })
             {
-                const auto& input = inputs_[node.firstInput + i];
-                if (input.count == 0 || ! isInputActive (node, i))
+                if (! needed_[side][*it])
                     continue;
-                for (auto l = input.first; l < input.first + input.count; ++l)
-                    if (! needed_[links_[l].node])
-                        needed_[links_[l].node] = changed = true;
+                const auto& node = nodes_[*it];
+                for (std::size_t i = 0; i < node.numInputs; ++i)
+                {
+                    const auto& input = inputs_[node.firstInput + i];
+                    for (auto l = input.first; l < input.first + input.count; ++l)
+                    {
+                        if (! isLive (node, i, links_[l], side == 1))
+                            continue;
+                        const auto source     = side == 1 ? links_[l].sharedNode : links_[l].node;
+                        auto& needed          = needed_[side == 1 || shared_[source] ? 1 : 0][source];
+                        changed               = changed || ! needed;
+                        needed                = 1;
+                    }
+                }
             }
-        }
     }
 }
 
-void PatchProgram::takeOver (std::size_t voice, const PatchProgram& old, std::uint64_t now) noexcept
+void PatchProgram::takeOver (std::size_t instance, const PatchProgram& old, std::uint64_t now) noexcept
 {
-    auto& m = memory_[voice];
+    auto& m = memory_[instance];
     std::fill (m.lastInput.begin(), m.lastInput.end(), 1.0); // a signal that is already high is not an edge
     for (std::size_t n = 0; n < nodes_.size(); ++n)
         for (std::size_t o = 0; o < old.nodes_.size(); ++o)
             if (nodes_[n].state == old.nodes_[o].state)
             {
-                m.running[n]     = old.memory_[voice].running[o];
-                m.unneededFor[n] = old.memory_[voice].unneededFor[o];
+                m.running[n]     = old.memory_[instance].running[o];
+                m.unneededFor[n] = old.memory_[instance].unneededFor[o];
                 for (std::size_t k = 0; k < nodes_[n].numOutputs; ++k)
-                    m.previous[nodes_[n].firstOutput + k] = old.memory_[voice].previous[old.nodes_[o].firstOutput + k];
+                    m.previous[nodes_[n].firstOutput + k] = old.memory_[instance].previous[old.nodes_[o].firstOutput + k];
             }
-    wakeNeeded (voice, now);
+    if (instance == kSharedInstance)
+        sharedBefore_ = m.previous;
+    wakeNeeded (instance, now);
 }
 
-void PatchProgram::wake (std::size_t voice, std::uint64_t now) noexcept
+void PatchProgram::wake (std::size_t instance, std::uint64_t now) noexcept
 {
-    auto& m = memory_[voice];
+    auto& m            = memory_[instance];
+    const auto& needed = needed_[instance == kSharedInstance ? 1 : 0];
     std::fill (m.previous.begin(), m.previous.end(), 0.0);
     std::fill (m.lastInput.begin(), m.lastInput.end(), 0.0);
     std::fill (m.unneededFor.begin(), m.unneededFor.end(), 0);
+    if (instance == kSharedInstance)
+        std::fill (sharedBefore_.begin(), sharedBefore_.end(), 0.0);
     for (std::size_t n = 0; n < nodes_.size(); ++n)
     {
-        m.running[n] = needed_[n];
-        if (needed_[n])
-            nodes_[n].state->modules[voice]->wake (now);
+        m.running[n] = needed[n];
+        if (needed[n])
+            nodes_[n].state->modules[instance]->wake (now);
     }
     for (const auto& cable : cableStates_)
-        cable->smoothed[voice].snapTo (static_cast<double> (cable->gain.load (std::memory_order_relaxed)));
+        cable->smoothed[instance].snapTo (static_cast<double> (cable->gain.load (std::memory_order_relaxed)));
 }
 
-void PatchProgram::wakeNeeded (std::size_t voice, std::uint64_t now) noexcept
+void PatchProgram::wakeNeeded (std::size_t instance, std::uint64_t now) noexcept
 {
-    auto& m = memory_[voice];
+    auto& m            = memory_[instance];
+    const auto& needed = needed_[instance == kSharedInstance ? 1 : 0];
     for (std::size_t n = 0; n < nodes_.size(); ++n)
-        if (needed_[n])
+        if (needed[n])
         {
             m.unneededFor[n] = 0;
             if (! m.running[n])
             {
                 m.running[n] = 1;
-                nodes_[n].state->modules[voice]->wake (now);
+                nodes_[n].state->modules[instance]->wake (now);
+                nodes_[n].state->modules[instance]->joinLate();
             }
         }
 }
@@ -401,20 +475,53 @@ const double* PatchProgram::gather (std::size_t voice, std::size_t inputIndex, s
     auto& m           = memory_[voice];
     const auto& input = inputs_[inputIndex];
     auto* const mix   = m.mixes.data() + inputIndex * kFrames + at;
-    bool mixed        = false;
+    const bool isShared = voice == kSharedInstance;
+    bool mixed          = false;
+
+    // Where each cable's signal is, or null if it carries none at the moment.
+    const auto sourceOf = [&] (const Link& link) -> const double*
+    {
+        if (link.delayed && ! sampleWise)
+            return nullptr;
+        if (isShared)
+        {
+            if (! canServe (link.sharedNode, true) || ! m.running[link.sharedNode])
+                return nullptr;
+            return link.delayed ? &m.previous[link.sharedOutput] : m.buffers.data() + link.sharedOutput * kFrames + at;
+        }
+        if (! shared_[link.node])
+        {
+            if (! m.running[link.node])
+                return nullptr;
+            return link.delayed ? &m.previous[link.output] : m.buffers.data() + link.output * kFrames + at;
+        }
+
+        const auto& common = memory_[kSharedInstance];
+        if (! common.running[link.node])
+            return nullptr;
+        const auto* const buffer = common.buffers.data() + link.output * kFrames;
+        if (! sharedStandsStill_)
+            return buffer + sharedAt_ + at;
+        std::fill_n (standStill_.begin(), frames, link.fromTrigger ? 0.0 : sharedAt_ > 0 ? buffer[sharedAt_ - 1] : sharedBefore_[link.output]);
+        return standStill_.data();
+    };
+
+    std::size_t sounding = 0;
+    for (auto l = input.first; l < input.first + input.count && sounding < 2; ++l)
+        sounding += sourceOf (links_[l]) != nullptr ? 1u : 0u;
 
     for (auto l = input.first; l < input.first + input.count; ++l)
     {
-        const auto& link = links_[l];
-        if (! m.running[link.node] || (link.delayed && ! sampleWise))
+        const auto& link         = links_[l];
+        const auto* const source = sourceOf (link);
+        if (source == nullptr)
             continue;
 
-        const auto* const source = link.delayed ? &m.previous[link.output] : m.buffers.data() + link.output * kFrames + at;
         auto& gain = link.cable->smoothed[voice];
         gain.setTarget (static_cast<double> (link.cable->gain.load (std::memory_order_relaxed)));
 
         // The usual case, a single plain cable, costs nothing.
-        if (input.count == 1 && gain.isSettled() && gain.value() == 1.0 && link.toTrigger == link.fromTrigger)
+        if (sounding == 1 && source != standStill_.data() && gain.isSettled() && gain.value() == 1.0 && link.toTrigger == link.fromTrigger)
             return source;
 
         if (! mixed)
@@ -461,7 +568,7 @@ void PatchProgram::renderNode (std::size_t voice, std::size_t index, std::size_t
     if (! m.running[index])
         return;
 
-    if (! needed_[index])
+    if (! needed_[voice == kSharedInstance ? 1 : 0][index])
     {
         m.unneededFor[index] += static_cast<int> (frames);
         if (m.unneededFor[index] > stopAfter_)
@@ -501,41 +608,65 @@ void PatchProgram::renderNode (std::size_t voice, std::size_t index, std::size_t
             m.previous[node.firstOutput + o] = out[o][frames - 1];
 }
 
-bool PatchProgram::loopIsClosed (const Group& group) const noexcept
+bool PatchProgram::loopIsClosed (const Group& group, std::size_t instance) const noexcept
 {
+    const bool isShared = instance == kSharedInstance;
     for (auto k = group.first; k < group.first + group.count; ++k)
     {
         const auto& node = nodes_[order_[k]];
+        if (! memory_[instance].running[order_[k]])
+            continue;
         for (std::size_t i = 0; i < node.numInputs; ++i)
         {
             const auto& input = inputs_[node.firstInput + i];
             for (auto l = input.first; l < input.first + input.count; ++l)
-                if (links_[l].delayed && isInputActive (node, i))
+                if (links_[l].delayed && canServe (isShared ? links_[l].sharedNode : links_[l].node, isShared) && isLive (node, i, links_[l], isShared))
                     return true;
         }
     }
     return false;
 }
 
-void PatchProgram::render (std::size_t voice, const double* external, int numFrames) noexcept
+void PatchProgram::run (std::size_t instance, std::size_t frames) noexcept
 {
-    const auto frames = static_cast<std::size_t> (numFrames);
-    externals_[voice]->setSource (external);
-
     for (const auto& group : groups_)
     {
-        if (group.loops && loopIsClosed (group))
+        if (group.loops && loopIsClosed (group, instance))
         {
             for (std::size_t i = 0; i < frames; ++i)
                 for (auto k = group.first; k < group.first + group.count; ++k)
-                    renderNode (voice, order_[k], i, 1, true);
+                    renderNode (instance, order_[k], i, 1, true);
         }
         else
         {
             for (auto k = group.first; k < group.first + group.count; ++k)
-                renderNode (voice, order_[k], 0, frames, false);
+                renderNode (instance, order_[k], 0, frames, false);
         }
     }
+}
+
+void PatchProgram::renderShared (int numFrames) noexcept
+{
+    run (kSharedInstance, static_cast<std::size_t> (numFrames));
+}
+
+void PatchProgram::finishShared() noexcept
+{
+    sharedBefore_ = memory_[kSharedInstance].previous; // same size, so nothing is allocated
+}
+
+void PatchProgram::render (std::size_t voice, const double* external, int at, int numFrames) noexcept
+{
+    externals_[voice]->setSource (external);
+    sharedAt_ = static_cast<std::size_t> (at);
+    run (voice, static_cast<std::size_t> (numFrames));
+}
+
+void PatchProgram::renderAhead (std::size_t voice, int at, int numFrames) noexcept
+{
+    sharedStandsStill_ = true;
+    render (voice, nullptr, at, numFrames);
+    sharedStandsStill_ = false;
 }
 
 const double* PatchProgram::output (std::size_t voice, OutputModule::Input port, int numFrames) noexcept

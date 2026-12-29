@@ -18,6 +18,7 @@ struct NoteEvent
         polyPressure,     ///< value: 0..1, for `note`
         timbre,           ///< value: 0..1, controller 74, MPE's third dimension
         modWheel,         ///< value: 0..1
+        expressionPedal,  ///< value: 0..1, controller 11
         sustain,          ///< value: 0 or 1
         resetControllers,
         allNotesOff,      ///< release held notes normally

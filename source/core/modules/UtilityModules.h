@@ -3,6 +3,8 @@
 #include "dsp/Smoother.h"
 #include "graph/Module.h"
 
+#include <array>
+
 namespace mm
 {
 
@@ -15,6 +17,7 @@ public:
     [[nodiscard]] const ModuleInfo& info() const noexcept override;
     void prepare (double sampleRate) override;
     void reset() noexcept override;
+    void joinLate() noexcept override;
     void process (const ProcessArgs&) noexcept override;
     void apply (std::span<const float>, const ModuleContext&) noexcept override;
     [[nodiscard]] bool isInputActive (std::size_t) const noexcept override;
@@ -22,6 +25,28 @@ public:
 
 private:
     Smoother wheel_, pressure_;
+};
+
+/** The player's controls that belong to no single note. It exists once for all voices, so that shared
+    modules have something to respond to. */
+class ControlsModule final : public Module
+{
+public:
+    enum Output : std::size_t { triggerOut, gateOut, wheelOut, pressureOut, bendOut, pedalOut, numOutputs };
+
+    [[nodiscard]] const ModuleInfo& info() const noexcept override;
+    void prepare (double sampleRate) override;
+    void reset() noexcept override;
+    void process (const ProcessArgs&) noexcept override;
+    [[nodiscard]] bool isShared() const noexcept override { return true; }
+    static const ModuleType& type() noexcept;
+
+    void noteStarted() noexcept { trigger_ = true; }
+    void set (bool gateOpen, double wheel, double pressure, double bend, double pedal) noexcept;
+
+private:
+    bool trigger_ = false, gate_ = false;
+    std::array<Smoother, 4> smoothed_; ///< wheel, pressure, bend, pedal
 };
 
 /** The instrument's external audio input as a source of cables. */
@@ -43,7 +68,7 @@ private:
 class OutputModule final : public Module
 {
 public:
-    enum Input : std::size_t { mainIn, leftIn, rightIn, numInputs };
+    enum Input : std::size_t { mainIn, leftIn, rightIn, panIn, numInputs };
 
     [[nodiscard]] const ModuleInfo& info() const noexcept override;
     void prepare (double) override {}

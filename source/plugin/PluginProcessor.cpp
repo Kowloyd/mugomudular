@@ -13,7 +13,7 @@ namespace
     constexpr std::size_t kMaxEventsPerBlock = 4096;
     constexpr std::size_t kReservedForNoteOffs = 512;
 
-    constexpr int kStateVersion = 3;
+    constexpr int kStateVersion = 4;
     const juce::Identifier kStateTag { "MM_STATE" };
     const juce::Identifier kVersionAttribute { "version" };
     const juce::Identifier kParametersTag { "PARAMETERS" };
@@ -118,6 +118,7 @@ void PluginProcessor::collectEvents (const juce::MidiBuffer& midi, int numFrames
             switch (message.getControllerNumber())
             {
                 case 1:   as (Type::modWheel, value); break;
+                case 11:  as (Type::expressionPedal, value); break;
                 case 64:  as (Type::sustain, message.getControllerValue() >= 64 ? 1.0f : 0.0f); break;
                 case 74:  as (Type::timbre, value); break;
                 case 121: as (Type::resetControllers, 0.0f); break;
@@ -137,6 +138,13 @@ void PluginProcessor::processAny (juce::AudioBuffer<Sample>& buffer, juce::MidiB
 
     for (std::size_t i = 0; i < kNumParams; ++i)
         engine_.parameters().set (static_cast<ParamId> (i), hostValues_[i]->load (std::memory_order_relaxed));
+
+    double tempo = 0.0;
+    if (auto* const host = getPlayHead())
+        if (const auto position = host->getPosition())
+            if (const auto bpm = position->getBpm())
+                tempo = *bpm;
+    engine_.setHostTempo (tempo);
 
     engine_.process (buffer.getArrayOfReadPointers(), getTotalNumInputChannels(),
                      buffer.getArrayOfWritePointers(), getTotalNumOutputChannels(), frames,

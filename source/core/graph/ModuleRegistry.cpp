@@ -1,12 +1,17 @@
 #include "graph/ModuleRegistry.h"
 
+#include "modules/ClockModules.h"
 #include "modules/EnvelopeModule.h"
 #include "modules/FilterBankModule.h"
 #include "modules/KeyboardModule.h"
 #include "modules/LadderFilterModule.h"
+#include "modules/LfoModule.h"
+#include "modules/MatrixModule.h"
 #include "modules/MixerModule.h"
+#include "modules/ModulationModules.h"
 #include "modules/MultimodeFilterModule.h"
 #include "modules/NoiseModule.h"
+#include "modules/StageEnvelopeModule.h"
 #include "modules/UtilityModules.h"
 #include "modules/VcaModule.h"
 #include "modules/VcoModule.h"
@@ -22,7 +27,9 @@ std::span<const ModuleType* const> moduleTypes() noexcept
     static const std::array types {
         &VcoModule::type(), &NoiseModule::type(), &MixerModule::type(), &LadderFilterModule::type(),
         &MultimodeFilterModule::type(), &FilterBankModule::type(), &VcaModule::type(), &EnvelopeModule::type(),
-        &VibratoModule::type(), &KeyboardModule::type(), &ExternalModule::type(), &OutputModule::type() };
+        &StageEnvelopeModule::type(), &LfoModule::type(), &RandomModule::type(), &SampleHoldModule::type(), &SlewModule::type(),
+        &AttenuverterModule::type(), &FollowerModule::type(), &ClockModule::type(), &ClockDividerModule::type(), &ClockMultiplierModule::type(),
+        &VibratoModule::type(), &MatrixModule::type(), &KeyboardModule::type(), &ControlsModule::type(), &ExternalModule::type(), &OutputModule::type() };
     return types;
 }
 
@@ -37,7 +44,7 @@ const ModuleType* findModuleType (std::string_view id) noexcept
 std::span<const RackModule> rackModules() noexcept
 {
     // The order decides where a feedback loop is opened: at its first module in this list.
-    static const std::array<RackModule, 18> rack
+    static const std::array<RackModule, 24> rack
     {{
         { "keyboard",  &KeyboardModule::type(),        0x20c,  0 },
         { "external",  &ExternalModule::type(),        0,      0 },
@@ -57,6 +64,12 @@ std::span<const RackModule> rackModules() noexcept
         { "bank",      &FilterBankModule::type(),      0,      0 },
         { "amp",       &VcaModule::type(),             0,      0 },
         { "output",    &OutputModule::type(),          0,      0 },
+        { "controls",  &ControlsModule::type(),        0,      0 },
+        { "lfo1",      &LfoModule::type(),             0x961a, 0 },
+        { "lfo2",      &LfoModule::type(),             0x961b, 1 },
+        { "lfo3",      &LfoModule::type(),             0x961c, 2 },
+        { "lfo4",      &LfoModule::type(),             0x961d, 3 },
+        { "matrix",    &MatrixModule::type(),          0,      0 },
     }};
     return rack;
 }
@@ -76,6 +89,9 @@ std::optional<ParamId> rackParameter (const RackModule& module, std::size_t para
 
     if (module.type == &EnvelopeModule::type())
         return static_cast<ParamId> (index + module.instance * kEnvParams);
+
+    if (module.type == &LfoModule::type())
+        return static_cast<ParamId> (index + module.instance * kLfoParams);
 
     if (module.type == &VcoModule::type())
     {

@@ -44,7 +44,7 @@ private:
     std::string id_;
     const ModuleType& type_;
     std::vector<std::unique_ptr<Knob>> knobs_;
-    juce::TextButton bypass_ { "BYPASS" }, remove_ { "REMOVE" };
+    juce::TextButton shared_ { "SHARED" }, bypass_ { "BYPASS" }, remove_ { "REMOVE" };
 };
 
 /** Working view of the patch as lists: every cable with its gain, and every added module.

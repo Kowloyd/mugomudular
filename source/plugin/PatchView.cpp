@@ -28,7 +28,7 @@ juce::String moduleTitle (const Patch&, std::string_view module)
     if (module == "amp")
         return "AMPLIFIER";
     auto name = upper (module);
-    for (const auto* prefix : { "VCO", "ENV" })
+    for (const auto* prefix : { "VCO", "ENV", "LFO" })
         if (findRackModule (module) != nullptr && name.startsWith (prefix) && name.length() == 4)
             return juce::String (prefix) + " " + name.substring (3);
     return name;
@@ -58,7 +58,7 @@ AddedModulePanel::AddedModulePanel (PluginProcessor& processor, const PatchModul
 {
     for (std::size_t i = 0; i < type_.parameters.size(); ++i)
     {
-        const auto& spec = specFor (type_.parameters[i].spec);
+        const auto& spec = specOf (type_.parameters[i]);
         auto& knob       = *knobs_.emplace_back (std::make_unique<Knob>());
         knob.control     = module.controls[i];
 
@@ -107,6 +107,17 @@ AddedModulePanel::AddedModulePanel (PluginProcessor& processor, const PatchModul
             patch.bypassed.push_back (id_);
         (void) processor_.editPatch (patch);
     };
+    shared_.setToggleState (module.shared, juce::dontSendNotification);
+    shared_.setColour (juce::TextButton::buttonOnColourId, kAccent);
+    shared_.setTooltip ("One module for all voices. It hears only other shared modules and the controls.");
+    shared_.onClick = [this]
+    {
+        auto patch = processor_.engine().patch();
+        if (auto* const m = patch.findModule (id_))
+            m->shared = ! m->shared;
+        (void) processor_.editPatch (patch);
+    };
+    addAndMakeVisible (shared_);
     remove_.onClick = [this]
     {
         auto patch = processor_.engine().patch();
@@ -131,7 +142,7 @@ void AddedModulePanel::timerCallback()
     for (std::size_t i = 0; i < knobs_.size(); ++i)
         if (const auto* parameter = controlParameter (knobs_[i]->control))
             if (! knobs_[i]->slider.isMouseButtonDown())
-                knobs_[i]->slider.setValue (static_cast<double> (fromNormalised (specFor (type_.parameters[i].spec), parameter->getValue())),
+                knobs_[i]->slider.setValue (static_cast<double> (fromNormalised (specOf (type_.parameters[i]), parameter->getValue())),
                                             juce::dontSendNotification);
 }
 
@@ -172,7 +183,7 @@ void AddedModulePanel::showControlMenu (std::size_t index)
 
         // The sound stays the same: the control starts at the knob's position, and the other way round.
         const auto value = static_cast<float> (safe->knobs_[index]->slider.getValue());
-        const auto& spec = specFor (safe->type_.parameters[index].spec);
+        const auto& spec = specOf (safe->type_.parameters[index]);
         m->controls[index] = choice - 2;
         m->values[index]   = value;
         if (auto* parameter = safe->controlParameter (choice - 2))
@@ -195,7 +206,7 @@ void AddedModulePanel::paint (juce::Graphics& g)
     g.drawRect (getLocalBounds());
     g.setColour (kText);
     g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
-    g.drawText (upper (id_) + "   " + toJuce (type_.info->name), 10, 0, getWidth() - 170, kHeader, juce::Justification::centredLeft);
+    g.drawText (upper (id_) + "   " + toJuce (type_.info->name), 10, 0, getWidth() - 235, kHeader, juce::Justification::centredLeft);
     g.setColour (kAccent);
     g.fillRect (8, kHeader - 2, getWidth() - 16, 1);
 
@@ -211,7 +222,8 @@ void AddedModulePanel::paint (juce::Graphics& g)
 void AddedModulePanel::resized()
 {
     remove_.setBounds (getWidth() - 72, 4, 64, 17);
-    bypass_.setBounds (getWidth() - 142, 4, 64, 17);
+    shared_.setBounds (getWidth() - 142, 4, 64, 17);
+    bypass_.setBounds (getWidth() - 212, 4, 64, 17);
     const auto grid = getLocalBounds().withTrimmedTop (kHeader).reduced (4, 0);
     for (std::size_t i = 0; i < knobs_.size(); ++i)
     {

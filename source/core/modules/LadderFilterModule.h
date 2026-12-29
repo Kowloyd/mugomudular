@@ -15,7 +15,7 @@ namespace mm
 class LadderFilterModule final : public Module
 {
 public:
-    enum Input : std::size_t { audioIn, pitchIn, cutoffIn, envIn, fmOscIn, fmNoiseIn, numInputs };
+    enum Input : std::size_t { audioIn, pitchIn, cutoffIn, envIn, fmOscIn, fmNoiseIn, resonanceIn, driveIn, numInputs };
     enum Output : std::size_t { audioOut, numOutputs };
     enum class Mode { lowPass, highPass, bandPass, bandReject };
 

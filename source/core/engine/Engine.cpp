@@ -82,6 +82,7 @@ void Engine::reset() noexcept
         mono_.clear();
     for (auto& voice : voices_)
         voice.reset(); // once more, now at its place in the stack
+    program_->wake (kSharedInstance, clock_);
     masterGain_.snapTo (masterGain_.target());
     peak_.store (0.0f, std::memory_order_relaxed);
     gateOpen_.store (false, std::memory_order_relaxed);
@@ -136,7 +137,7 @@ bool Engine::setModuleValue (std::string_view module, std::size_t parameter, flo
     auto* const m = patch_.findModule (module);
     if (m == nullptr || parameter >= m->values.size())
         return false;
-    value = sanitise (specFor (findModuleType (m->type)->parameters[parameter].spec), value);
+    value = sanitise (specOf (findModuleType (m->type)->parameters[parameter]), value);
     m->values[parameter] = value;
     if (latest_ != nullptr)
         if (auto* state = latest_->findNode (module))
@@ -182,11 +183,19 @@ void Engine::adoptPendingProgram() noexcept
     program_->apply (applied_, context_);
     for (auto& voice : voices_)
         voice.setProgram (program_, clock_);
+    program_->takeOver (kSharedInstance, *old, clock_);
 
     old->nextRetired = retired_.load (std::memory_order_relaxed);
     while (! retired_.compare_exchange_weak (old->nextRetired, old, std::memory_order_release, std::memory_order_relaxed))
     {
     }
+}
+
+void Engine::setHostTempo (double beatsPerMinute) noexcept
+{
+    const auto tempo = beatsPerMinute >= 1.0 && beatsPerMinute <= 1000.0 ? beatsPerMinute : 0.0;
+    applyAll_  = applyAll_ || tempo != hostTempo_;
+    hostTempo_ = tempo;
 }
 
 /** Deriving all settings costs far more than comparing the values, which rarely change. */
@@ -216,11 +225,13 @@ void Engine::applyParameters() noexcept
     context_.character    = value (ParamId::analogAmount) / 100.0;
     context_.jitter       = isOn (ParamId::analogJitter);
     context_.keyReset     = isOn (ParamId::keyReset);
+    context_.tempo        = hostTempo_ > 0.0 ? hostTempo_ : value (ParamId::tempo);
     context_.oversampling = 1 << index (ParamId::oversampling);
     program_->apply (applied_, context_);
     for (std::size_t i = 0; i < kMaxVoices; ++i)
         if (! voices_[i].isIdle())
             program_->wakeNeeded (i, clock_);
+    program_->wakeNeeded (kSharedInstance, clock_);
 
     controllers_.set ({ value (ParamId::pitchBendRange) / 12.0, value (ParamId::mpeBendRange) / 12.0, isOn (ParamId::mpeSwitch) });
 
@@ -270,6 +281,11 @@ void Engine::handle (const NoteEvent& e, std::uint64_t now) noexcept
         pass (poly_);
     else
         pass (mono_);
+
+    const auto shared = controllers_.global();
+    program_->controls().set (isPoly_ ? poly_.isGateOpen() : mono_.isGateOpen(), shared.wheel, shared.pressure, shared.bend, shared.pedal);
+    if (e.type == NoteEvent::Type::noteOn)
+        program_->controls().noteStarted();
 }
 
 template <typename Sample>
@@ -324,9 +340,11 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
 
         std::fill_n (left_.begin(), count, 0.0);
         std::fill_n (right_.begin(), count, 0.0);
+        program_->renderShared (frames);
         for (auto& voice : voices_)
             if (! voice.isIdle())
                 voice.renderAdding (numInputs > 0 ? external_.data() : nullptr, left_.data(), right_.data(), frames, clock_);
+        program_->finishShared();
 
         bool finite = true;
         for (std::size_t i = 0; i < count; ++i)

@@ -31,10 +31,10 @@ struct PortInfo
 };
 
 /** Jacks per module and direction. */
-inline constexpr std::size_t kMaxPorts = 16;
+inline constexpr std::size_t kMaxPorts = 24;
 
 /** Parameters per module. */
-inline constexpr std::size_t kMaxModuleParams = 16;
+inline constexpr std::size_t kMaxModuleParams = 96;
 
 /** Instrument-wide settings that several modules share. */
 struct ModuleContext
@@ -43,6 +43,9 @@ struct ModuleContext
     bool jitter      = false;
     bool keyReset    = false;
     int oversampling = 2;
+    double tempo     = 120.0; ///< beats per minute, from the host or the panel
+
+    friend bool operator== (const ModuleContext&, const ModuleContext&) = default;
 };
 
 struct ModuleInfo
@@ -84,9 +87,19 @@ public:
         position; free-running modules derive their state from it, so equal moments give equal results. */
     virtual void wake (std::uint64_t) noexcept { reset(); }
 
+    /** Follows wake() when the module joins something that is already sounding. A module whose effect
+        would otherwise appear all at once fades it in from here. */
+    virtual void joinLate() noexcept {}
+
     /** False if a signal on this input can have no effect at the present settings. The graph
         does not compute what only feeds such inputs. */
     [[nodiscard]] virtual bool isInputActive (std::size_t) const noexcept { return true; }
+
+    /** False if this output is zero whatever arrives at the inputs, at the present settings. */
+    [[nodiscard]] virtual bool isOutputActive (std::size_t) const noexcept { return true; }
+
+    /** True if the settings ask for one instance that serves all voices, such as a free-running LFO. */
+    [[nodiscard]] virtual bool isShared() const noexcept { return false; }
 
 protected:
     Module() = default;
@@ -99,8 +112,14 @@ struct ModuleParameter
 {
     std::string_view id;   ///< Stable, unique within the module type.
     std::string_view name;
-    ParamId spec;
+    ParamId spec = ParamId::count;        ///< the host parameter that defines it, or
+    const ParameterSpec* own = nullptr;   ///< its own definition, for modules that the cabinet does not have
 };
+
+[[nodiscard]] inline const ParameterSpec& specOf (const ModuleParameter& p) noexcept
+{
+    return p.own != nullptr ? *p.own : specFor (p.spec);
+}
 
 /** Everything needed to list, describe and create one kind of module. */
 struct ModuleType
@@ -110,6 +129,9 @@ struct ModuleType
     std::span<const ModuleParameter> parameters {};
     std::unique_ptr<Module> (*create) (std::uint64_t seed) = nullptr;
     bool canBeAdded = true; ///< false for parts that exist exactly once, such as the keyboard
+
+    /** Runs once per voice and, where shared modules listen to it, once more for them. */
+    bool servesBoth = false;
 };
 
 } // namespace mm

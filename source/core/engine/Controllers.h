@@ -26,7 +26,7 @@ public:
     {
         channels_.fill ({});
         polyPressure_.fill (0.0);
-        wheel_    = 0.0;
+        wheel_    = pedal_ = 0.0;
         sustain_  = false;
     }
 
@@ -50,6 +50,7 @@ public:
             case NoteEvent::Type::timbre:           channel.timbre = value; return true;
             case NoteEvent::Type::polyPressure:     polyPressure_[e.note & 127u] = value; return true;
             case NoteEvent::Type::modWheel:         wheel_ = value; return true;
+            case NoteEvent::Type::expressionPedal:  pedal_ = value; return true;
             case NoteEvent::Type::sustain:          sustain_ = value >= 0.5; return true;
             case NoteEvent::Type::resetControllers: reset(); return true;
             case NoteEvent::Type::noteOn:           polyPressure_[e.note & 127u] = 0.0; return false;
@@ -60,6 +61,8 @@ public:
         return false;
     }
 
+    /** What acts on everything, without any note's own part. */
+    [[nodiscard]] Expression global() const noexcept { return combine ({}); }
     [[nodiscard]] bool sustain() const noexcept { return sustain_; }
 
     [[nodiscard]] Note noteFor (std::uint8_t channel, std::uint8_t note) const noexcept
@@ -76,7 +79,8 @@ public:
     {
         const auto& master = channels_[0];
         return { master.bend * settings_.bendRangeVolts + n.bend * settings_.mpeRangeVolts,
-                 std::max (master.pressure, n.pressure), std::max (master.timbre, n.timbre), wheel_ };
+                 std::max (master.pressure, n.pressure), std::max (master.timbre, n.timbre), wheel_, pedal_,
+                 std::clamp (master.bend + n.bend, -1.0, 1.0) };
     }
 
 private:
@@ -85,7 +89,7 @@ private:
     Settings settings_;
     std::array<Note, 16> channels_ {};
     std::array<double, 128> polyPressure_ {};
-    double wheel_ = 0.0;
+    double wheel_ = 0.0, pedal_ = 0.0;
     bool sustain_ = false;
 };
 

@@ -21,7 +21,9 @@ public:
         pitchIn,    ///< from the keyboard; obeys the keyboard switch
         tuneIn,     ///< always added to the pitch
         pitchModIn, expFmIn, linFmIn, pwmEnvIn, pwmOscIn, ///< each with its own depth control
-        syncIn, resetIn, numInputs
+        syncIn, resetIn,
+        widthIn,    ///< added to the pulse width, no depth control
+        numInputs
     };
     enum Output : std::size_t { mainOut, sawOut, triangleOut, pulseOut, sineOut, syncOut, numOutputs };
     enum class Waveform { sawtooth, square, triangle, pulse, sine };

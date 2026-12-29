@@ -76,7 +76,8 @@ MM_TEST ("Parameters", "persistent IDs are unchanged since their release")
             "env4.velocity", "env4.type", "env4.trigger", "env4.curve", "glide.time", "bend.range",
             "key.reset", "analog.amount", "analog.jitter", "quality.oversampling", "master.tune", "master.level",
             "voice.mode", "poly.voices", "poly.allocation", "mono.priority", "unison.voices", "unison.detune", "unison.spread", "glide.type",
-            "glide.mode", "wheel.vibrato", "wheel.cutoff", "pressure.vibrato", "pressure.cutoff", "timbre.cutoff", "mpe.on", "mpe.range" })
+            "glide.mode", "wheel.vibrato", "wheel.cutoff", "pressure.vibrato", "pressure.cutoff", "timbre.cutoff", "mpe.on", "mpe.range",
+            "clock.tempo", "lfo1.rate", "lfo4.sync", "matrix.1.target", "matrix.16.scale", "control.1", "control.64" })
         CHECK (findParameter (id).has_value());
 }
 
@@ -101,6 +102,12 @@ MM_TEST ("Parameters", "table order follows ParamId")
     is (ParamId::mpeBendRange, "mpe.range");
     is (ParamId::oversampling, "quality.oversampling");
     is (ParamId::masterLevel, "master.level");
+    is (lfoParam (0, LfoParam::wave), "lfo1.wave");
+    is (ParamId::lfoLast, "lfo4.polarity");
+    is (matrixParam (0, MatrixParam::source), "matrix.1.source");
+    is (matrixParam (9, MatrixParam::amount), "matrix.10.amount");
+    is (ParamId::matrixLast, "matrix.16.curve");
+    is (ParamId::tempo, "clock.tempo");
     is (controlParam (0), "control.1");
     is (ParamId::controlLast, "control.64");
 }

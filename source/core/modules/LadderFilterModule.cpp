@@ -17,6 +17,8 @@ namespace
         { "env",      "Env",      SignalType::cv },
         { "fm.osc",   "FM Osc",   SignalType::audio },
         { "fm.noise", "FM Noise", SignalType::audio },
+        { "resonance", "Resonance", SignalType::cv }, ///< 1 is the full range of the knob
+        { "drive",     "Drive",     SignalType::cv }, ///< 1 is 24 dB
     }};
 
     constexpr std::array<PortInfo, LadderFilterModule::numOutputs> kOutputs {{ { "out", "Out", SignalType::audio } }};
@@ -188,9 +190,13 @@ void LadderFilterModule::process (const ProcessArgs& args) noexcept
         volts += depth (env_, args.inputs[envIn], i) + depth (fmOsc_, args.inputs[fmOscIn], i) + depth (fmNoise_, args.inputs[fmNoiseIn], i);
 
         const auto half  = 0.5 * width_.next();
-        const auto k     = feedback_.next();
+        auto k           = feedback_.next();
+        if (args.inputs[resonanceIn] != nullptr)
+            k = std::clamp (k + kMaxFeedback * args.inputs[resonanceIn][i], 0.0, kMaxFeedback);
         const auto trim  = oscillationTrim (k);
-        const auto drive = drive_.next();
+        auto drive       = drive_.next();
+        if (args.inputs[driveIn] != nullptr)
+            drive *= fastExp2 (std::clamp (args.inputs[driveIn][i], -2.0, 2.0) * 4.0); // 24 dB is four octaves of gain
         const auto level = kOperatingLevel * drive * (1.0 + bass_.next() * k);
         // Half of the drive (in decibels) is taken back at the output.
         const auto post  = gain_.next() * fade_ / (kOperatingLevel * std::sqrt (drive));

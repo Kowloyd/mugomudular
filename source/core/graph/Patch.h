@@ -30,6 +30,7 @@ struct PatchModule
     std::string id, type;
     std::vector<float> values;  ///< plain values in the order of the type's parameters
     std::vector<int> controls;  ///< patch control (0-based) driving each parameter, or -1
+    bool shared = false;        ///< one instance for all voices; it hears only other shared modules
     friend bool operator== (const PatchModule&, const PatchModule&) = default;
 };
 
@@ -47,7 +48,7 @@ struct Patch
 
     friend bool operator== (const Patch&, const Patch&) = default;
 
-    /** The instrument's normal wiring. */
+    /** The instrument's normal wiring, including the matrix. */
     [[nodiscard]] static Patch classic();
 
     [[nodiscard]] const PatchModule* findModule (std::string_view id) const noexcept;

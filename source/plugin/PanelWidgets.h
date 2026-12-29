@@ -1,0 +1,56 @@
+#pragma once
+
+#include "HostParameters.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <memory>
+#include <vector>
+
+namespace mm
+{
+
+/** Black knob with a white pointer on a brushed panel. */
+class PanelLookAndFeel final : public juce::LookAndFeel_V4
+{
+public:
+    PanelLookAndFeel();
+    void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float position,
+                           float startAngle, float endAngle, juce::Slider&) override;
+    juce::Label* createSliderTextBox (juce::Slider&) override;
+};
+
+/** One labelled knob bound to one parameter. Stepped parameters use it too, as rotary switches. */
+class ParameterKnob final : public juce::Component
+{
+public:
+    ParameterKnob (juce::AudioProcessorValueTreeState&, ParamId, const juce::String& caption);
+    void resized() override;
+
+private:
+    juce::Label caption_;
+    juce::Slider slider_;
+    juce::AudioProcessorValueTreeState::SliderAttachment attachment_;
+};
+
+/** One module front panel. */
+class ModulePanel final : public juce::Component
+{
+public:
+    using Items = std::vector<std::pair<ParamId, const char*>>;
+
+    /** @param columns  knob columns
+        @param rows     knob rows; unused positions stay empty so that panels line up */
+    ModulePanel (juce::AudioProcessorValueTreeState&, const juce::String& title, int columns, int rows, const Items&);
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    [[nodiscard]] int columns() const noexcept { return columns_; }
+
+private:
+    juce::String title_;
+    int columns_, rows_;
+    std::vector<std::unique_ptr<ParameterKnob>> knobs_;
+};
+
+} // namespace mm

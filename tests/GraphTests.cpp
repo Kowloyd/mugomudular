@@ -104,7 +104,7 @@ MM_TEST ("Graph", "every module type describes itself consistently")
         module->prepare (48000.0);
         std::vector<float> values;
         for (const auto& p : type->parameters)
-            values.push_back (specFor (p.spec).def);
+            values.push_back (specOf (p).def);
         module->apply (values, {});
         module->wake (123);
         const std::vector<const double*> in (type->info->inputs.size(), nullptr);
@@ -127,7 +127,7 @@ MM_TEST ("Graph", "every rack parameter reaches exactly one host parameter")
     CHECK (rackParameter (*findRackModule ("env4"), 7) == ParamId::envLast);
 }
 
-MM_TEST ("Graph", "the classic patch is valid, has one feedback cable and survives the text form")
+MM_TEST ("Graph", "the classic patch is valid, opens its loops where expected and survives the text form")
 {
     const auto classic = Patch::classic();
     CHECK (validate (classic).empty());
@@ -135,7 +135,9 @@ MM_TEST ("Graph", "the classic patch is valid, has one feedback cable and surviv
     Engine e;
     e.prepare (48000.0);
     const auto delayed = e.delayedCables();
-    CHECK (delayed.size() == 1 && delayed[0].joins ({ "amp", "out" }, { "mixer", "feedback" }));
+    CHECK (delayed.size() == 5); // feedback, and the matrix back to the rates of the LFOs that feed it
+    for (const auto& c : delayed)
+        CHECK (c.joins ({ "amp", "out" }, { "mixer", "feedback" }) || c.from.port.starts_with ("rate"));
 
     Patch read;
     std::vector<std::string> problems;

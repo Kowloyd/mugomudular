@@ -6,6 +6,7 @@ add_executable(mm_tests
     FilterTests.cpp
     GraphTests.cpp
     main.cpp
+    ModulationTests.cpp
     OscillatorTests.cpp
     ParameterTests.cpp
     PatchTests.cpp
@@ -15,7 +16,7 @@ add_executable(mm_tests
     VoiceTests.cpp)
 target_link_libraries(mm_tests PRIVATE mm::core mm_warnings Threads::Threads)
 
-foreach(suite Parameters Oscillator Noise Filter Envelope Engine Graph Patch Voices Expression Stress)
+foreach(suite Parameters Oscillator Noise Filter Envelope Engine Graph Modulation Patch Voices Expression Stress)
     add_test(NAME core.${suite} COMMAND mm_tests ${suite})
 endforeach()
 

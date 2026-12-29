@@ -51,6 +51,9 @@ public:
     void process (const Sample* const* inputs, int numInputs, Sample* const* outputs, int numChannels, int numFrames,
                   std::span<const NoteEvent> events) noexcept;
 
+    /** Audio thread, before process(). Zero means that the host has no tempo, and the panel's is used. */
+    void setHostTempo (double beatsPerMinute) noexcept;
+
     [[nodiscard]] ParameterStore& parameters() noexcept { return parameters_; }
     [[nodiscard]] const ParameterStore& parameters() const noexcept { return parameters_; }
 
@@ -108,6 +111,7 @@ private:
     PatchProgram* program_ = nullptr;
     std::uint32_t appliedRevision_ = 0;
     ModuleContext context_;
+    double hostTempo_ = 0.0;
     double dip_ = 1.0, dipStep_ = 0.01; ///< gain that hides a change of structure
 
     std::array<Voice, kMaxVoices> voices_;

@@ -15,6 +15,7 @@ namespace
         { "in",   "In",   SignalType::audio },
         { "gain", "Gain", SignalType::cv },
         { "mod",  "Mod",  SignalType::audio },
+        { "level", "Level", SignalType::cv }, ///< multiplies the gain by 1 + input, no depth control
     }};
 
     constexpr std::array<PortInfo, VcaModule::numOutputs> kOutputs
@@ -68,6 +69,7 @@ void VcaModule::process (const ProcessArgs& args) noexcept
     const auto* in   = args.inputs[audioIn];
     const auto* gain = args.inputs[gainIn];
     const auto* modulation = args.inputs[modulationIn];
+    const auto* level      = args.inputs[levelIn];
 
     if (in == nullptr || gain == nullptr)
     {
@@ -83,6 +85,8 @@ void VcaModule::process (const ProcessArgs& args) noexcept
             g = std::expm1 (kCurve * std::min (g, 2.0)) / std::expm1 (kCurve);
         if (modulation != nullptr)
             g *= std::max (0.0, 1.0 + depth * modulation[i]);
+        if (level != nullptr)
+            g *= std::max (0.0, 1.0 + level[i]);
         out[i] = in[i] * g;
     }
 }

@@ -97,6 +97,18 @@ int main (int argc, char** argv)
     if (argc > 1)
     {
         const juce::File folder { juce::String::fromUTF8 (argv[1]) };
+        const auto choose = [&] (const char* id, float value)
+        {
+            if (auto* p = first.hostParameters().getParameter (id))
+                p->setValueNotifyingHost (p->convertTo0to1 (value));
+        };
+        choose ("matrix.1.source", 1.0f);
+        choose ("matrix.1.target", 1.0f);
+        choose ("matrix.1.amount", 12.0f);
+        choose ("matrix.1.scale", 2.0f);
+        choose ("matrix.2.source", 7.0f);
+        choose ("matrix.2.target", 7.0f);
+        choose ("matrix.2.amount", -35.0f);
         const std::unique_ptr<juce::AudioProcessorEditor> editor (first.createEditor());
         editor->setSize (1420, editor->getHeight() * 1420 / editor->getWidth());
         const auto capture = [&] (const char* name)
@@ -106,9 +118,10 @@ int main (int argc, char** argv)
             juce::FileOutputStream out (file);
             return juce::PNGImageFormat().writeImageToStream (editor->createComponentSnapshot (editor->getLocalBounds()), out);
         };
+        juce::String wanted;
         std::function<juce::TextButton* (juce::Component&)> find = [&] (juce::Component& c) -> juce::TextButton*
         {
-            if (auto* b = dynamic_cast<juce::TextButton*> (&c); b != nullptr && b->getButtonText() == "PATCH")
+            if (auto* b = dynamic_cast<juce::TextButton*> (&c); b != nullptr && b->getButtonText() == wanted)
                 return b;
             for (auto* child : c.getChildren())
                 if (auto* b = find (*child))
@@ -119,8 +132,14 @@ int main (int argc, char** argv)
         juce::Timer::callAfterDelay (200, [&]
         {
             check (capture ("panel.png"), "front panel drawn");
-            if (auto* button = find (*editor))
-                button->setToggleState (true, juce::sendNotificationSync);
+            for (const auto* page : { "MODULATION", "PATCH" })
+            {
+                wanted = page;
+                if (auto* button = find (*editor))
+                    button->setToggleState (true, juce::sendNotificationSync);
+                if (wanted == "MODULATION")
+                    check (capture ("modulation.png"), "modulation page drawn");
+            }
         });
         juce::Timer::callAfterDelay (500, [&] { check (capture ("patch.png"), "patch view drawn"); check (first.editPatch (mm::Patch::classic()).empty(), "patch reset"); });
         juce::Timer::callAfterDelay (900, [&] { check (capture ("classic.png"), "patch view follows a change"); juce::MessageManager::getInstance()->stopDispatchLoop(); });

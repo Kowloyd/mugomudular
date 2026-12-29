@@ -1,5 +1,7 @@
 #include "params/Parameters.h"
 
+#include "dsp/NoteLength.h"
+
 namespace mm
 {
 
@@ -24,6 +26,26 @@ namespace
     constexpr std::array<std::string_view, 3> kPriorities { "Last", "Lowest", "Highest" };
     constexpr std::array<std::string_view, 2> kGlideTypes { "Glide", "Portamento" };
     constexpr std::array<std::string_view, 2> kGlideModes { "Always", "Legato" };
+
+    constexpr std::array<std::string_view, 7> kLfoWaves { "Sine", "Triangle", "Saw", "Reverse Saw", "Square", "Random", "Sample & Hold" };
+    constexpr std::array<std::string_view, 3> kLfoModes { "Free", "Key", "One Shot" };
+    constexpr std::array<std::string_view, 2> kPolarities { "Bipolar", "Unipolar" };
+    constexpr auto kLfoSync = []
+    {
+        std::array<std::string_view, kNoteLengthNames.size() + 1> names { "Off" };
+        for (std::size_t i = 0; i < kNoteLengthNames.size(); ++i)
+            names[i + 1] = kNoteLengthNames[i];
+        return names;
+    }();
+    constexpr std::array<std::string_view, kNumMatrixSources + 1> kMatrixSources
+        { "Off", "LFO 1", "LFO 2", "LFO 3", "LFO 4", "Envelope 1", "Envelope 2", "Envelope 3", "Envelope 4", "Velocity", "Mod Wheel",
+          "Pressure", "Pitch Bend", "Timbre", "Expression", "Key", "Note Random", "Noise" };
+    constexpr std::array<std::string_view, kNumMatrixDestinations + 1> kMatrixDestinations
+        { "Off", "Pitch", "VCO 1 Pitch", "VCO 2 Pitch", "VCO 3 Pitch", "VCO 4 Pitch", "Pulse Width", "Cutoff", "Resonance", "Drive",
+          "Multi Cutoff", "Level", "Pan", "LFO 1 Rate", "LFO 2 Rate", "LFO 3 Rate", "LFO 4 Rate" };
+    constexpr std::array<std::string_view, 3> kMatrixScales { "Full", "Quarter", "Fine" };
+    constexpr std::array<std::string_view, 4> kMatrixPolarities { "Normal", "To Unipolar", "To Bipolar", "Inverted" };
+    constexpr std::array<std::string_view, 4> kMatrixCurves { "Linear", "Exponential", "Logarithmic", "S-Curve" };
 
     // The order must follow ParamId; tests/ParameterTests.cpp checks it.
     constexpr ParameterTable kTable
@@ -195,8 +217,157 @@ namespace
         { .id = "analog.amount", .name = "Analog Character", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 25.0f, .decimals = 0 },
         { .id = "analog.jitter", .name = "Oscillator Jitter", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
         { .id = "quality.oversampling", .name = "Oversampling", .unit = "", .min = 0.0f, .max = 3.0f, .def = 1.0f, .scale = ParamScale::choice, .automatable = false, .choices = kFactors },
+        { .id = "clock.tempo", .name = "Tempo", .unit = "BPM", .min = 20.0f, .max = 300.0f, .def = 120.0f, .decimals = 1 },
         { .id = "master.tune", .name = "Master Tune", .unit = "ct", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
         { .id = "master.level", .name = "Master Level", .unit = "dB", .min = -60.0f, .max = 6.0f, .def = -12.0f, .decimals = 1 },
+        // LFO 1
+        { .id = "lfo1.wave", .name = "LFO 1 Wave", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoWaves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoWaves },
+        { .id = "lfo1.rate", .name = "LFO 1 Rate", .unit = "Hz", .min = 0.01f, .max = 50.0f, .def = 5.0f, .scale = ParamScale::logarithmic },
+        { .id = "lfo1.sync", .name = "LFO 1 Sync", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoSync.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoSync },
+        { .id = "lfo1.phase", .name = "LFO 1 Phase", .unit = "deg", .min = 0.0f, .max = 360.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "lfo1.mode", .name = "LFO 1 Mode", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoModes.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoModes },
+        { .id = "lfo1.fade", .name = "LFO 1 Fade In", .unit = "ms", .min = 0.0f, .max = 10000.0f, .def = 0.0f, .scale = ParamScale::power, .curve = 4.0f, .decimals = 0 },
+        { .id = "lfo1.depth", .name = "LFO 1 Depth", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "lfo1.polarity", .name = "LFO 1 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kPolarities },
+        // LFO 2
+        { .id = "lfo2.wave", .name = "LFO 2 Wave", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoWaves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoWaves },
+        { .id = "lfo2.rate", .name = "LFO 2 Rate", .unit = "Hz", .min = 0.01f, .max = 50.0f, .def = 1.0f, .scale = ParamScale::logarithmic },
+        { .id = "lfo2.sync", .name = "LFO 2 Sync", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoSync.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoSync },
+        { .id = "lfo2.phase", .name = "LFO 2 Phase", .unit = "deg", .min = 0.0f, .max = 360.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "lfo2.mode", .name = "LFO 2 Mode", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoModes.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoModes },
+        { .id = "lfo2.fade", .name = "LFO 2 Fade In", .unit = "ms", .min = 0.0f, .max = 10000.0f, .def = 0.0f, .scale = ParamScale::power, .curve = 4.0f, .decimals = 0 },
+        { .id = "lfo2.depth", .name = "LFO 2 Depth", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "lfo2.polarity", .name = "LFO 2 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kPolarities },
+        // LFO 3
+        { .id = "lfo3.wave", .name = "LFO 3 Wave", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoWaves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoWaves },
+        { .id = "lfo3.rate", .name = "LFO 3 Rate", .unit = "Hz", .min = 0.01f, .max = 50.0f, .def = 0.3f, .scale = ParamScale::logarithmic },
+        { .id = "lfo3.sync", .name = "LFO 3 Sync", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoSync.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoSync },
+        { .id = "lfo3.phase", .name = "LFO 3 Phase", .unit = "deg", .min = 0.0f, .max = 360.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "lfo3.mode", .name = "LFO 3 Mode", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoModes.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoModes },
+        { .id = "lfo3.fade", .name = "LFO 3 Fade In", .unit = "ms", .min = 0.0f, .max = 10000.0f, .def = 0.0f, .scale = ParamScale::power, .curve = 4.0f, .decimals = 0 },
+        { .id = "lfo3.depth", .name = "LFO 3 Depth", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "lfo3.polarity", .name = "LFO 3 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kPolarities },
+        // LFO 4
+        { .id = "lfo4.wave", .name = "LFO 4 Wave", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoWaves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoWaves },
+        { .id = "lfo4.rate", .name = "LFO 4 Rate", .unit = "Hz", .min = 0.01f, .max = 50.0f, .def = 0.1f, .scale = ParamScale::logarithmic },
+        { .id = "lfo4.sync", .name = "LFO 4 Sync", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoSync.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoSync },
+        { .id = "lfo4.phase", .name = "LFO 4 Phase", .unit = "deg", .min = 0.0f, .max = 360.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "lfo4.mode", .name = "LFO 4 Mode", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoModes.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoModes },
+        { .id = "lfo4.fade", .name = "LFO 4 Fade In", .unit = "ms", .min = 0.0f, .max = 10000.0f, .def = 0.0f, .scale = ParamScale::power, .curve = 4.0f, .decimals = 0 },
+        { .id = "lfo4.depth", .name = "LFO 4 Depth", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "lfo4.polarity", .name = "LFO 4 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kPolarities },
+        // Matrix slot 1
+        { .id = "matrix.1.source", .name = "Matrix 1 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.1.target", .name = "Matrix 1 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.1.amount", .name = "Matrix 1 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.1.scale", .name = "Matrix 1 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.1.polarity", .name = "Matrix 1 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.1.curve", .name = "Matrix 1 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 2
+        { .id = "matrix.2.source", .name = "Matrix 2 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.2.target", .name = "Matrix 2 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.2.amount", .name = "Matrix 2 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.2.scale", .name = "Matrix 2 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.2.polarity", .name = "Matrix 2 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.2.curve", .name = "Matrix 2 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 3
+        { .id = "matrix.3.source", .name = "Matrix 3 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.3.target", .name = "Matrix 3 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.3.amount", .name = "Matrix 3 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.3.scale", .name = "Matrix 3 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.3.polarity", .name = "Matrix 3 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.3.curve", .name = "Matrix 3 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 4
+        { .id = "matrix.4.source", .name = "Matrix 4 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.4.target", .name = "Matrix 4 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.4.amount", .name = "Matrix 4 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.4.scale", .name = "Matrix 4 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.4.polarity", .name = "Matrix 4 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.4.curve", .name = "Matrix 4 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 5
+        { .id = "matrix.5.source", .name = "Matrix 5 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.5.target", .name = "Matrix 5 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.5.amount", .name = "Matrix 5 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.5.scale", .name = "Matrix 5 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.5.polarity", .name = "Matrix 5 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.5.curve", .name = "Matrix 5 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 6
+        { .id = "matrix.6.source", .name = "Matrix 6 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.6.target", .name = "Matrix 6 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.6.amount", .name = "Matrix 6 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.6.scale", .name = "Matrix 6 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.6.polarity", .name = "Matrix 6 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.6.curve", .name = "Matrix 6 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 7
+        { .id = "matrix.7.source", .name = "Matrix 7 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.7.target", .name = "Matrix 7 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.7.amount", .name = "Matrix 7 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.7.scale", .name = "Matrix 7 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.7.polarity", .name = "Matrix 7 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.7.curve", .name = "Matrix 7 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 8
+        { .id = "matrix.8.source", .name = "Matrix 8 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.8.target", .name = "Matrix 8 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.8.amount", .name = "Matrix 8 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.8.scale", .name = "Matrix 8 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.8.polarity", .name = "Matrix 8 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.8.curve", .name = "Matrix 8 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 9
+        { .id = "matrix.9.source", .name = "Matrix 9 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.9.target", .name = "Matrix 9 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.9.amount", .name = "Matrix 9 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.9.scale", .name = "Matrix 9 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.9.polarity", .name = "Matrix 9 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.9.curve", .name = "Matrix 9 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 10
+        { .id = "matrix.10.source", .name = "Matrix 10 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.10.target", .name = "Matrix 10 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.10.amount", .name = "Matrix 10 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.10.scale", .name = "Matrix 10 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.10.polarity", .name = "Matrix 10 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.10.curve", .name = "Matrix 10 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 11
+        { .id = "matrix.11.source", .name = "Matrix 11 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.11.target", .name = "Matrix 11 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.11.amount", .name = "Matrix 11 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.11.scale", .name = "Matrix 11 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.11.polarity", .name = "Matrix 11 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.11.curve", .name = "Matrix 11 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 12
+        { .id = "matrix.12.source", .name = "Matrix 12 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.12.target", .name = "Matrix 12 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.12.amount", .name = "Matrix 12 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.12.scale", .name = "Matrix 12 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.12.polarity", .name = "Matrix 12 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.12.curve", .name = "Matrix 12 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 13
+        { .id = "matrix.13.source", .name = "Matrix 13 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.13.target", .name = "Matrix 13 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.13.amount", .name = "Matrix 13 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.13.scale", .name = "Matrix 13 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.13.polarity", .name = "Matrix 13 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.13.curve", .name = "Matrix 13 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 14
+        { .id = "matrix.14.source", .name = "Matrix 14 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.14.target", .name = "Matrix 14 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.14.amount", .name = "Matrix 14 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.14.scale", .name = "Matrix 14 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.14.polarity", .name = "Matrix 14 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.14.curve", .name = "Matrix 14 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 15
+        { .id = "matrix.15.source", .name = "Matrix 15 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.15.target", .name = "Matrix 15 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.15.amount", .name = "Matrix 15 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.15.scale", .name = "Matrix 15 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.15.polarity", .name = "Matrix 15 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.15.curve", .name = "Matrix 15 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
+        // Matrix slot 16
+        { .id = "matrix.16.source", .name = "Matrix 16 Source", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixSources.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixSources },
+        { .id = "matrix.16.target", .name = "Matrix 16 Destination", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixDestinations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixDestinations },
+        { .id = "matrix.16.amount", .name = "Matrix 16 Amount", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "matrix.16.scale", .name = "Matrix 16 Scale", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixScales.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixScales },
+        { .id = "matrix.16.polarity", .name = "Matrix 16 Polarity", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixPolarities.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixPolarities },
+        { .id = "matrix.16.curve", .name = "Matrix 16 Curve", .unit = "", .min = 0.0f, .max = static_cast<float> (kMatrixCurves.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kMatrixCurves },
         // Patch controls
         { .id = "control.1", .name = "Patch Control 1", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },
         { .id = "control.2", .name = "Patch Control 2", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 1 },

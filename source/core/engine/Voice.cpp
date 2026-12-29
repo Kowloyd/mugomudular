@@ -49,7 +49,8 @@ void Voice::setPlace (double detuneVolts, double pan, double gain) noexcept
     right_.setTarget (gain * std::min (1.0, 1.0 + pan));
 }
 
-void Voice::wake (std::uint64_t now) noexcept
+/** @param at  position within the frames now being rendered, 0 between them */
+void Voice::wake (std::uint64_t now, int at) noexcept
 {
     program_->wake (index_, now);
     left_.snapTo (left_.target());
@@ -59,7 +60,7 @@ void Voice::wake (std::uint64_t now) noexcept
     // the fastest attack opens onto a running signal. The gate waits until this is done.
     keyboard().holdBack (true);
     for (int i = 0; i < 2; ++i)
-        program_->render (index_, nullptr, kMaxModuleFrames);
+        program_->renderAhead (index_, at, kMaxModuleFrames);
     keyboard().holdBack (false);
 }
 
@@ -75,7 +76,7 @@ void Voice::start (const Start& s, std::uint64_t now) noexcept
     keyboard().start (s);
     silentFor_ = 0;
     if (wasIdle)
-        wake (now);
+        wake (now, 0);
 }
 
 void Voice::steal (const Start& s) noexcept
@@ -112,18 +113,20 @@ void Voice::renderAdding (const double* external, double* left, double* right, i
     {
         const bool fading = fadeLeft_ > 0;
         const auto frames = fading ? std::min (fadeLeft_, numFrames - done) : numFrames - done;
-        program_->render (index_, external != nullptr ? external + done : nullptr, frames);
+        program_->render (index_, external != nullptr ? external + done : nullptr, done, frames);
 
         const auto* const main      = program_->output (index_, OutputModule::mainIn, frames);
         const auto* const leftOnly  = program_->output (index_, OutputModule::leftIn, frames);
         const auto* const rightOnly = program_->output (index_, OutputModule::rightIn, frames);
+        const auto* const pan       = program_->output (index_, OutputModule::panIn, frames);
 
         for (int i = 0; i < frames; ++i)
         {
             const auto fade   = fading ? static_cast<double> (fadeLeft_ - i - 1) / fadeLength_ : 1.0;
             const auto centre = main != nullptr ? main[i] : 0.0;
-            const auto l      = centre + (leftOnly != nullptr ? leftOnly[i] : 0.0);
-            const auto r      = centre + (rightOnly != nullptr ? rightOnly[i] : 0.0);
+            const auto side   = pan != nullptr ? std::clamp (pan[i], -1.0, 1.0) : 0.0;
+            const auto l      = centre * std::min (1.0, 1.0 - side) + (leftOnly != nullptr ? leftOnly[i] : 0.0);
+            const auto r      = centre * std::min (1.0, 1.0 + side) + (rightOnly != nullptr ? rightOnly[i] : 0.0);
             left[done + i] += l * fade * left_.next();
             right[done + i] += r * fade * right_.next();
             silentFor_ = std::abs (l) + std::abs (r) < kSilence ? std::min (silentFor_ + 1, silenceNeeded_) : 0;
@@ -139,7 +142,7 @@ void Voice::renderAdding (const double* external, double* left, double* right, i
                 startAfterFade_ = false;
                 keyboard().start (pending_);
                 silentFor_ = 0;
-                wake (now + static_cast<std::uint64_t> (done));
+                wake (now + static_cast<std::uint64_t> (done), done);
                 if (releaseAfterStart_)
                     keyboard().release();
                 releaseAfterStart_ = false;

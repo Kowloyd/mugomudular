@@ -11,6 +11,7 @@ add_library(mm_core STATIC
     dsp/Envelope.h
     dsp/Ladder.h
     dsp/NoiseSource.cpp
+    dsp/NoteLength.h
     dsp/NoiseSource.h
     dsp/Oversampler.cpp
     dsp/Oversampler.h
@@ -37,6 +38,8 @@ add_library(mm_core STATIC
     graph/PatchProgram.h
     midi/NoteEvent.h
     midi/NoteStack.h
+    modules/ClockModules.cpp
+    modules/ClockModules.h
     modules/EnvelopeModule.cpp
     modules/EnvelopeModule.h
     modules/FilterBankModule.cpp
@@ -45,12 +48,20 @@ add_library(mm_core STATIC
     modules/KeyboardModule.h
     modules/LadderFilterModule.cpp
     modules/LadderFilterModule.h
+    modules/LfoModule.cpp
+    modules/LfoModule.h
+    modules/MatrixModule.cpp
+    modules/MatrixModule.h
     modules/MixerModule.cpp
     modules/MixerModule.h
+    modules/ModulationModules.cpp
+    modules/ModulationModules.h
     modules/MultimodeFilterModule.cpp
     modules/MultimodeFilterModule.h
     modules/NoiseModule.cpp
     modules/NoiseModule.h
+    modules/StageEnvelopeModule.cpp
+    modules/StageEnvelopeModule.h
     modules/UtilityModules.cpp
     modules/UtilityModules.h
     modules/VcaModule.cpp

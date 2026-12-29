@@ -18,6 +18,9 @@ namespace
         { "timbre",   "Timbre",   SignalType::cv },
         { "wheel",    "Wheel",    SignalType::cv },
         { "cutoff",   "Cutoff",   SignalType::cv },
+        { "bend",     "Bend",     SignalType::cv },
+        { "pedal",    "Pedal",    SignalType::cv },
+        { "random",   "Random",   SignalType::cv },
     }};
     constexpr ModuleInfo kInfo { "keyboard", "Keyboard", {}, kOutputs };
 
@@ -58,7 +61,7 @@ void KeyboardModule::prepare (double sampleRate)
     temperature_.prepare (sampleRate, seed_);
     for (auto* s : { &tune_, &detune_ })
         s->prepare (sampleRate, 0.005);
-    for (auto* s : { &bend_, &pressure_, &timbre_, &wheel_, &cutoff_ })
+    for (auto* s : { &bend_, &pressure_, &timbre_, &wheel_, &cutoff_, &rawBend_, &pedal_ })
         s->prepare (sampleRate, 0.003);
     temperatureVolts_.prepare (sampleRate, 0.05);
     reset();
@@ -66,7 +69,7 @@ void KeyboardModule::prepare (double sampleRate)
 
 void KeyboardModule::snapControls() noexcept
 {
-    for (auto* s : { &tune_, &detune_, &bend_, &pressure_, &timbre_, &wheel_, &cutoff_, &temperatureVolts_ })
+    for (auto* s : { &tune_, &detune_, &bend_, &pressure_, &timbre_, &wheel_, &cutoff_, &rawBend_, &pedal_, &temperatureVolts_ })
         s->snapTo (s->target());
 }
 
@@ -74,6 +77,7 @@ void KeyboardModule::reset() noexcept
 {
     pitch_.jumpTo (0.0);
     temperature_.reset();
+    random_.seed (seed_);
     gateOpen_ = gateSent_ = startPending_ = releaseQueued_ = held_ = false;
     express ({});
     snapControls();
@@ -83,6 +87,7 @@ void KeyboardModule::wake (std::uint64_t moment) noexcept
 {
     // Pitch, glide and a waiting note stay: they are why the voice is being woken.
     temperature_.restart (Random (seed_ ^ moment).next());
+    random_.seed (seed_ + 77 * moment);
     gateSent_ = false;
     snapControls();
 }
@@ -94,6 +99,8 @@ void KeyboardModule::express (const Expression& e) noexcept
     pressure_.setTarget (e.pressure);
     timbre_.setTarget (e.timbre);
     wheel_.setTarget (e.wheel);
+    rawBend_.setTarget (e.bend);
+    pedal_.setTarget (e.pedal);
     cutoff_.setTarget (e.wheel * wheelCutoff_ + e.pressure * pressureCutoff_ + e.timbre * timbreCutoff_);
 }
 
@@ -150,6 +157,7 @@ void KeyboardModule::process (const ProcessArgs& args) noexcept
         {
             startPending_ = false;
             trigger = gateSent_ = true;
+            randomValue_   = random_.bipolar();
             gateOpen_      = ! releaseQueued_;
             releaseQueued_ = false;
         }
@@ -167,6 +175,9 @@ void KeyboardModule::process (const ProcessArgs& args) noexcept
         put (timbreOut, i, timbre_.next());
         put (wheelOut, i, wheel_.next());
         put (cutoffOut, i, cutoff_.next());
+        put (bendOut, i, rawBend_.next());
+        put (pedalOut, i, pedal_.next());
+        put (randomOut, i, randomValue_);
     }
 }
 

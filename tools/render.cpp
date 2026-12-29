@@ -1,4 +1,4 @@
-/** Offline renderer: plays eight short patches through the engine and writes a 24-bit WAV.
+/** Offline renderer: plays ten short patches through the engine and writes a 24-bit WAV.
     Usage: mm_render <output.wav> [sampleRate] */
 
 #include "base/Math.h"
@@ -82,6 +82,15 @@ int main (int argc, char** argv)
         "cable bell out bell fm.lin 0.8\ncable bell out door in 1\ncable pluck out door gain 1\n"
         "cable lfo triangle wah cutoff 1.5\ncable vco1 saw wah in 0.15\ncable wah out amp in 1\ncable door out amp in 0.8\n";
 
+    // A clock and a random voltage shared by all voices; each voice has its own envelope, filter and oscillator.
+    static constexpr const char* clocked =
+        "module tick clock\nvalue tick length 6\nmodule tock multiplier\nvalue tock multiply 2\nmodule dice random\nvalue dice smooth 40\n"
+        "shared tick\nshared tock\nshared dice\ncable tick out tock clock 1\ncable tick out dice trigger 1\n"
+        "module osc vco\nvalue osc waveform 3\nvalue osc pulsewidth 30\nmodule pluck stages\nvalue pluck time1 2\nvalue pluck time2 90\nvalue pluck level2 35\n"
+        "value pluck time3 260\nvalue pluck level3 0\nmodule tone filter.904\nvalue tone cutoff 420\nvalue tone resonance 55\nvalue tone env 3\nvalue tone track 60\nmodule door vca\n"
+        "cable keyboard pitch osc pitch 1\ncable keyboard tune osc tune 1\ncable tick out pluck trigger 1\ncable osc out tone in 0.8\ncable pluck out tone env 1\n"
+        "cable dice smooth tone cutoff 1.3\ncable tone out door in 1\ncable pluck out door gain 1\ncable door out amp in 1\ncable dice out output pan 0.6\n";
+
     const std::vector<Scene> scenes {
         { "bass", { { "vco1.range", 2 }, { "vco2.range", 2 }, { "vco4.level", 50 }, { "vco4.range", 1 }, { "filter.cutoff", 180 },
                     { "filter.resonance", 40 }, { "filter.env", 3.6f }, { "filter.drive", 9 }, { "env2.decay", 260 }, { "env2.sustain", 8 },
@@ -110,6 +119,15 @@ int main (int argc, char** argv)
         { "self-playing patch", { { "voice.mode", 1 }, { "vco1.level", 0 }, { "vco2.level", 0 }, { "env1.attack", 200 }, { "env1.release", 1500 },
                     { "analog.amount", 80 }, { "master.level", -8 } },
           {}, 6.0, 1.0, { { 45, 52, 60, 67, 71 } }, selfPlaying },
+        { "tempo-synced matrix", { { "voice.mode", 1 }, { "clock.tempo", 112 }, { "vco4.level", 35 }, { "filter.cutoff", 350 }, { "filter.resonance", 45 }, { "filter.env", 1 },
+                    { "env1.release", 900 }, { "env1.attack", 30 }, { "analog.amount", 60 }, { "master.level", -10 },
+                    { "lfo1.sync", 8 }, { "lfo1.wave", 3 }, { "matrix.1.source", 1 }, { "matrix.1.target", 7 }, { "matrix.1.amount", 28 },
+                    { "lfo2.sync", 7 }, { "lfo2.wave", 6 }, { "matrix.2.source", 2 }, { "matrix.2.target", 12 }, { "matrix.2.amount", 70 },
+                    { "lfo3.sync", 3 }, { "matrix.3.source", 3 }, { "matrix.3.target", 8 }, { "matrix.3.amount", 30 },
+                    { "lfo4.rate", 5.2f }, { "lfo4.mode", 1 }, { "lfo4.fade", 900 }, { "matrix.4.source", 4 }, { "matrix.4.target", 1 }, { "matrix.4.amount", 12 }, { "matrix.4.scale", 2 } },
+          {}, 2.143, 1.0, { { 38, 57, 60, 65 }, { 34, 57, 62, 65 }, { 41, 57, 60, 64 }, { 36, 55, 60, 64 } } },
+        { "shared clock and random", { { "voice.mode", 1 }, { "clock.tempo", 126 }, { "vco1.level", 0 }, { "vco2.level", 0 }, { "env1.release", 1200 }, { "analog.amount", 50 }, { "master.level", -6 } },
+          {}, 7.6, 1.0, { { 33, 45, 52, 57, 60, 64 } }, clocked },
     };
 
     std::vector<float> audio;

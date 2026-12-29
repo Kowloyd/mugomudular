@@ -31,6 +31,19 @@ enum class EnvParam : std::size_t { attack, decay, sustain, release, velocity, t
 inline constexpr std::size_t kVcoParams = static_cast<std::size_t> (VcoParam::count);
 inline constexpr std::size_t kEnvParams = static_cast<std::size_t> (EnvParam::count);
 
+/** Controls that every LFO has, in table order. */
+enum class LfoParam : std::size_t { wave, rate, sync, phase, mode, fade, depth, polarity, count };
+
+/** Controls of one slot of the modulation matrix, in table order. */
+enum class MatrixParam : std::size_t { source, destination, amount, scale, polarity, curve, count };
+
+inline constexpr std::size_t kNumLfos               = 4;
+inline constexpr std::size_t kNumMatrixSlots        = 16;
+inline constexpr std::size_t kNumMatrixSources      = 17;
+inline constexpr std::size_t kNumMatrixDestinations = 16;
+inline constexpr std::size_t kLfoParams    = static_cast<std::size_t> (LfoParam::count);
+inline constexpr std::size_t kMatrixParams = static_cast<std::size_t> (MatrixParam::count);
+
 /** Dense runtime index. The order may change between releases;
     ParameterSpec::id is the persistent name and may not. */
 enum class ParamId : std::size_t
@@ -62,7 +75,12 @@ enum class ParamId : std::size_t
     wheelVibrato, wheelCutoff, pressureVibrato, pressureCutoff, timbreCutoff,
     mpeSwitch, mpeBendRange,
     keyReset, analogAmount, analogJitter, oversampling,
-    masterTune, masterLevel,
+    tempo, masterTune, masterLevel,
+
+    lfoFirst,
+    lfoLast = lfoFirst + kNumLfos * kLfoParams - 1,
+    matrixFirst,
+    matrixLast = matrixFirst + kNumMatrixSlots * kMatrixParams - 1,
 
     controlFirst,
     controlLast = controlFirst + kNumPatchControls - 1,
@@ -88,6 +106,18 @@ inline constexpr std::size_t kNumParams = static_cast<std::size_t> (ParamId::cou
 [[nodiscard]] constexpr ParamId bankParam (std::size_t band) noexcept
 {
     return static_cast<ParamId> (indexOf (ParamId::bankFirst) + band);
+}
+
+/** @param lfo  0..3 */
+[[nodiscard]] constexpr ParamId lfoParam (std::size_t lfo, LfoParam p) noexcept
+{
+    return static_cast<ParamId> (indexOf (ParamId::lfoFirst) + lfo * kLfoParams + static_cast<std::size_t> (p));
+}
+
+/** @param slot  0..15 */
+[[nodiscard]] constexpr ParamId matrixParam (std::size_t slot, MatrixParam p) noexcept
+{
+    return static_cast<ParamId> (indexOf (ParamId::matrixFirst) + slot * kMatrixParams + static_cast<std::size_t> (p));
 }
 
 [[nodiscard]] constexpr ParamId controlParam (std::size_t slot) noexcept

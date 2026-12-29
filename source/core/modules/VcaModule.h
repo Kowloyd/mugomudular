@@ -14,7 +14,7 @@ namespace mm
 class VcaModule final : public Module
 {
 public:
-    enum Input : std::size_t { audioIn, gainIn, modulationIn, numInputs };
+    enum Input : std::size_t { audioIn, gainIn, modulationIn, levelIn, numInputs };
     enum Output : std::size_t { audioOut, numOutputs };
     enum class Response { linear, exponential };
 

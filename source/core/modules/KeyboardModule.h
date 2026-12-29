@@ -12,7 +12,8 @@ namespace mm
 struct Expression
 {
     double bendVolts = 0.0;
-    double pressure = 0.0, timbre = 0.0, wheel = 0.0; ///< 0..1
+    double pressure = 0.0, timbre = 0.0, wheel = 0.0, pedal = 0.0; ///< 0..1
+    double bend = 0.0;                                             ///< -1..1, before the bend range
 };
 
 /** The keyboard as a module: turns what a key engine decides for one voice into signals.
@@ -25,6 +26,8 @@ public:
     {
         pitchOut, tuneOut, gateOut, triggerOut, velocityOut, pressureOut, timbreOut, wheelOut,
         cutoffOut, ///< wheel, pressure and timbre scaled by their cutoff amounts
+        bendOut, pedalOut,
+        randomOut, ///< -1..1, a new value for every note
         numOutputs
     };
 
@@ -70,7 +73,9 @@ private:
     std::uint64_t seed_;
     PitchGlide pitch_;
     Drift temperature_;
-    Smoother tune_, bend_, detune_, temperatureVolts_, pressure_, timbre_, wheel_, cutoff_;
+    Smoother tune_, bend_, detune_, temperatureVolts_, pressure_, timbre_, wheel_, cutoff_, rawBend_, pedal_;
+    Random random_;
+    double randomValue_ = 0.0;
     double wheelCutoff_ = 0.0, pressureCutoff_ = 0.0, timbreCutoff_ = 0.0;
     Expression expression_;
     double velocity_ = 1.0;
