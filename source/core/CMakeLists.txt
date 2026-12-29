@@ -29,10 +29,20 @@ add_library(mm_core STATIC
     engine/Voice.cpp
     engine/Voice.h
     graph/Module.h
+    graph/ModuleRegistry.cpp
+    graph/ModuleRegistry.h
+    graph/Patch.cpp
+    graph/Patch.h
+    graph/PatchProgram.cpp
+    graph/PatchProgram.h
     midi/NoteEvent.h
     midi/NoteStack.h
+    modules/EnvelopeModule.cpp
+    modules/EnvelopeModule.h
     modules/FilterBankModule.cpp
     modules/FilterBankModule.h
+    modules/KeyboardModule.cpp
+    modules/KeyboardModule.h
     modules/LadderFilterModule.cpp
     modules/LadderFilterModule.h
     modules/MixerModule.cpp
@@ -41,6 +51,8 @@ add_library(mm_core STATIC
     modules/MultimodeFilterModule.h
     modules/NoiseModule.cpp
     modules/NoiseModule.h
+    modules/UtilityModules.cpp
+    modules/UtilityModules.h
     modules/VcaModule.cpp
     modules/VcaModule.h
     modules/VcoModule.cpp

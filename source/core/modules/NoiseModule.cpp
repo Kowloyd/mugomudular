@@ -19,7 +19,29 @@ namespace
     constexpr ModuleInfo kInfo { "noise", "Noise Source and Filters", {}, kOutputs };
 }
 
+namespace
+{
+    constexpr std::array<ModuleParameter, 3> kParameterList
+    {{
+        { "type", "Colour", ParamId::noiseType },
+        { "lowpass", "Low Pass", ParamId::noiseLowPass },
+        { "highpass", "High Pass", ParamId::noiseHighPass },
+    }};
+}
+
 const ModuleInfo& NoiseModule::info() const noexcept { return kInfo; }
+
+const ModuleType& NoiseModule::type() noexcept
+{
+    static const ModuleType type { "noise", &kInfo, kParameterList,
+                                   [] (std::uint64_t seed) -> std::unique_ptr<Module> { return std::make_unique<NoiseModule> (seed); } };
+    return type;
+}
+
+void NoiseModule::apply (std::span<const float> p, const ModuleContext&) noexcept
+{
+    set ({ p[0] > 0.0f, static_cast<double> (p[1]), static_cast<double> (p[2]) });
+}
 
 void NoiseModule::prepare (double sampleRate)
 {

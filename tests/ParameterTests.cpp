@@ -101,4 +101,6 @@ MM_TEST ("Parameters", "table order follows ParamId")
     is (ParamId::mpeBendRange, "mpe.range");
     is (ParamId::oversampling, "quality.oversampling");
     is (ParamId::masterLevel, "master.level");
+    is (controlParam (0), "control.1");
+    is (ParamId::controlLast, "control.64");
 }

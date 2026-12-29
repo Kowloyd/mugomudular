@@ -33,6 +33,9 @@ public:
     void prepare (double sampleRate) override;
     void reset() noexcept override;
     void process (const ProcessArgs&) noexcept override;
+    void apply (std::span<const float>, const ModuleContext&) noexcept override;
+    [[nodiscard]] bool isInputActive (std::size_t) const noexcept override;
+    static const ModuleType& type() noexcept;
     void set (const Settings&) noexcept;
 
     [[nodiscard]] bool usesFeedback() const noexcept { return feedback_.value() > 0.0 || feedback_.target() > 0.0; }

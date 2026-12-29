@@ -16,7 +16,13 @@ namespace mm
 class VcoModule final : public Module
 {
 public:
-    enum Input : std::size_t { pitchIn, expFmIn, linFmIn, pwmIn, syncIn, numInputs };
+    enum Input : std::size_t
+    {
+        pitchIn,    ///< from the keyboard; obeys the keyboard switch
+        tuneIn,     ///< always added to the pitch
+        pitchModIn, expFmIn, linFmIn, pwmEnvIn, pwmOscIn, ///< each with its own depth control
+        syncIn, resetIn, numInputs
+    };
     enum Output : std::size_t { mainOut, sawOut, triangleOut, pulseOut, sineOut, syncOut, numOutputs };
     enum class Waveform { sawtooth, square, triangle, pulse, sine };
 
@@ -33,6 +39,10 @@ public:
         double linFm         = 0.0;   ///< relative deviation per unit of input
         double driftCents    = 0.0;   ///< hard limit of drift plus fixed tolerance, 0 = perfectly stable
         double jitter        = 0.0;   ///< random relative frequency deviation per sample
+        bool keyboard        = true;
+        bool acceptsReset    = false;
+        double pitchMod      = 0.0;   ///< volts per unit of input
+        double pwmEnv = 0.0, pwmOsc = 0.0; ///< width per unit of input
     };
 
     /** Distinct seeds make the "components" of each oscillator different, repeatably. */
@@ -46,8 +56,10 @@ public:
     void set (const Settings&) noexcept;
     /** Brings an oscillator that was not being computed back to life, at the phase and drift that
         a free-running one might have at this `moment`. The same moment gives the same result. */
-    void wake (std::uint64_t moment) noexcept;
-    void restartPhase() noexcept { core_.restart(); }
+    void wake (std::uint64_t moment) noexcept override;
+    void apply (std::span<const float>, const ModuleContext&) noexcept override;
+    [[nodiscard]] bool isInputActive (std::size_t) const noexcept override;
+    static const ModuleType& type() noexcept;
 
 private:
     using Buffer = std::array<double, static_cast<std::size_t> (kMaxModuleFrames)>;
@@ -59,7 +71,7 @@ private:
     Settings settings_;
     double sampleRate_ = 44100.0;
     double switchedVolts_ = 0.0;
-    Smoother fineVolts_, width_, expFm_, linFm_, driftVolts_;
+    Smoother fineVolts_, width_, expFm_, linFm_, driftVolts_, pitchMod_, pwmEnv_, pwmOsc_;
     std::array<Smoother, VcoCore::numWaves> waveGain_;
     std::array<bool, VcoCore::numWaves> running_ {};
     std::array<int, VcoCore::numWaves> warmUp_ {}; ///< samples until a waveform that has just joined is valid

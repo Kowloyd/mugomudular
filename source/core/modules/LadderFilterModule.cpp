@@ -14,6 +14,9 @@ namespace
         { "in",     "In",     SignalType::audio },
         { "pitch",  "1V/Oct", SignalType::cv },
         { "cutoff", "Cutoff", SignalType::cv },
+        { "env",      "Env",      SignalType::cv },
+        { "fm.osc",   "FM Osc",   SignalType::audio },
+        { "fm.noise", "FM Noise", SignalType::audio },
     }};
 
     constexpr std::array<PortInfo, LadderFilterModule::numOutputs> kOutputs {{ { "out", "Out", SignalType::audio } }};
@@ -32,13 +35,71 @@ namespace
     constexpr double kLowestHz = 5.0, kHighestHz = 22000.0;
 }
 
+namespace
+{
+    constexpr std::array<ModuleParameter, 11> kParameterList
+    {{
+        { "mode", "Mode", ParamId::filterMode },
+        { "cutoff", "Cutoff", ParamId::filterCutoff },
+        { "width", "Width (904C)", ParamId::filterWidth },
+        { "resonance", "Resonance", ParamId::filterResonance },
+        { "drive", "Drive", ParamId::filterDrive },
+        { "bass", "Bass", ParamId::filterBass },
+        { "track", "Key Track", ParamId::filterTrack },
+        { "env", "Env", ParamId::filterEnv },
+        { "fmosc", "FM Osc", ParamId::filterFmOsc },
+        { "fmnoise", "FM Noise", ParamId::filterFmNoise },
+        { "gain", "Output", ParamId::filterGain },
+    }};
+}
+
 const ModuleInfo& LadderFilterModule::info() const noexcept { return kInfo; }
+
+const ModuleType& LadderFilterModule::type() noexcept
+{
+    static const ModuleType type { "filter.904", &kInfo, kParameterList,
+                                   [] (std::uint64_t seed) -> std::unique_ptr<Module> { return std::make_unique<LadderFilterModule> (seed); } };
+    return type;
+}
+
+void LadderFilterModule::apply (std::span<const float> p, const ModuleContext& context) noexcept
+{
+    const auto value = [&] (std::size_t i) { return static_cast<double> (p[i]); };
+
+    Settings s;
+    s.mode           = static_cast<Mode> (static_cast<int> (p[0]));
+    s.cutoffHz       = value (1);
+    s.widthOctaves   = value (2);
+    s.resonance      = value (3) / 100.0;
+    s.driveDb        = value (4);
+    s.bass           = value (5) / 100.0;
+    s.keyTracking    = value (6) / 100.0;
+    s.envVolts       = value (7);
+    s.fmOscVolts     = 5.0 * value (8) / 100.0;
+    s.fmNoiseVolts   = 5.0 * value (9) / 100.0;
+    s.gainDb         = value (10);
+    s.toleranceVolts = 0.25 / 12.0 * context.character; // a quarter of a semitone at most
+    s.oversampling   = context.oversampling;
+    set (s);
+}
+
+bool LadderFilterModule::isInputActive (std::size_t input) const noexcept
+{
+    switch (input)
+    {
+        case pitchIn:   return tracking_.target() != 0.0;
+        case envIn:     return env_.target() != 0.0;
+        case fmOscIn:   return fmOsc_.target() != 0.0;
+        case fmNoiseIn: return fmNoise_.target() != 0.0;
+        default:        return true;
+    }
+}
 
 void LadderFilterModule::prepare (double sampleRate)
 {
     sampleRate_ = sampleRate;
     fadeStep_   = 1.0 / (0.002 * sampleRate);
-    for (auto* s : { &cutoff_, &width_, &feedback_, &drive_, &bass_, &tracking_, &gain_, &tolerance_ })
+    for (auto* s : { &cutoff_, &width_, &feedback_, &drive_, &bass_, &tracking_, &gain_, &tolerance_, &env_, &fmOsc_, &fmNoise_ })
         s->prepare (sampleRate, 0.005);
     drift_.prepare (sampleRate, seed_);
     reset();
@@ -46,7 +107,7 @@ void LadderFilterModule::prepare (double sampleRate)
 
 void LadderFilterModule::reset() noexcept
 {
-    for (auto* s : { &cutoff_, &width_, &feedback_, &drive_, &bass_, &tracking_, &gain_, &tolerance_ })
+    for (auto* s : { &cutoff_, &width_, &feedback_, &drive_, &bass_, &tracking_, &gain_, &tolerance_, &env_, &fmOsc_, &fmNoise_ })
         s->snapTo (s->target());
     lowPass_.reset();
     highPass_.reset();
@@ -73,6 +134,9 @@ void LadderFilterModule::set (const Settings& s) noexcept
     tracking_.setTarget (s.keyTracking);
     gain_.setTarget (decibelsToGain (s.gainDb));
     tolerance_.setTarget (s.toleranceVolts);
+    env_.setTarget (s.envVolts);
+    fmOsc_.setTarget (s.fmOscVolts);
+    fmNoise_.setTarget (s.fmNoiseVolts);
     oversampler_.setFactor (s.oversampling);
 }
 
@@ -82,6 +146,12 @@ void LadderFilterModule::process (const ProcessArgs& args) noexcept
     const auto* pitch  = args.inputs[pitchIn];
     const auto* cutoff = args.inputs[cutoffIn];
     auto* const out    = args.outputs[audioOut];
+
+    const auto depth = [] (Smoother& amount, const double* source, std::size_t i)
+    {
+        const auto scale = amount.next();
+        return source != nullptr ? scale * source[i] : 0.0;
+    };
 
     const auto factor    = static_cast<std::size_t> (oversampler_.factor());
     const auto innerRate = sampleRate_ * static_cast<double> (factor);
@@ -115,6 +185,7 @@ void LadderFilterModule::process (const ProcessArgs& args) noexcept
             volts += tracking * pitch[i];
         if (cutoff != nullptr)
             volts += cutoff[i];
+        volts += depth (env_, args.inputs[envIn], i) + depth (fmOsc_, args.inputs[fmOscIn], i) + depth (fmNoise_, args.inputs[fmNoiseIn], i);
 
         const auto half  = 0.5 * width_.next();
         const auto k     = feedback_.next();

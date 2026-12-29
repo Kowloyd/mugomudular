@@ -26,7 +26,47 @@ namespace
     }
 }
 
+namespace
+{
+    constexpr std::array<ModuleParameter, 16> kParameterList
+    {{
+        { "on", "Bank", ParamId::bankSwitch },
+        { "mix", "Mix", ParamId::bankMix },
+        { "low", "Low", bankParam (0) },
+        { "125", "125", bankParam (1) },
+        { "175", "175", bankParam (2) },
+        { "250", "250", bankParam (3) },
+        { "350", "350", bankParam (4) },
+        { "500", "500", bankParam (5) },
+        { "700", "700", bankParam (6) },
+        { "1000", "1000", bankParam (7) },
+        { "1400", "1400", bankParam (8) },
+        { "2000", "2000", bankParam (9) },
+        { "2800", "2800", bankParam (10) },
+        { "4000", "4000", bankParam (11) },
+        { "5600", "5600", bankParam (12) },
+        { "high", "High", bankParam (13) },
+    }};
+}
+
 const ModuleInfo& FilterBankModule::info() const noexcept { return kInfo; }
+
+const ModuleType& FilterBankModule::type() noexcept
+{
+    static const ModuleType type { "filter.914", &kInfo, kParameterList,
+                                   [] (std::uint64_t) -> std::unique_ptr<Module> { return std::make_unique<FilterBankModule>(); } };
+    return type;
+}
+
+void FilterBankModule::apply (std::span<const float> p, const ModuleContext&) noexcept
+{
+    Settings s;
+    s.on  = p[0] > 0.0f;
+    s.mix = static_cast<double> (p[1]) / 100.0;
+    for (std::size_t b = 0; b < s.levels.size(); ++b)
+        s.levels[b] = static_cast<double> (p[2 + b]) / 100.0;
+    set (s);
+}
 
 void FilterBankModule::prepare (double sampleRate)
 {

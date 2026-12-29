@@ -30,7 +30,8 @@ public:
         const double* width     = nullptr; ///< pulse width 0..1, per frame
         const double* sync      = nullptr; ///< optional
         Sync mode               = Sync::off;
-        double resetPhase       = 0.0;     ///< where sync and restart() send the phase, 0..1
+        double resetPhase       = 0.0;     ///< where sync, reset and restart() send the phase, 0..1
+        const double* reset     = nullptr; ///< optional triggers that act whatever the sync mode
     };
 
     /** Highest allowed phase increment, in cycles per sample. */

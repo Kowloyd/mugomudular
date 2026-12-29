@@ -30,7 +30,59 @@ namespace
     constexpr double kMaxDrive = 5.0;
 }
 
+namespace
+{
+    constexpr std::array<ModuleParameter, 10> kParameterList
+    {{
+        { "vco1", "VCO 1", vcoParam (0, VcoParam::level) },
+        { "vco2", "VCO 2", vcoParam (1, VcoParam::level) },
+        { "vco3", "VCO 3", vcoParam (2, VcoParam::level) },
+        { "vco4", "VCO 4", vcoParam (3, VcoParam::level) },
+        { "noise", "Noise", ParamId::noiseLevel },
+        { "external", "External", ParamId::externalLevel },
+        { "ring", "Ring 1 x 2", ParamId::ringLevel },
+        { "feedback", "Feedback", ParamId::feedback },
+        { "saturation", "Saturation", ParamId::saturation },
+        { "routing", "Routing", ParamId::mixerRouting },
+    }};
+}
+
 const ModuleInfo& MixerModule::info() const noexcept { return kInfo; }
+
+const ModuleType& MixerModule::type() noexcept
+{
+    static const ModuleType type { "mixer", &kInfo, kParameterList,
+                                   [] (std::uint64_t) -> std::unique_ptr<Module> { return std::make_unique<MixerModule>(); } };
+    return type;
+}
+
+void MixerModule::apply (std::span<const float> p, const ModuleContext& context) noexcept
+{
+    const auto percent = [&] (std::size_t i) { return static_cast<double> (p[i]) / 100.0; };
+    const auto routing = static_cast<int> (p[9]);
+
+    Settings s;
+    for (std::size_t i = 0; i < s.levels.size(); ++i)
+        s.levels[i] = percent (i);
+    s.ring         = percent (6);
+    s.feedback     = 1.5 * percent (7);
+    s.saturation   = percent (8);
+    s.vco4Direct   = routing == 1 || routing == 3;
+    s.noiseDirect  = routing == 2 || routing == 3;
+    s.oversampling = context.oversampling;
+    set (s);
+}
+
+bool MixerModule::isInputActive (std::size_t input) const noexcept
+{
+    switch (input)
+    {
+        case vco1In:
+        case vco2In:     return levels_[input].target() > 0.0 || ring_.target() > 0.0;
+        case feedbackIn: return usesFeedback();
+        default:         return input >= levels_.size() || levels_[input].target() > 0.0;
+    }
+}
 
 void MixerModule::prepare (double sampleRate)
 {

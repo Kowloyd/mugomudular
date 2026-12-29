@@ -28,7 +28,34 @@ namespace
     constexpr ModuleInfo kInfo { "vca", "Voltage Controlled Amplifier", kInputs, kOutputs };
 }
 
+namespace
+{
+    constexpr std::array<ModuleParameter, 2> kParameterList
+    {{
+        { "response", "Response", ParamId::ampResponse },
+        { "modulation", "Modulation", ParamId::ampModulation },
+    }};
+}
+
 const ModuleInfo& VcaModule::info() const noexcept { return kInfo; }
+
+const ModuleType& VcaModule::type() noexcept
+{
+    static const ModuleType type { "vca", &kInfo, kParameterList,
+                                   [] (std::uint64_t) -> std::unique_ptr<Module> { return std::make_unique<VcaModule>(); } };
+    return type;
+}
+
+void VcaModule::apply (std::span<const float> p, const ModuleContext&) noexcept
+{
+    response_ = static_cast<Response> (static_cast<int> (p[0]));
+    modulation_.setTarget (static_cast<double> (p[1]) / 100.0);
+}
+
+bool VcaModule::isInputActive (std::size_t input) const noexcept
+{
+    return input != modulationIn || modulation_.target() != 0.0;
+}
 
 void VcaModule::process (const ProcessArgs& args) noexcept
 {
@@ -50,11 +77,12 @@ void VcaModule::process (const ProcessArgs& args) noexcept
 
     for (int i = 0; i < args.numFrames; ++i)
     {
+        const auto depth = modulation_.next();
         auto g = std::max (0.0, gain[i]);
         if (response_ == Response::exponential)
             g = std::expm1 (kCurve * std::min (g, 2.0)) / std::expm1 (kCurve);
         if (modulation != nullptr)
-            g *= std::max (0.0, 1.0 + modulation[i]);
+            g *= std::max (0.0, 1.0 + depth * modulation[i]);
         out[i] = in[i] * g;
     }
 }

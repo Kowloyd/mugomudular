@@ -145,7 +145,7 @@ void VcoCore::process (const Inputs& in, const Outputs& out, double* syncOut, in
         const auto sync  = in.sync != nullptr && in.mode != Sync::off ? in.sync[i] : 0.0;
         cycleStart_      = 0.0;
 
-        if (restartPending_)
+        if (restartPending_ || (in.reset != nullptr && in.reset[i] > 0.0))
         {
             restartPending_ = false;
             jump (resetPhase, 1.0, inc, width);

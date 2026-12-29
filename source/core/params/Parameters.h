@@ -14,6 +14,10 @@ inline constexpr std::size_t kNumVcos      = 4;
 inline constexpr std::size_t kNumEnvelopes = 4;
 inline constexpr std::size_t kNumBankBands = 14;
 
+/** Host parameters without a fixed meaning. The user assigns them to parameters of added
+    modules, which come and go and so cannot have host parameters of their own. */
+inline constexpr std::size_t kNumPatchControls = 64;
+
 /** Controls that every VCO has, in table order. */
 enum class VcoParam : std::size_t
 {
@@ -59,6 +63,9 @@ enum class ParamId : std::size_t
     mpeSwitch, mpeBendRange,
     keyReset, analogAmount, analogJitter, oversampling,
     masterTune, masterLevel,
+
+    controlFirst,
+    controlLast = controlFirst + kNumPatchControls - 1,
     count
 };
 
@@ -81,6 +88,11 @@ inline constexpr std::size_t kNumParams = static_cast<std::size_t> (ParamId::cou
 [[nodiscard]] constexpr ParamId bankParam (std::size_t band) noexcept
 {
     return static_cast<ParamId> (indexOf (ParamId::bankFirst) + band);
+}
+
+[[nodiscard]] constexpr ParamId controlParam (std::size_t slot) noexcept
+{
+    return static_cast<ParamId> (indexOf (ParamId::controlFirst) + slot);
 }
 
 using ParameterTable = std::array<ParameterSpec, kNumParams>;

@@ -172,7 +172,7 @@ MM_TEST ("Filter", "904A stays bounded under full-scale noise, any setting, rate
                         in[i]     = 6.0 * random.bipolar();
                         cutoff[i] = 10.0 * random.bipolar(); // audio-rate, far past both ends
                     }
-                    const std::array<const double*, 3> inputs { in.data(), nullptr, cutoff.data() };
+                    const std::array<const double*, LadderFilterModule::numInputs> inputs { in.data(), nullptr, cutoff.data() };
                     const std::array<double*, 1> outputs { out.data() };
                     m.process ({ inputs, outputs, kMaxModuleFrames });
                     for (const auto v : out)
@@ -234,7 +234,7 @@ MM_TEST ("Filter", "multimode shapes: slopes, notch depth and bypass")
     const auto at = [] (Mode mode, double hz)
     {
         MultimodeFilterModule m;
-        m.set ({ mode, 1000.0, 0.0, 0.0 });
+        m.set ({ .mode = mode });
         m.prepare (96000.0);
         return gainDb (m, hz, 96000.0);
     };

@@ -41,6 +41,7 @@ public:
     double next() noexcept;
 
     [[nodiscard]] bool isIdle() const noexcept { return stage_ == Stage::idle; }
+    [[nodiscard]] bool isSustaining() const noexcept { return stage_ == Stage::sustain; }
 
 private:
     enum class Stage { idle, fall, attack, decay, sustain, release };

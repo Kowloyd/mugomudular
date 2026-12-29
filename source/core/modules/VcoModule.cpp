@@ -11,11 +11,15 @@ namespace
 {
     constexpr std::array<PortInfo, VcoModule::numInputs> kInputs
     {{
-        { "pitch",  "1V/Oct", SignalType::cv },
-        { "fm.exp", "Exp FM", SignalType::audio },
-        { "fm.lin", "Lin FM", SignalType::audio },
-        { "pwm",    "PWM",    SignalType::cv },
-        { "sync",   "Sync",   SignalType::trigger },
+        { "pitch",   "1V/Oct",    SignalType::cv },
+        { "tune",    "Tune",      SignalType::cv },
+        { "pitch.mod", "Pitch Mod", SignalType::cv },
+        { "fm.exp",  "Exp FM",    SignalType::audio },
+        { "fm.lin",  "Lin FM",    SignalType::audio },
+        { "pwm.env", "PWM Env",   SignalType::cv },
+        { "pwm.osc", "PWM Osc",   SignalType::audio },
+        { "sync",    "Sync",      SignalType::trigger },
+        { "reset",   "Reset",     SignalType::trigger },
     }};
 
     constexpr std::array<PortInfo, VcoModule::numOutputs> kOutputs
@@ -47,7 +51,76 @@ namespace
     }
 }
 
+namespace
+{
+    constexpr std::array<ModuleParameter, 13> kParameterList
+    {{
+        { "waveform",   "Waveform",    vcoParam (0, VcoParam::waveform) },
+        { "range",      "Range",       vcoParam (0, VcoParam::range) },
+        { "semitone",   "Semitone",    vcoParam (0, VcoParam::semitone) },
+        { "fine",       "Fine",        vcoParam (0, VcoParam::fine) },
+        { "pulsewidth", "Width",       vcoParam (0, VcoParam::pulseWidth) },
+        { "phase",      "Reset Phase", vcoParam (0, VcoParam::phase) },
+        { "keyboard",   "Keyboard",    vcoParam (0, VcoParam::keyboard) },
+        { "fmexp",      "Exp FM",      vcoParam (0, VcoParam::fmExp) },
+        { "fmlin",      "Lin FM",      vcoParam (0, VcoParam::fmLin) },
+        { "pwmenv",     "PWM Env",     vcoParam (0, VcoParam::pwmEnv) },
+        { "pwmosc",     "PWM Osc",     vcoParam (0, VcoParam::pwmOsc) },
+        { "pitchenv",   "Pitch Mod",   vcoParam (0, VcoParam::pitchEnv) },
+        { "sync",       "Sync",        ParamId::vco1Sync },
+    }};
+}
+
 const ModuleInfo& VcoModule::info() const noexcept { return kInfo; }
+
+const ModuleType& VcoModule::type() noexcept
+{
+    static const ModuleType type { "vco", &kInfo, kParameterList,
+                                   [] (std::uint64_t seed) -> std::unique_ptr<Module> { return std::make_unique<VcoModule> (seed); } };
+    return type;
+}
+
+void VcoModule::apply (std::span<const float> p, const ModuleContext& context) noexcept
+{
+    const auto value   = [&] (std::size_t i) { return static_cast<double> (p[i]); };
+    const auto squared = [&] (std::size_t i) { return value (i) * value (i) / 10000.0; }; // fine control at the bottom of the knob
+    constexpr std::array<int, 6> octaves { -7, -2, -1, 0, 1, 2 };                          // LO 32' 16' 8' 4' 2'
+
+    Settings s;
+    s.waveform     = static_cast<Waveform> (static_cast<int> (p[0]));
+    s.octave       = octaves[static_cast<std::size_t> (p[1])];
+    s.semitones    = static_cast<int> (p[2]);
+    s.fineCents    = value (3);
+    s.pulseWidth   = value (4) / 100.0;
+    s.resetPhase   = std::fmod (value (5) / 360.0, 1.0);
+    s.keyboard     = p[6] > 0.0f;
+    s.expFm        = 4.0 * squared (7);
+    s.linFm        = 4.0 * squared (8);
+    s.pwmEnv       = 0.5 * value (9) / 100.0;
+    s.pwmOsc       = 0.5 * value (10) / 100.0;
+    s.pitchMod     = value (11) / 12.0;
+    s.sync         = static_cast<VcoCore::Sync> (static_cast<int> (p[12]));
+    s.acceptsReset = context.keyReset;
+    s.driftCents   = 8.0 * context.character;
+    s.jitter       = context.jitter ? 0.02 * context.character : 0.0;
+    set (s);
+}
+
+bool VcoModule::isInputActive (std::size_t input) const noexcept
+{
+    switch (input)
+    {
+        case pitchIn:    return settings_.keyboard;
+        case pitchModIn: return settings_.pitchMod != 0.0;
+        case expFmIn:    return settings_.expFm > 0.0;
+        case linFmIn:    return settings_.linFm > 0.0;
+        case pwmEnvIn:   return settings_.pwmEnv != 0.0;
+        case pwmOscIn:   return settings_.pwmOsc != 0.0;
+        case syncIn:     return settings_.sync != VcoCore::Sync::off;
+        case resetIn:    return settings_.acceptsReset;
+        default:         return true;
+    }
+}
 
 void VcoModule::prepare (double sampleRate)
 {
@@ -57,6 +130,8 @@ void VcoModule::prepare (double sampleRate)
     expFm_.prepare (sampleRate, kKnobSmoothing);
     linFm_.prepare (sampleRate, kKnobSmoothing);
     driftVolts_.prepare (sampleRate, 0.05);
+    for (auto* s : { &pitchMod_, &pwmEnv_, &pwmOsc_ })
+        s->prepare (sampleRate, kKnobSmoothing);
     drift_.prepare (sampleRate, seed_);
     for (auto& gain : waveGain_)
         gain.prepare (sampleRate, kSwitchCrossfade);
@@ -73,6 +148,8 @@ void VcoModule::reset() noexcept
     expFm_.snapTo (expFm_.target());
     linFm_.snapTo (linFm_.target());
     driftVolts_.snapTo (driftVolts_.target());
+    for (auto* s : { &pitchMod_, &pwmEnv_, &pwmOsc_ })
+        s->snapTo (s->target());
     drift_.reset();
     jitterNoise_.seed (seed_ + 1000);
     for (auto& gain : waveGain_)
@@ -114,6 +191,9 @@ void VcoModule::set (const Settings& s) noexcept
     expFm_.setTarget (s.expFm);
     linFm_.setTarget (s.linFm);
     driftVolts_.setTarget (s.driftCents / 1200.0);
+    pitchMod_.setTarget (s.pitchMod);
+    pwmEnv_.setTarget (s.pwmEnv);
+    pwmOsc_.setTarget (s.pwmOsc);
 
     const auto selected = coreWaveFor (s.waveform);
     for (std::size_t w = 0; w < waveGain_.size(); ++w)
@@ -126,10 +206,13 @@ void VcoModule::process (const ProcessArgs& args) noexcept
     assert (args.inputs.size() == numInputs && args.outputs.size() == numOutputs);
 
     const auto frames   = static_cast<std::size_t> (args.numFrames);
-    const auto* pitch   = args.inputs[pitchIn];
+    const auto* pitch   = settings_.keyboard ? args.inputs[pitchIn] : nullptr;
+    const auto* tune    = args.inputs[tuneIn];
+    const auto* bend    = args.inputs[pitchModIn];
     const auto* expFm   = args.inputs[expFmIn];
     const auto* linFm   = args.inputs[linFmIn];
-    const auto* pwm     = args.inputs[pwmIn];
+    const auto* pwmEnv  = args.inputs[pwmEnvIn];
+    const auto* pwmOsc  = args.inputs[pwmOscIn];
     auto* const main    = args.outputs[mainOut];
 
     for (std::size_t i = 0; i < frames; ++i)
@@ -143,6 +226,11 @@ void VcoModule::process (const ProcessArgs& args) noexcept
         auto volts = switchedVolts_ + fineVolts_.next() + drift;
         if (pitch != nullptr)
             volts += pitch[i];
+        if (tune != nullptr)
+            volts += tune[i];
+        const auto bendDepth = pitchMod_.next();
+        if (bend != nullptr)
+            volts += bendDepth * bend[i];
         if (expFm != nullptr)
             volts += depth * expFm[i];
 
@@ -153,7 +241,10 @@ void VcoModule::process (const ProcessArgs& args) noexcept
             increment *= 1.0 + settings_.jitter * jitterNoise_.bipolar();
 
         increment_[i] = increment;
-        widths_[i]    = width_.next() + (pwm != nullptr ? pwm[i] : 0.0);
+        const auto envDepth = pwmEnv_.next();
+        const auto oscDepth = pwmOsc_.next();
+        widths_[i]    = width_.next() + (pwmEnv != nullptr ? envDepth * pwmEnv[i] : 0.0)
+                                      + (pwmOsc != nullptr ? oscDepth * pwmOsc[i] : 0.0);
     }
 
     VcoCore::Outputs coreOut {};
@@ -175,7 +266,8 @@ void VcoModule::process (const ProcessArgs& args) noexcept
         running_[w] = runs;
     }
 
-    core_.process ({ increment_.data(), widths_.data(), args.inputs[syncIn], settings_.sync, settings_.resetPhase },
+    core_.process ({ increment_.data(), widths_.data(), args.inputs[syncIn], settings_.sync, settings_.resetPhase,
+                     settings_.acceptsReset ? args.inputs[resetIn] : nullptr },
                    coreOut, args.outputs[syncOut], args.numFrames);
 
     if (main != nullptr)

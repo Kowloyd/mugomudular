@@ -1,4 +1,4 @@
-/** Offline renderer: plays seven short patches through the engine and writes a 24-bit WAV.
+/** Offline renderer: plays eight short patches through the engine and writes a 24-bit WAV.
     Usage: mm_render <output.wav> [sampleRate] */
 
 #include "base/Math.h"
@@ -67,7 +67,20 @@ int main (int argc, char** argv)
         double stepSeconds;
         double gate;            ///< fraction of a step
         std::vector<std::vector<int>> chords {}; ///< played one per step, after the notes
+        const char* patch = nullptr;             ///< statements added to the classic patch
     };
+
+    // One held chord that plays itself: an added slow oscillator triggers an added envelope, which opens an
+    // added filter; another oscillator is modulated by its own output through a feedback cable.
+    static constexpr const char* selfPlaying =
+        "module lfo vco\nvalue lfo range 0\nvalue lfo keyboard 0\nvalue lfo semitone 12\nvalue lfo waveform 4\n"
+        "module bell vco\nvalue bell waveform 4\nvalue bell semitone 12\nvalue bell fmlin 45\n"
+        "module pluck env\nvalue pluck attack 1\nvalue pluck decay 420\nvalue pluck sustain 0\nvalue pluck velocity 0\n"
+        "module door vca\n"
+        "module wah filter.multimode\nvalue wah mode 2\nvalue wah cutoff 500\nvalue wah resonance 60\n"
+        "cable lfo out pluck trigger 1\ncable keyboard pitch bell pitch 1\ncable keyboard tune bell tune 1\n"
+        "cable bell out bell fm.lin 0.8\ncable bell out door in 1\ncable pluck out door gain 1\n"
+        "cable lfo triangle wah cutoff 1.5\ncable vco1 saw wah in 0.15\ncable wah out amp in 1\ncable door out amp in 0.8\n";
 
     const std::vector<Scene> scenes {
         { "bass", { { "vco1.range", 2 }, { "vco2.range", 2 }, { "vco4.level", 50 }, { "vco4.range", 1 }, { "filter.cutoff", 180 },
@@ -94,6 +107,9 @@ int main (int argc, char** argv)
                     { "vco1.pwmosc", 50 }, { "vco2.fine", 7 }, { "analog.amount", 70 }, { "filter.cutoff", 900 }, { "filter.env", 1.6f }, { "filter.resonance", 12 },
                     { "env2.attack", 700 }, { "env2.sustain", 60 }, { "env1.attack", 350 }, { "env1.release", 1400 }, { "master.level", -13 } },
           {}, 1.5, 1.0, { { 45, 57, 60, 64, 71 }, { 41, 57, 60, 65, 69 }, { 48, 55, 60, 64, 67 }, { 43, 55, 59, 62, 69 }, { 45, 52, 57, 60, 64 } } },
+        { "self-playing patch", { { "voice.mode", 1 }, { "vco1.level", 0 }, { "vco2.level", 0 }, { "env1.attack", 200 }, { "env1.release", 1500 },
+                    { "analog.amount", 80 }, { "master.level", -8 } },
+          {}, 6.0, 1.0, { { 45, 52, 60, 67, 71 } }, selfPlaying },
     };
 
     std::vector<float> audio;
@@ -107,6 +123,17 @@ int main (int argc, char** argv)
             else
                 std::cerr << "unknown parameter " << id << '\n';
         engine.prepare (rate);
+
+        if (scene.patch != nullptr)
+        {
+            Patch patch;
+            std::vector<std::string> problems;
+            fromText (toText (Patch::classic()) + scene.patch, patch, problems);
+            for (const auto& problem : engine.setPatch (patch))
+                problems.push_back (problem);
+            for (const auto& problem : problems)
+                std::cerr << scene.name << ": " << problem << '\n';
+        }
 
         const auto stepFrames = static_cast<int> (rate * scene.stepSeconds);
         const auto play = [&] (int frames, std::vector<NoteEvent> events)

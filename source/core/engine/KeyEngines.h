@@ -11,7 +11,6 @@
 namespace mm
 {
 
-inline constexpr std::size_t kMaxVoices = 16;
 inline constexpr std::size_t kMaxUnison = 8;
 
 /** Classic monophonic keyboard: one note at a time with key priority, legato and glide,

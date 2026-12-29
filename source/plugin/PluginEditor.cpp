@@ -203,7 +203,7 @@ void PluginEditor::Cabinet::paint (juce::Graphics& g)
 }
 
 PluginEditor::PluginEditor (PluginProcessor& p)
-    : AudioProcessorEditor (p), status_ (p),
+    : AudioProcessorEditor (p), status_ (p), patchView_ (p),
       keyboardView_ (p.keyboard().state(), juce::MidiKeyboardComponent::horizontalKeyboard)
 {
     setLookAndFeel (&lookAndFeel_);
@@ -276,9 +276,21 @@ PluginEditor::PluginEditor (PluginProcessor& p)
     keyboardView_.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, kTerracotta.withAlpha (0.7f));
     cabinet_.addAndMakeVisible (keyboardView_);
     cabinet_.addAndMakeVisible (status_);
+    cabinet_.addChildComponent (patchView_);
+    cabinet_.addAndMakeVisible (showPatch_);
+    showPatch_.setClickingTogglesState (true);
+    showPatch_.setColour (juce::TextButton::buttonOnColourId, kTerracotta);
+    showPatch_.onClick = [this]
+    {
+        patchView_.setVisible (showPatch_.getToggleState());
+        if (patchView_.isVisible())
+            patchView_.toFront (false);
+    };
     addAndMakeVisible (cabinet_);
 
     cabinet_.setSize (kWidth, kHeight);
+    showPatch_.setBounds (kWidth / 2 - 60, 9, 120, kHeaderHeight - 18);
+    patchView_.setBounds (kMargin, kHeaderHeight, kWidth - 2 * kMargin, 3 * (kRowHeight + kGap) + kLowRowHeight);
     status_.setBounds (kWidth - 400 - kMargin, 0, 400, kHeaderHeight);
     keyboardView_.setBounds (kMargin, kHeight - kKeyboardHeight - kMargin, kWidth - 2 * kMargin, kKeyboardHeight);
     keyboardView_.setKeyWidth (static_cast<float> (kWidth - 2 * kMargin) / 43.0f);

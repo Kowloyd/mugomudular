@@ -25,6 +25,8 @@ public:
     void prepare (double sampleRate) override;
     void reset() noexcept override;
     void process (const ProcessArgs&) noexcept override;
+    void apply (std::span<const float>, const ModuleContext&) noexcept override;
+    static const ModuleType& type() noexcept;
     void set (const Settings&) noexcept;
 
 private:

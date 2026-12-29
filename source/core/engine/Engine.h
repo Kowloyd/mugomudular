@@ -9,7 +9,11 @@
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
+#include <mutex>
 #include <span>
+#include <string>
+#include <vector>
 
 namespace mm
 {
@@ -17,11 +21,16 @@ namespace mm
 /** The complete instrument, independent of JUCE, any plugin format and any GUI.
 
     Threading: prepare() and reset() must not overlap process(). parameters() may be
-    written from any thread at any time. The status getters may be read from any thread. */
+    written from any thread at any time. The status getters may be read from any thread.
+    The patch functions are for control threads: they allocate and lock among themselves,
+    and never make the audio thread wait. */
 class Engine
 {
 public:
     Engine();
+    ~Engine();
+    Engine (const Engine&) = delete;
+    Engine& operator= (const Engine&) = delete;
 
     /** Allocation is allowed here and nowhere later. */
     void prepare (double sampleRate);
@@ -45,6 +54,21 @@ public:
     [[nodiscard]] ParameterStore& parameters() noexcept { return parameters_; }
     [[nodiscard]] const ParameterStore& parameters() const noexcept { return parameters_; }
 
+    /** Replaces the patch. Returns what is wrong with it, in which case nothing changes.
+        Sounding notes carry on; a change of structure is hidden in a dip of a few milliseconds. */
+    std::vector<std::string> setPatch (const Patch&);
+    [[nodiscard]] Patch patch() const;
+
+    /** Smooth, and much cheaper than setPatch(). Both return false if there is no such thing. */
+    bool setCableGain (const Jack& from, const Jack& to, float gain);
+    bool setModuleValue (std::string_view module, std::size_t parameter, float value);
+
+    /** Cables that carry the one-sample delay of a feedback loop. */
+    [[nodiscard]] std::vector<Cable> delayedCables() const;
+
+    /** Frees patches that the audio thread has finished with. Also done by setPatch(). */
+    void collectGarbage();
+
     /** Highest absolute output level since the previous call. */
     [[nodiscard]] float takePeak() noexcept { return peak_.exchange (0.0f, std::memory_order_relaxed); }
     [[nodiscard]] bool isGateOpen() const noexcept { return gateOpen_.load (std::memory_order_relaxed); }
@@ -59,12 +83,32 @@ private:
     void readParameters() noexcept;
     void applyParameters() noexcept;
     void handle (const NoteEvent&, std::uint64_t now) noexcept;
+    void adoptPendingProgram() noexcept;
+    void deleteRetired();
+    [[nodiscard]] bool isAnyVoiceActive() const noexcept;
 
     using Buffer = std::array<double, static_cast<std::size_t> (kMaxModuleFrames)>;
 
     ParameterStore parameters_;
     std::array<float, kNumParams> applied_ {}; ///< values the voices are set to
     bool applyAll_ = true;
+
+    // Control side, guarded by the mutex. The audio thread never takes it.
+    mutable std::mutex controlMutex_;
+    Patch patch_;
+    PatchProgram* latest_ = nullptr; ///< newest program built; owned by whichever side holds it
+    double sampleRate_    = 0.0;
+
+    // Hand-over between the two sides.
+    std::atomic<PatchProgram*> pending_ { nullptr };
+    std::atomic<PatchProgram*> retired_ { nullptr }; ///< linked through PatchProgram::nextRetired
+    std::atomic<std::uint32_t> revision_ { 0 };      ///< counts setModuleValue() calls
+
+    // Audio side.
+    PatchProgram* program_ = nullptr;
+    std::uint32_t appliedRevision_ = 0;
+    ModuleContext context_;
+    double dip_ = 1.0, dipStep_ = 0.01; ///< gain that hides a change of structure
 
     std::array<Voice, kMaxVoices> voices_;
     Controllers controllers_;

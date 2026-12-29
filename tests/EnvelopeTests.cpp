@@ -148,7 +148,8 @@ MM_TEST ("Envelope", "VCA: unity at 1 V, silence at 0 V, linear and exponential 
     const auto gainAt = [] (VcaModule::Response response, double control, const double* modulation = nullptr)
     {
         VcaModule vca;
-        vca.set (response);
+        vca.set (response, 1.0);
+        vca.prepare (48000.0);
         const double in = 1.0;
         double out = 9.0;
         const std::array<const double*, VcaModule::numInputs> inputs { &in, &control, modulation };

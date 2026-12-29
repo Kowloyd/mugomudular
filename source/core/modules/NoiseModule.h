@@ -21,10 +21,12 @@ public:
     void prepare (double sampleRate) override;
     void reset() noexcept override;
     void process (const ProcessArgs&) noexcept override;
+    void apply (std::span<const float>, const ModuleContext&) noexcept override;
+    static const ModuleType& type() noexcept;
     void set (const Settings&) noexcept;
 
     /** As reset(), with a different stretch of noise. */
-    void wake (std::uint64_t moment) noexcept;
+    void wake (std::uint64_t moment) noexcept override;
 
 private:
     std::uint64_t seed_;

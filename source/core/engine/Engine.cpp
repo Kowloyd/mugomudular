@@ -4,6 +4,8 @@
 #include "base/ScopedFlushToZero.h"
 #include "dsp/Saturator.h"
 
+#include <utility>
+
 namespace mm
 {
 
@@ -21,43 +23,178 @@ namespace
 }
 
 Engine::Engine()
-    : voices_ { Voice (0), Voice (1), Voice (2), Voice (3), Voice (4), Voice (5), Voice (6), Voice (7),
+    : patch_ (Patch::classic()),
+      voices_ { Voice (0), Voice (1), Voice (2), Voice (3), Voice (4), Voice (5), Voice (6), Voice (7),
                 Voice (8), Voice (9), Voice (10), Voice (11), Voice (12), Voice (13), Voice (14), Voice (15) },
       mono_ (voices_, controllers_),
       poly_ (voices_, controllers_)
 {
 }
 
+Engine::~Engine()
+{
+    // The newest program is either still pending or the one in use, never both.
+    delete pending_.exchange (nullptr);
+    delete program_;
+    deleteRetired();
+}
+
 void Engine::prepare (double sampleRate)
 {
+    const std::scoped_lock lock (controlMutex_);
+    sampleRate_ = sampleRate;
     masterGain_.prepare (sampleRate, 0.010);
+    dipStep_ = 1.0 / (0.003 * sampleRate);
     for (auto& voice : voices_)
         voice.prepare (sampleRate);
+
+    // Nothing is playing, so the program can be exchanged directly.
+    delete pending_.exchange (nullptr);
+    deleteRetired();
+    auto next = std::make_unique<PatchProgram> (patch_, nullptr, sampleRate);
+    auto* const old = program_;
+    program_ = latest_ = next.release();
+    clock_ = 0;
+    for (auto& voice : voices_)
+    {
+        voice.setProgram (program_, clock_);
+        voice.reset();
+    }
+    delete old;
     reset();
 }
 
 void Engine::reset() noexcept
 {
+    if (program_ == nullptr)
+        return;
+
     clock_    = 0;
     applyAll_ = true;
+    dip_      = 1.0;
     controllers_.reset();
     readParameters();
-    mono_.clear();
-    poly_.clear();
-    if (! isPoly_)
-        mono_.clear(); // last word on the voices' places in the stack
     for (auto& voice : voices_)
         voice.reset();
+    if (isPoly_)
+        poly_.clear();
+    else
+        mono_.clear();
+    for (auto& voice : voices_)
+        voice.reset(); // once more, now at its place in the stack
     masterGain_.snapTo (masterGain_.target());
     peak_.store (0.0f, std::memory_order_relaxed);
     gateOpen_.store (false, std::memory_order_relaxed);
     active_.store (0, std::memory_order_relaxed);
 }
 
+std::vector<std::string> Engine::setPatch (const Patch& patch)
+{
+    if (auto problems = validate (patch); ! problems.empty())
+        return problems;
+
+    const std::scoped_lock lock (controlMutex_);
+    patch_ = patch;
+    if (sampleRate_ > 0.0)
+    {
+        auto next = std::make_unique<PatchProgram> (patch, latest_, sampleRate_);
+        latest_   = next.release();
+        revision_.fetch_add (1, std::memory_order_relaxed); // module values may have changed with it
+        // A program the audio thread has not fetched yet is simply replaced.
+        delete pending_.exchange (latest_, std::memory_order_acq_rel);
+    }
+    deleteRetired();
+    return {};
+}
+
+Patch Engine::patch() const
+{
+    const std::scoped_lock lock (controlMutex_);
+    return patch_;
+}
+
+bool Engine::setCableGain (const Jack& from, const Jack& to, float gain)
+{
+    if (! std::isfinite (gain))
+        return false;
+
+    const std::scoped_lock lock (controlMutex_);
+    gain = std::clamp (gain, -Patch::kMaxGain, Patch::kMaxGain);
+    const auto found = std::find_if (patch_.cables.begin(), patch_.cables.end(), [&] (const auto& c) { return c.joins (from, to); });
+    if (found == patch_.cables.end())
+        return false;
+    found->gain = gain;
+    if (latest_ != nullptr)
+        if (auto* state = latest_->findCable (from, to))
+            state->gain.store (gain, std::memory_order_relaxed);
+    return true;
+}
+
+bool Engine::setModuleValue (std::string_view module, std::size_t parameter, float value)
+{
+    const std::scoped_lock lock (controlMutex_);
+    auto* const m = patch_.findModule (module);
+    if (m == nullptr || parameter >= m->values.size())
+        return false;
+    value = sanitise (specFor (findModuleType (m->type)->parameters[parameter].spec), value);
+    m->values[parameter] = value;
+    if (latest_ != nullptr)
+        if (auto* state = latest_->findNode (module))
+        {
+            state->values[parameter].store (value, std::memory_order_relaxed);
+            revision_.fetch_add (1, std::memory_order_release);
+        }
+    return true;
+}
+
+std::vector<Cable> Engine::delayedCables() const
+{
+    const std::scoped_lock lock (controlMutex_);
+    return latest_ != nullptr ? latest_->delayedCables() : std::vector<Cable> {};
+}
+
+void Engine::collectGarbage()
+{
+    const std::scoped_lock lock (controlMutex_);
+    deleteRetired();
+}
+
+void Engine::deleteRetired()
+{
+    for (auto* p = retired_.exchange (nullptr, std::memory_order_acquire); p != nullptr;)
+        delete std::exchange (p, p->nextRetired);
+}
+
+bool Engine::isAnyVoiceActive() const noexcept
+{
+    return std::any_of (voices_.begin(), voices_.end(), [] (const Voice& v) { return ! v.isIdle(); });
+}
+
+/** Audio thread: takes the new program if there is one, and hands the old one back to be freed. */
+void Engine::adoptPendingProgram() noexcept
+{
+    auto* const next = pending_.exchange (nullptr, std::memory_order_acq_rel);
+    if (next == nullptr)
+        return;
+
+    auto* const old = program_;
+    program_ = next;
+    program_->apply (applied_, context_);
+    for (auto& voice : voices_)
+        voice.setProgram (program_, clock_);
+
+    old->nextRetired = retired_.load (std::memory_order_relaxed);
+    while (! retired_.compare_exchange_weak (old->nextRetired, old, std::memory_order_release, std::memory_order_relaxed))
+    {
+    }
+}
+
 /** Deriving all settings costs far more than comparing the values, which rarely change. */
 void Engine::readParameters() noexcept
 {
-    bool changed = applyAll_;
+    const auto revision = revision_.load (std::memory_order_acquire);
+    bool changed = applyAll_ || revision != appliedRevision_;
+    appliedRevision_ = revision;
     for (std::size_t i = 0; i < kNumParams; ++i)
     {
         const auto now = parameters_.get (static_cast<ParamId> (i));
@@ -74,112 +211,16 @@ void Engine::applyParameters() noexcept
     const auto value = [this] (ParamId id) { return static_cast<double> (applied_[indexOf (id)]); };
     const auto index = [this] (ParamId id) { return static_cast<int> (applied_[indexOf (id)]); };
 
-    const auto percent = [&] (ParamId id) { return value (id) / 100.0; };
-    const auto isOn    = [&] (ParamId id) { return index (id) != 0; };
+    const auto isOn = [&] (ParamId id) { return index (id) != 0; };
 
-    // 100 % character: each oscillator stays within 8 cents, the shared drift within 3,
-    // and the filter within a quarter of a semitone.
-    const auto character  = percent (ParamId::analogAmount);
-    const int factor      = 1 << index (ParamId::oversampling);
-
-    Voice::Settings s;
-
-    for (std::size_t n = 0; n < kNumVcos; ++n)
-    {
-        const auto id = [n] (VcoParam p) { return vcoParam (n, p); };
-        auto& vco = s.vcos[n];
-        auto& m   = vco.module;
-
-        constexpr int octaves[] { -7, -2, -1, 0, 1, 2 }; // LO 32' 16' 8' 4' 2'
-        m.waveform   = static_cast<VcoModule::Waveform> (index (id (VcoParam::waveform)));
-        m.octave     = octaves[index (id (VcoParam::range))];
-        m.semitones  = index (id (VcoParam::semitone));
-        m.fineCents  = value (id (VcoParam::fine));
-        m.pulseWidth = percent (id (VcoParam::pulseWidth));
-        m.resetPhase = std::fmod (value (id (VcoParam::phase)) / 360.0, 1.0);
-        m.sync       = n < 3 ? static_cast<VcoCore::Sync> (index (static_cast<ParamId> (indexOf (ParamId::vco1Sync) + n)))
-                             : VcoCore::Sync::off;
-
-        // Squared, for fine control of vibrato at the bottom of the knob.
-        const auto expFm = percent (id (VcoParam::fmExp));
-        const auto linFm = percent (id (VcoParam::fmLin));
-        m.expFm      = 4.0 * expFm * expFm;
-        m.linFm      = 4.0 * linFm * linFm;
-        m.driftCents = 8.0 * character;
-        m.jitter     = isOn (ParamId::analogJitter) ? 0.02 * character : 0.0;
-
-        vco.keyboard = isOn (id (VcoParam::keyboard));
-        vco.pwmEnv   = percent (id (VcoParam::pwmEnv));
-        vco.pwmOsc   = percent (id (VcoParam::pwmOsc));
-        vco.pitchEnv = value (id (VcoParam::pitchEnv)) / 12.0;
-        s.mixer.levels[n] = percent (id (VcoParam::level));
-    }
-
-    s.noise = { isOn (ParamId::noiseType), value (ParamId::noiseLowPass), value (ParamId::noiseHighPass) };
-
-    const auto routing        = index (ParamId::mixerRouting);
-    s.mixer.levels[4]         = percent (ParamId::noiseLevel);
-    s.mixer.levels[5]         = percent (ParamId::externalLevel);
-    s.mixer.ring              = percent (ParamId::ringLevel);
-    s.mixer.feedback          = 1.5 * percent (ParamId::feedback);
-    s.mixer.saturation        = percent (ParamId::saturation);
-    s.mixer.vco4Direct        = routing == 1 || routing == 3;
-    s.mixer.noiseDirect       = routing == 2 || routing == 3;
-    s.mixer.oversampling      = factor;
-
-    s.filter.mode             = static_cast<LadderFilterModule::Mode> (index (ParamId::filterMode));
-    s.filter.cutoffHz         = value (ParamId::filterCutoff);
-    s.filter.widthOctaves     = value (ParamId::filterWidth);
-    s.filter.resonance        = percent (ParamId::filterResonance);
-    s.filter.driveDb          = value (ParamId::filterDrive);
-    s.filter.bass             = percent (ParamId::filterBass);
-    s.filter.keyTracking      = percent (ParamId::filterTrack);
-    s.filter.gainDb           = value (ParamId::filterGain);
-    s.filter.toleranceVolts   = 0.25 / 12.0 * character;
-    s.filter.oversampling     = factor;
-    s.filterEnv               = value (ParamId::filterEnv);
-    s.filterFmOsc             = 5.0 * percent (ParamId::filterFmOsc);
-    s.filterFmNoise           = 5.0 * percent (ParamId::filterFmNoise);
-
-    s.multimode = { static_cast<MultimodeFilterModule::Mode> (index (ParamId::multiMode)), value (ParamId::multiCutoff),
-                    percent (ParamId::multiResonance), percent (ParamId::multiTrack) };
-    s.multimodeEnv = value (ParamId::multiEnv);
-
-    s.bank.on  = isOn (ParamId::bankSwitch);
-    s.bank.mix = percent (ParamId::bankMix);
-    for (std::size_t b = 0; b < kNumBankBands; ++b)
-        s.bank.levels[b] = percent (bankParam (b));
-
-    s.response      = static_cast<VcaModule::Response> (index (ParamId::ampResponse));
-    s.ampModulation = percent (ParamId::ampModulation);
-
-    for (std::size_t n = 0; n < kNumEnvelopes; ++n)
-    {
-        const auto id = [n] (EnvParam p) { return envParam (n, p); };
-        auto& e = s.envelopes[n];
-        e.attack  = value (id (EnvParam::attack)) / 1000.0;
-        e.decay   = value (id (EnvParam::decay)) / 1000.0;
-        e.sustain = percent (id (EnvParam::sustain));
-        e.release = value (id (EnvParam::release)) / 1000.0;
-        e.velocitySensitivity = percent (id (EnvParam::velocity));
-        e.type    = static_cast<Envelope::Type> (index (id (EnvParam::type)));
-        e.trigger = static_cast<Envelope::Trigger> (index (id (EnvParam::trigger)));
-        e.curve   = static_cast<Envelope::Curve> (index (id (EnvParam::curve)));
-    }
-
-    const auto squared = [&] (ParamId id) { return percent (id) * percent (id); };
-    s.glideType        = static_cast<PitchGlide::Type> (index (ParamId::glideType));
-    s.glideSeconds     = value (ParamId::glideTime) / 1000.0;
-    s.tuneVolts        = value (ParamId::masterTune) / 1200.0;
-    s.temperatureVolts = 3.0 * character / 1200.0;
-    s.keyReset         = isOn (ParamId::keyReset);
-    s.wheelVibrato     = squared (ParamId::wheelVibrato); // up to an octave
-    s.pressureVibrato  = squared (ParamId::pressureVibrato);
-    s.wheelCutoff      = value (ParamId::wheelCutoff);
-    s.pressureCutoff   = value (ParamId::pressureCutoff);
-    s.timbreCutoff     = value (ParamId::timbreCutoff);
-    for (auto& voice : voices_)
-        voice.set (s, clock_);
+    context_.character    = value (ParamId::analogAmount) / 100.0;
+    context_.jitter       = isOn (ParamId::analogJitter);
+    context_.keyReset     = isOn (ParamId::keyReset);
+    context_.oversampling = 1 << index (ParamId::oversampling);
+    program_->apply (applied_, context_);
+    for (std::size_t i = 0; i < kMaxVoices; ++i)
+        if (! voices_[i].isIdle())
+            program_->wakeNeeded (i, clock_);
 
     controllers_.set ({ value (ParamId::pitchBendRange) / 12.0, value (ParamId::mpeBendRange) / 12.0, isOn (ParamId::mpeSwitch) });
 
@@ -199,11 +240,11 @@ void Engine::applyParameters() noexcept
     const bool legatoGlide = isOn (ParamId::glideMode);
     if (isPoly_)
         poly_.set ({ static_cast<PolyEngine::Allocation> (index (ParamId::polyAllocation)),
-                     static_cast<std::size_t> (index (ParamId::polyVoices)), legatoGlide, s.glideSeconds > 0.0 });
+                     static_cast<std::size_t> (index (ParamId::polyVoices)), legatoGlide, value (ParamId::glideTime) > 0.0 });
     else
         mono_.set ({ static_cast<NoteStack::Priority> (index (ParamId::monoPriority)),
                      static_cast<std::size_t> (index (ParamId::unisonVoices)), value (ParamId::unisonDetune) / 1200.0,
-                     percent (ParamId::unisonSpread), legatoGlide });
+                     value (ParamId::unisonSpread) / 100.0, legatoGlide });
 
     // Bend ranges and expression depths may have changed under held notes.
     if (isPoly_)
@@ -237,6 +278,15 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
 {
     const ScopedFlushToZero flushDenormals;
 
+    if (program_ == nullptr) // not prepared
+    {
+        for (int channel = 0; channel < numChannels; ++channel)
+            std::fill_n (outputs[channel], std::max (0, numFrames), Sample {});
+        return;
+    }
+
+    if (pending_.load (std::memory_order_relaxed) != nullptr && ! isAnyVoiceActive())
+        adoptPendingProgram();
     readParameters();
 
     auto next = events.begin();
@@ -252,6 +302,12 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
     while (done < numFrames)
     {
         applyEventsUpTo (done);
+
+        // A new patch waits until the dip has reached zero, or until there is nothing to hear.
+        const bool isWaiting = pending_.load (std::memory_order_relaxed) != nullptr;
+        if (isWaiting && (dip_ <= 0.0 || ! isAnyVoiceActive()))
+            adoptPendingProgram();
+        const auto dipTarget = isWaiting && dip_ > 0.0 ? 0.0 : 1.0;
 
         const auto untilEvent = next != events.end() ? next->offset - done : numFrames - done;
         const auto frames     = std::min ({ kMaxModuleFrames, numFrames - done, untilEvent });
@@ -270,12 +326,13 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
         std::fill_n (right_.begin(), count, 0.0);
         for (auto& voice : voices_)
             if (! voice.isIdle())
-                voice.renderAdding (numInputs > 0 ? external_.data() : nullptr, left_.data(), right_.data(), frames);
+                voice.renderAdding (numInputs > 0 ? external_.data() : nullptr, left_.data(), right_.data(), frames, clock_);
 
         bool finite = true;
         for (std::size_t i = 0; i < count; ++i)
         {
-            const auto gain = masterGain_.next();
+            dip_ += std::clamp (dipTarget - dip_, -dipStep_, dipStep_);
+            const auto gain = masterGain_.next() * dip_;
             if (numChannels == 1)
                 left_[i] = right_[i] = 0.5 * (left_[i] + right_[i]);
             left_[i]  = protect (left_[i] * gain);

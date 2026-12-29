@@ -1,7 +1,7 @@
 # Architecture
 
 This document fixes the decisions that later phases depend on. Items marked
-**[P1]**, **[P2]** or **[P3]** exist in the code today. Everything else names the phase that builds it.
+**[P1]** to **[P4]** exist in the code today. Everything else names the phase that builds it.
 
 ## 1. Layers
 
@@ -12,7 +12,7 @@ This document fixes the decisions that later phases depend on. Items marked
       |             (one direction only: plugin knows core, core never knows plugin)
   source/core       C++20 standard library only
       engine/       Controllers, key engines, voices, output        [P1, P3]
-      graph/        Module contract [P1]; registry, patches, scheduler   P4
+      graph/        Module contract, registry, patches, compiler     [P1, P4]
       modules/      VCO, VCA, noise, mixer, filters [P1, P2]; utilities    P5
       dsp/          Reusable maths with no idea of ports or patches     [P1]
       midi/         Events, held-key logic                              [P1]
@@ -55,37 +55,47 @@ null output pointer means nothing listens, and the module skips that work.
 | Parameter values | host, GUI -> audio | one relaxed atomic each **[P1]** |
 | Meters, gate and voice lamps, keys played | audio -> GUI | atomics **[P1, P3]** |
 | Clicked keys | GUI -> audio | lock-free queue **[P3]** |
-| Patch graph | message -> audio | immutable compiled plan, atomic pointer swap (P4) |
-| Retired plans | audio -> message | lock-free single-producer queue; freed off the audio thread (P4) |
+| Patch graph | message -> audio | immutable compiled plan, atomic pointer swap **[P4]** |
+| Retired plans | audio -> message | lock-free list; freed off the audio thread **[P4]** |
 | Scope and analyser data | audio -> GUI | lock-free ring, overwrites when full (P9) |
 
 `prepare()` may allocate. Nothing reachable from `process()` may allocate, lock, block
 or throw. A test replaces the global allocator and fails on a single allocation.
 
-## 5. The patch graph (P4)
+## 5. The patch graph [P4]
 
-**One patch, many voices.** The user edits one patch. It is compiled into a plan and
-instantiated once per voice, plus one global instance:
+```
+Patch         what is patched to what: plain data, edited and saved, checked by validate()
+PatchProgram  the same, compiled: order, loops, memory for 16 voices. Immutable structure.
+NodeState     one module in 16 copies, shared by successive programs, so edits do not restart it
+```
 
-* *Voice* modules (VCO, filter, VCA, envelope) run once per sounding voice.
-* *Global* modules (free LFO, clock, sequencer, noise, effects) run once.
-* A cable from global to voice is broadcast. A cable from voice to global is summed.
+**One patch, many voices.** The user edits one patch and every voice runs its own copy of the modules.
 
-**Compiling a patch**, on the message thread:
+**Compiling**, on a control thread:
 
-1. Validate: ports exist, types are compatible, limits are respected.
-2. Find strongly connected components (Tarjan). A component without a cycle is
-   scheduled in topological order and runs in 32-sample blocks.
-3. A component with a cycle is a feedback patch. One cable in it receives an explicit
-   one-sample delay, and the component runs one sample at a time. Only the modules
-   inside the loop pay that cost. A cycle is never silently broken or left undefined.
-4. Assign preallocated buffers and publish the finished plan.
+1. `validate()`: modules, jacks, direction, duplicates, gains and limits. An invalid patch changes nothing.
+2. Loops are found as strongly connected components (Tarjan). Everything else runs in dependency order, 32 samples
+   at a time.
+3. In each loop a depth-first search from its first module finds the cables that lead back. These read the previous
+   sample, and the loop runs one sample at a time, but only while such a cable feeds an input that is in use.
+   Turning FEEDBACK to zero therefore also removes its cost.
+4. All memory is allocated and the program is published with one atomic exchange.
 
-**Swapping without clicks.** Unchanged modules keep their state objects. Audio cables
-that appear or disappear are faded over a few milliseconds.
+**Changing over.** The audio thread lowers the output to zero in 3 ms, exchanges the programs, and raises it again. With
+nothing sounding it exchanges at once. The old program goes onto a lock-free list and is freed on a control thread.
+Cable gains and module values do not need a new program: they are atomics, smoothed per voice.
 
-`Module` **[P1]** already takes any frame count from 1 to 32 for this reason. The fixed voice
-uses it today: with feedback turned up, mixer to VCA runs one sample at a time **[P2]**.
+**Only what is heard is computed.** Modules report which inputs matter at the present settings. Working backwards from
+the output, everything else is skipped.
+
+**Signals between unlike jacks.** Any output may go to any input, as on hardware. A trigger input fed by another kind of
+signal fires when that signal rises through one half; a gate input is open at one half and above.
+
+**When does a voice end?** When its gate is closed and it has been silent for 10 ms, whatever the patch. A drone that
+ignores the gate keeps its voice until it is stolen or all sound is switched off.
+
+*Still to come:* modules that exist once for all voices (P5, with the free LFO and the clock) and drawn cables (P9).
 
 ## 6. Parameters
 
@@ -99,7 +109,7 @@ reliably accept parameters that come and go. The resolution:
 * The standard cabinet (four VCOs, mixer, filters, envelopes, macros, effects) has
   permanent host parameters with permanent IDs.
 * Modules the user adds keep their parameters in the patch. To automate one, the user
-  assigns it to one of 64 generic *Patch Control* host slots (P4).
+  assigns it to one of 64 generic *Patch Control* host slots **[P4]**.
 
 IDs are append-only. A test holds the list for release 1.
 
@@ -139,8 +149,8 @@ See `DSP.md` for figures and rationale.
 
 State carries a version number **[P1]**. Loading migrates one version at a time; unknown
 parameters are ignored and missing ones take defaults, so projects open in both older and
-newer releases. Damaged data leaves the current sound untouched **[P1]**. From P4 the same
-document also holds modules, cables and layout.
+newer releases. Damaged data leaves the current sound untouched **[P1]**. The patch is stored
+beside the parameters as versioned text, one statement per line **[P4]**; statements from newer versions are skipped.
 
 Morphing between two presets with the same graph interpolates parameters. Between different
 graphs it crossfades two engines, because cables cannot be interpolated (P7).

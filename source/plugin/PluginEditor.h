@@ -1,5 +1,6 @@
 #pragma once
 
+#include "PatchView.h"
 #include "PluginProcessor.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -69,7 +70,7 @@ private:
     bool lit_ = false;
 };
 
-/** Panel for the fixed wiring: every parameter that exists, in signal order. It is laid out
+/** The rack's front panels, every parameter in signal order, and behind the PATCH button its cables. It is laid out
     once at a design size and scaled as a whole. Phase 9 replaces it with the modular cabinet. */
 class PluginEditor final : public juce::AudioProcessorEditor
 {
@@ -90,6 +91,8 @@ private:
     Cabinet cabinet_;
     std::vector<std::vector<std::unique_ptr<ModulePanel>>> rows_;
     StatusDisplay status_;
+    PatchView patchView_;
+    juce::TextButton showPatch_ { "PATCH" };
     juce::MidiKeyboardComponent keyboardView_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginEditor)

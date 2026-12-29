@@ -50,6 +50,13 @@ public:
     ScreenKeyboard& keyboard() noexcept { return keyboard_; }
     Engine& engine() noexcept { return engine_; }
 
+    /** Edits made by the user: they reach the audio thread, the host's "unsaved changes" mark and
+        everyone listening to patchChanges(). editPatch() returns what is wrong, if anything. */
+    std::vector<std::string> editPatch (const Patch&);
+    void setCableGain (const Cable&, float gain);
+    void setModuleValue (const std::string& module, std::size_t parameter, float value);
+    juce::ChangeBroadcaster& patchChanges() noexcept { return patchChanges_; }
+
 private:
     template <typename Sample>
     void processAny (juce::AudioBuffer<Sample>&, juce::MidiBuffer&);
@@ -57,7 +64,10 @@ private:
     void addEvent (const NoteEvent&) noexcept;
     void collectEvents (const juce::MidiBuffer&, int numFrames);
 
+    void markChanged();
+
     Engine engine_;
+    juce::ChangeBroadcaster patchChanges_;
     ScreenKeyboard keyboard_;
     juce::AudioProcessorValueTreeState hostParameters_;
     std::array<std::atomic<float>*, kNumParams> hostValues_ {};

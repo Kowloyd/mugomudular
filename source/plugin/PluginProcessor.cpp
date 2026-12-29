@@ -13,10 +13,12 @@ namespace
     constexpr std::size_t kMaxEventsPerBlock = 4096;
     constexpr std::size_t kReservedForNoteOffs = 512;
 
-    constexpr int kStateVersion = 2;
+    constexpr int kStateVersion = 3;
     const juce::Identifier kStateTag { "MM_STATE" };
     const juce::Identifier kVersionAttribute { "version" };
     const juce::Identifier kParametersTag { "PARAMETERS" };
+    const juce::Identifier kPatchTag { "PATCH" };
+    const juce::Identifier kTextAttribute { "text" };
 }
 
 PluginProcessor::PluginProcessor()
@@ -144,6 +146,34 @@ void PluginProcessor::processAny (juce::AudioBuffer<Sample>& buffer, juce::MidiB
 void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)  { processAny (buffer, midi); }
 void PluginProcessor::processBlock (juce::AudioBuffer<double>& buffer, juce::MidiBuffer& midi) { processAny (buffer, midi); }
 
+void PluginProcessor::markChanged()
+{
+    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+}
+
+std::vector<std::string> PluginProcessor::editPatch (const Patch& patch)
+{
+    auto problems = engine_.setPatch (patch);
+    if (problems.empty())
+    {
+        patchChanges_.sendChangeMessage();
+        markChanged();
+    }
+    return problems;
+}
+
+void PluginProcessor::setCableGain (const Cable& cable, float gain)
+{
+    if (engine_.setCableGain (cable.from, cable.to, gain))
+        markChanged();
+}
+
+void PluginProcessor::setModuleValue (const std::string& module, std::size_t parameter, float value)
+{
+    if (engine_.setModuleValue (module, parameter, value))
+        markChanged();
+}
+
 juce::AudioProcessorEditor* PluginProcessor::createEditor()
 {
     return new PluginEditor (*this);
@@ -154,6 +184,7 @@ void PluginProcessor::getStateInformation (juce::MemoryBlock& destination)
     juce::ValueTree state { kStateTag };
     state.setProperty (kVersionAttribute, kStateVersion, nullptr);
     state.appendChild (hostParameters_.copyState(), nullptr);
+    state.appendChild ({ kPatchTag, { { kTextAttribute, juce::String (toText (engine_.patch())) } } }, nullptr);
 
     if (const auto xml = state.createXml())
         copyXmlToBinary (*xml, destination);
@@ -178,6 +209,15 @@ void PluginProcessor::setStateInformation (const void* data, int sizeInBytes)
     if (version < 2)
         migrateFrom1To2 (migrated);
     hostParameters_.replaceState (migrated);
+
+    // Before version 3 the wiring was fixed; the classic patch is that wiring.
+    auto patch = Patch::classic();
+    std::vector<std::string> problems;
+    (void) fromText (state.getChildWithName (kPatchTag).getProperty (kTextAttribute).toString().toStdString(), patch, problems);
+    for (const auto& problem : problems)
+        juce::Logger::writeToLog ("Patch: " + juce::String (problem));
+    engine_.setPatch (patch);
+    patchChanges_.sendChangeMessage();
 }
 
 } // namespace mm

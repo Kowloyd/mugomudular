@@ -1,5 +1,9 @@
 #pragma once
 
+#include "params/Parameters.h"
+
+#include <cstdint>
+#include <memory>
 #include <span>
 #include <string_view>
 
@@ -24,6 +28,21 @@ struct PortInfo
     std::string_view id;    ///< Stable: patch cables are saved by module ID and port ID.
     std::string_view name;
     SignalType type;
+};
+
+/** Jacks per module and direction. */
+inline constexpr std::size_t kMaxPorts = 16;
+
+/** Parameters per module. */
+inline constexpr std::size_t kMaxModuleParams = 16;
+
+/** Instrument-wide settings that several modules share. */
+struct ModuleContext
+{
+    double character = 0.0; ///< 0..1, analogue instability
+    bool jitter      = false;
+    bool keyReset    = false;
+    int oversampling = 2;
 };
 
 struct ModuleInfo
@@ -58,10 +77,39 @@ public:
     virtual void reset() noexcept = 0;
     virtual void process (const ProcessArgs&) noexcept = 0;
 
+    /** Takes plain parameter values in the order of ModuleType::parameters. */
+    virtual void apply (std::span<const float>, const ModuleContext&) noexcept {}
+
+    /** Resumes after a pause in which the module was not computed. `moment` is the absolute sample
+        position; free-running modules derive their state from it, so equal moments give equal results. */
+    virtual void wake (std::uint64_t) noexcept { reset(); }
+
+    /** False if a signal on this input can have no effect at the present settings. The graph
+        does not compute what only feeds such inputs. */
+    [[nodiscard]] virtual bool isInputActive (std::size_t) const noexcept { return true; }
+
 protected:
     Module() = default;
     Module (const Module&) = delete;
     Module& operator= (const Module&) = delete;
+};
+
+/** A parameter as one module sees it. Range, default and scaling come from the main table. */
+struct ModuleParameter
+{
+    std::string_view id;   ///< Stable, unique within the module type.
+    std::string_view name;
+    ParamId spec;
+};
+
+/** Everything needed to list, describe and create one kind of module. */
+struct ModuleType
+{
+    std::string_view id;
+    const ModuleInfo* info = nullptr;
+    std::span<const ModuleParameter> parameters {};
+    std::unique_ptr<Module> (*create) (std::uint64_t seed) = nullptr;
+    bool canBeAdded = true; ///< false for parts that exist exactly once, such as the keyboard
 };
 
 } // namespace mm
