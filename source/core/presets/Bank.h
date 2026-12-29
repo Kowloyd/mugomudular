@@ -28,6 +28,10 @@ namespace mm
     sa / sb / sc A 0 50 -100   its lanes A, B and cutoff, in %
     q key 1/16 seq.root=36     sequencer: mode, rate
     a up 2 1/16 arp.gate=60    arpeggiator: mode, octaves, rate
+    fx delay tape 1/8_D 45 20  an effect, switched on: its main settings in the order below, then name=value
+         sat type drive mix | dist type drive mix | crush bits rate mix | phaser rate depth mix | flanger rate depth mix
+         chorus rate depth mix | delay type time feedback mix | reverb type decay mix | stereo width
+    fo delay dist              order of the effects; those not named follow
     v -8                       master level, chosen so that all sounds are about equally loud */
 struct BankEntry
 {

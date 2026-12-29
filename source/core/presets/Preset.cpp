@@ -13,7 +13,7 @@ namespace
     constexpr std::string_view kHeader = "moog-preset";
     constexpr int kVersion = 1;
 
-    enum class Needs { nothing, filter, amplifier, second, pitch, steps };
+    enum class Needs { nothing, reverb, delay, filter, amplifier, second, pitch, steps };
 
     struct UsualMacro
     {
@@ -22,11 +22,13 @@ namespace
         Needs needs = Needs::nothing;                     ///< without which it would do nothing
     };
 
-    constexpr std::array<UsualMacro, 14> kUsualMacros
+    constexpr std::array<UsualMacro, 16> kUsualMacros
     {{
         { "Brightness", {{ { ParamId::filterCutoff, 0.3f }, {} }}, Needs::filter },
         { "Resonance",  {{ { ParamId::filterResonance, 0.5f }, {} }}, Needs::filter },
         { "Contour",    {{ { ParamId::filterEnv, 0.2f }, {} }}, Needs::filter },
+        { "Space",      {{ { ParamId::reverbMix, 0.3f }, { ParamId::reverbDecay, 0.12f } }}, Needs::reverb },
+        { "Echo",       {{ { ParamId::delayMix, 0.25f }, { ParamId::delayFeedback, 0.15f } }}, Needs::delay },
         { "Swing",      {{ { ParamId::seqSwing, 0.6f }, {} }}, Needs::steps },
         { "Attack",     {{ { envParam (0, EnvParam::attack), 0.5f }, {} }}, Needs::amplifier },
         { "Release",    {{ { envParam (0, EnvParam::release), 0.4f }, { envParam (1, EnvParam::release), 0.4f } }}, Needs::amplifier },
@@ -49,6 +51,8 @@ namespace
         switch (needs)
         {
             case Needs::nothing: return true;
+            case Needs::reverb:  return value (ParamId::reverbSwitch) != 0.0f;
+            case Needs::delay:   return value (ParamId::delaySwitch) != 0.0f;
             case Needs::filter:  return level (0) + level (1) + level (2) + level (3) + value (ParamId::noiseLevel) + value (ParamId::feedback) > 0.0f || rings;
             case Needs::amplifier:
                 return std::any_of (p.patch.cables.begin(), p.patch.cables.end(), [] (const auto& c) { return c.joins ({ "env1", "out" }, { "amp", "gain" }); });
@@ -136,6 +140,37 @@ namespace
         if (t >= 0.5f)
             result.bypassed = b.bypassed;
         return result;
+    }
+
+    /** An effect that only one of the sounds has does not switch over half way: it stays on and fades. */
+    void blendEffects (const Preset& a, const Preset& b, float t, Preset& result)
+    {
+        struct Unit { ParamId on, last, mix; };
+        constexpr std::array<Unit, kNumEffects - 1> units
+        {{
+            { ParamId::satSwitch, ParamId::satMix, ParamId::satMix }, { ParamId::distSwitch, ParamId::distMix, ParamId::distMix }, { ParamId::crushSwitch, ParamId::crushMix, ParamId::crushMix },
+            { ParamId::phaserSwitch, ParamId::phaserMix, ParamId::phaserMix }, { ParamId::flangerSwitch, ParamId::flangerMix, ParamId::flangerMix }, { ParamId::chorusSwitch, ParamId::chorusMix, ParamId::chorusMix },
+            { ParamId::delaySwitch, ParamId::delayMix, ParamId::delayMix }, { ParamId::reverbSwitch, ParamId::reverbMix, ParamId::reverbMix },
+        }};
+        const auto isOnlyInOne = [&] (ParamId on) { return a.values[indexOf (on)] != b.values[indexOf (on)]; };
+        for (const auto& unit : units)
+            if (isOnlyInOne (unit.on))
+            {
+                const bool isInB   = b.values[indexOf (unit.on)] != 0.0f;
+                const auto& source = isInB ? b : a;
+                for (auto i = indexOf (unit.on); i <= indexOf (unit.last); ++i)
+                    result.values[i] = source.values[i];
+                result.values[indexOf (unit.mix)] *= isInB ? t : 1.0f - t;
+            }
+        if (isOnlyInOne (ParamId::stereoSwitch))
+        {
+            // It has no mix, but settings at which it does nothing: the defaults.
+            const bool isInB   = b.values[indexOf (ParamId::stereoSwitch)] != 0.0f;
+            const auto& source = isInB ? b : a;
+            result.values[indexOf (ParamId::stereoSwitch)] = 1.0f;
+            for (auto i = indexOf (ParamId::stereoWidth); i <= indexOf (ParamId::stereoSpeed); ++i)
+                result.values[i] = between (kParameters[i], kParameters[i].def, source.values[i], isInB ? t : 1.0f - t);
+        }
     }
 
     MacroMap blend (const MacroMap& a, const MacroMap& b, float t)
@@ -329,6 +364,8 @@ Preset morph (const Preset& a, const Preset& b, float t)
             result.values[amount] = t < 0.5f ? a.values[amount] * (1.0f - 2.0f * t) : b.values[amount] * (2.0f * t - 1.0f);
         }
     }
+
+    blendEffects (a, b, t, result);
 
     if (a.macros == b.macros)
         result.macros = a.macros;

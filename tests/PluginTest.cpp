@@ -309,13 +309,53 @@ int main (int argc, char** argv)
         juce::Timer::callAfterDelay (200, [&]
         {
             check (capture ("panel.png"), "front panel drawn");
-            for (const auto* page : { "PRESETS", "MODULATION", "SEQUENCER", "PATCH" })
+            for (const auto* page : { "PRESETS", "MODULATION", "SEQUENCER", "EFFECTS", "PATCH" })
             {
                 wanted = page;
                 if (auto* button = find (*editor))
                     button->setToggleState (true, juce::sendNotificationSync);
                 if (wanted == "PRESETS")
                     check (capture ("presets.png"), "preset page drawn");
+                if (wanted == "EFFECTS")
+                {
+                    check (capture ("effects.png"), "effects page drawn");
+                    // A click on the first tile, then a drag of the first to the third place.
+                    std::function<mm::EffectChain* (juce::Component&)> findChain = [&] (juce::Component& c) -> mm::EffectChain*
+                    {
+                        if (auto* chain = dynamic_cast<mm::EffectChain*> (&c))
+                            return chain;
+                        for (auto* child : c.getChildren())
+                            if (auto* chain = findChain (*child))
+                                return chain;
+                        return nullptr;
+                    };
+                    auto* chain = findChain (*editor);
+                    check (chain != nullptr, "effect chain");
+                    if (chain != nullptr)
+                    {
+                        const auto start = juce::Time::getCurrentTime();
+                        const auto at    = [&] (int place, int from)
+                        {
+                            const auto x = [&] (int n) { return static_cast<float> (74 + (chain->getWidth() - 148) * (2 * n + 1) / 18 + 6); };
+                            return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), { x (place), 40.0f }, juce::ModifierKeys::leftButtonModifier, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                                     chain, chain, start, { x (from), 40.0f }, start, 1, false);
+                        };
+                        const auto before  = chain->order();
+                        const auto wasOn   = chain->isOn (before[0]);
+                        chain->mouseDown (at (0, 0));
+                        chain->mouseUp (at (0, 0));
+                        check (chain->isOn (before[0]) != wasOn && chain->order() == before, "a click switches an effect");
+                        chain->mouseDown (at (0, 0));
+                        chain->mouseDrag (at (2, 0));
+                        chain->mouseUp (at (2, 0));
+                        const auto after = chain->order();
+                        check (after[2] == before[0] && after[0] == before[1] && after[1] == before[2] && after[3] == before[3], "a drag moves it and closes the gap");
+                        chain->mouseDown (at (2, 2));
+                        chain->mouseDrag (at (0, 2));
+                        chain->mouseUp (at (0, 2));
+                        check (chain->order() == before, "and back");
+                    }
+                }
                 if (wanted == "MODULATION")
                     check (capture ("modulation.png"), "modulation page drawn");
                 if (wanted == "SEQUENCER")

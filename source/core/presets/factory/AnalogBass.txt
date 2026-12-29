@@ -8,7 +8,8 @@ s A 0! 0 12_ 12~ . 0 3! 0 10_ 7~ 0 . 0! -2 0x2 5
 sc A 0 5 10 20 0 15 25 20 30 35 20 0 10 5 15 25
 k Squelch filter.resonance 15 filter.env 20
 k Decay env2.decay 25 env1.decay 25
-v 1.5
+fx delay ping_pong 1/8_D 35 14 lowcut=400 highcut=4000
+v 1
 # Acid Line Square | mono acid dark sequence | The hollow sister of the saw: rounder, lower, with rests.
 o1 sqr 16 90
 f 170 76 3.4 15 drive=2 bass=5
@@ -17,6 +18,7 @@ e2 1 250 0 90 velocity=85
 q key 1/16 seq.root=36 seq.glide=85 seq.swing=56
 s A 0! . 0 -5 . 0_ 3~ . 7! . 0 0_ -2~ . 0 12!
 k Squelch filter.resonance 18 filter.env 18
+fx delay tape 1/8 40 14 lowcut=300 highcut=3000
 v 0
 # Deep House Organ | mono round soft | Sines at octave and twelfth with a short click. No filter movement at all.
 o1 sine 16 80
@@ -55,7 +57,9 @@ x multi.mode=notch multi.cutoff=420 multi.resonance=35
 l1 sine 0.13
 m lfo1 multi 16
 k Growl filter.drive 35 filter.cutoff 15
-v -7.5
+fx chorus 0.23 60 35
+fx reverb room 0.9 8
+v -3.5
 # Wobble Eighths | mono modern resonant | The filter opens on every eighth note, in time with the song.
 o1 saw 16 80 fine=-6
 o2 sqr 16 60 fine=7
@@ -66,6 +70,7 @@ l1 sine 1/8 mode=key phase=270
 m lfo1 cutoff 34 uni
 k Wobble matrix.1.amount 22
 k Grit mixer.saturation 80
+fx sat analog 6 60
 v -6
 # Triplet Wobble | mono modern resonant | A lazier triplet wobble with a band-pass throat.
 o1 saw 16 85
@@ -104,6 +109,7 @@ f 390 26 2.4 30 drive=6
 e1 2 480 55 110
 e2 2 260 12 110
 k Metal filter.cutoff 30 mixer.ring 20
+fx reverb room 0.7 14
 v -4
 # Glass Bottom | mono bright soft | A triangle through the high-pass side of a coupler, over a clean sine sub.
 o1 tri 8 60
@@ -114,7 +120,8 @@ f 600 20 2 60
 e1 3 600 65 140
 e2 3 300 25 150
 k Glass filter.width 30
-v 1
+fx chorus 0.6 40 35
+v 4
 # Two Stage Filter | mono hard modern | A ladder and a 12 dB high-pass moving in opposite directions.
 o1 saw 16 85
 o2 saw 16 60 fine=9
@@ -154,6 +161,7 @@ e1 1 350 40 60
 e2 1 200 30 70
 e3 0 26 0 20 curve=linear
 k Zap env3.decay 22 vco1.pitchenv 15
+fx crush 9 16000 35
 v -1.5
 # Offbeat Donk | mono percussive resonant | A resonant ping with a hard square in front, for the off-beat.
 o1 sqr 16 70 
@@ -173,4 +181,5 @@ s A 0! 0?60 3?50 . 5?70 0 7?40x2 . 0! 10?50 . 12?60 7?50 . 3 5?40x3
 sa A 0 40 -30 60 10 -50 80 0 20 -60 30 70
 m seqa cutoff 22
 k Movement matrix.1.amount 25
-v 1
+fx delay ping_pong 1/8_D 40 16 lowcut=350
+v 0

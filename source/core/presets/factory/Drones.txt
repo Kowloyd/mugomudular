@@ -11,7 +11,8 @@ m lfo1 cutoff 18
 m lfo2 pan 30
 m lfo2 reso 12
 k Light filter.cutoff 30
-v -10
+fx reverb hall 12 42 predelay=60 damping=4000
+v -11
 # Self Playing Machine | poly evolving patched | A slow oscillator strikes an envelope, the envelope opens a second filter. It never repeats exactly.
 o1 tri 16 45
 + slow lfo wave=triangle rate=0.9
@@ -34,7 +35,9 @@ e1 1200 800 90 3500
 x mode=poly
 c slow rate 1
 k Tempo control.1 25
-v -13
+fx delay ping_pong 1/4_D 55 28
+fx reverb hall 5 28
+v -13.5
 # Tanpura Loop | mono sequence resonant vintage | Fifth, octave, octave, root, over and over, with a buzzing bridge.
 o1 pulse 8 70 pulsewidth=7
 o2 pulse 8 45 pulsewidth=10 fine=3
@@ -47,7 +50,8 @@ x clock.tempo=72
 l1 tri 0.09
 m lfo1 cutoff 10
 k Buzz filter.resonance 25 filter.cutoff 10
-v -4.5
+fx reverb hall 3 24
+v -5
 # Power Station | mono dark noisy | Mains hum, its harmonics, and a transformer that is not well.
 o1 sqr 32 60
 o2 saw 16 40 fmlin=20
@@ -61,7 +65,9 @@ m lfo1 cutoff 8
 m lfo2 level 12
 x mixer.saturation=40
 k Fault matrix.2.amount 30 vco2.fmlin 30
-v -13.5
+fx dist transistor 12 40 tone=3500
+fx reverb hall 3.4 18
+v -13
 # Shepherd's Bellows | poly sustained vintage | Bagpipes without the tune: a reed drone with its own slow pressure.
 o1 pulse 16 55 pulsewidth=18
 o2 pulse 8 40 pulsewidth=24 fine=5
@@ -100,7 +106,8 @@ x mode=poly
 f 160 10 0 20
 e1 2200 1000 95 4500
 k Search filter.cutoff 25 noise.level 25
-v -10.5
+fx reverb hall 8 38
+v -11.5
 # Overtone Singer | mono resonant sustained | One deep voice; a very narrow filter picks single harmonics out of it.
 o1 saw 16 75
 o2 saw 16 30 fine=3
@@ -115,7 +122,8 @@ e1 300 400 95 900
 m lfo1 multi 12
 k Harmonics multi.cutoff 25
 k Wander matrix.1.amount 15
-v -0.5
+fx reverb hall 6 36
+v -1
 # Slow Beating Cluster | mono wide dark | Four oscillators within a quarter tone. The beats are the rhythm.
 o1 tri 16 60 fine=-22
 o2 tri 16 60 fine=-7
@@ -142,7 +150,9 @@ m lfo3 level 25
 m lfo2 pan 50
 k Tuning vco1.semitone 30 filter.cutoff 15
 k Static noise.level 40
-v -6
+fx crush 8 9000 30
+fx delay tape 700 50 24
+v -6.5
 # Glacier Fifths | poly wide evolving | Long, cold fifths whose widths never stand still.
 o1 pulse 16 50 pulsewidth=50 fine=-5
 o2 pulse 8 45 pulsewidth=40 semitone=7 fine=4
@@ -156,7 +166,8 @@ m lfo1 width 60
 m lfo2 pan 40
 m random cutoff 6 bi
 k Cold filter.cutoff 20 vco2.level 20
-v -19
+fx reverb shimmer 10 45 shimmer=40
+v -20.5
 # Engine Room | mono dark hard | A slow low square chops a driven sub: pistons.
 o1 saw 32 75
 o2 sqr 32 45 fine=9
@@ -169,7 +180,9 @@ m lfo1 cutoff 12
 m lfo2 rate1 14
 x mixer.saturation=50
 k Throttle lfo1.rate 30
-v -14
+fx sat transformer 12 80
+fx reverb room 1.6 16
+v -13.5
 # Singing Bowls | poly soft metallic evolving | Struck once, then rubbed. Partials slightly apart, so that they beat.
 o1 sine 16 65 fine=-2
 o2 sine 8 40 semitone=8 fine=17
@@ -182,6 +195,7 @@ x mode=poly
 m lfo1 level 14
 m random pan 45 bi
 k Rubbing matrix.1.amount 25 env1.sustain 30
+fx reverb hall 7 36
 v -19.5
 # Feedback Cave | mono dark evolving resonant | The output feeds the mixer through a wandering filter. Mind the last macro.
 o1 saw 32 35
@@ -195,7 +209,8 @@ m lfo1 cutoff 22
 m lfo2 pan 35
 k Depth filter.cutoff -15
 k Howl filter.resonance 25 mixer.feedback 20
-v -6.5
+fx reverb hall 6 34
+v -7
 # Desert Highway Hum | mono warm sustained | A single low note, warm as a tube, with heat shimmer on top.
 o1 saw 32 70 fine=-3
 o2 sqr 16 45 fine=4
@@ -207,6 +222,8 @@ l2 random 4
 m lfo1 cutoff 7
 m lfo2 p3 1 quarter
 k Heat vco3.level 25
+fx sat tape 8 80
+fx reverb hall 4 22
 v -13.5
 # Number Station Choir | poly sustained soft | Vowels without mouths. The formants move slowly from "oo" to "ah".
 o1 pulse 8 60 pulsewidth=22 fine=-6
@@ -232,7 +249,9 @@ l1 sine 4.9
 m lfo1 pitch 7 fine
 m random pan 40 bi
 k Voices vco1.fine -8 vco2.fine 8
-v -12.5
+fx chorus 0.35 45 40
+fx reverb hall 5 34
+v -11
 # Tidal Resonance | mono evolving resonant noisy | Noise and tone go out and come back in, one bar of thirty seconds.
 o1 saw 16 45
 n pink 40
@@ -246,7 +265,8 @@ m lfo2 level 45
 m lfo2 pan 45
 k Focus filter.resonance 20
 k Tide matrix.1.amount 15 lfo1.rate 15 lfo2.rate 15
-v -2
+fx reverb hall 6 32
+v -2.5
 # Sunrise Over Copper | poly bright evolving fm | Partials climb one above the other as the modulation deepens over ten seconds.
 o1 sine 16 65 fmlin=0
 o3 sine 8 0 fine=3
@@ -267,4 +287,5 @@ x mode=poly vco1.fmexp=70 vco2.fmexp=50
 m random pan 40 bi
 c sun time1 1
 k Sun vco1.fmexp 25
-v -16
+fx reverb shimmer 6 34 shimmer=25
+v -17

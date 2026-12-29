@@ -102,6 +102,8 @@ namespace
             if (kind == "v") return section ("master.", { "level" }, args);
             if (kind == "q") return section ("", { "seq.mode", "seq.rate" }, args);
             if (kind == "a") return set ("arp.on", "on") && section ("", { "arp.mode", "arp.octaves", "arp.rate" }, args);
+            if (kind == "fx") return effect (args);
+            if (kind == "fo") return effectOrder (args);
             if (kind == "m") return matrix (args);
             if (kind == "k") return macro (args);
             if (kind == "s") return pattern (args);
@@ -148,6 +150,53 @@ namespace
             if (args.size() < 2 || ! set (prefix + "wave", args[0]) || ! (set (prefix + "rate", args[1]) || set (prefix + "sync", args[1])))
                 return false;
             return section (prefix, {}, Words (args.begin() + 2, args.end()));
+        }
+
+        bool effect (const Words& args)
+        {
+            if (args.empty())
+                return false;
+            const std::string name (args[0]);
+            Words rest (args.begin() + 1, args.end());
+            if (! set (name + ".on", "on"))
+                return false;
+            if (name == "delay" && rest.size() >= 2)
+            {
+                // Milliseconds or a note length.
+                if (! set ("delay.type", rest[0]) || ! (set ("delay.time", rest[1]) || set ("delay.sync", rest[1])))
+                    return false;
+                rest.erase (rest.begin(), rest.begin() + 2);
+                return section ("delay.", { "feedback", "mix" }, rest);
+            }
+            const auto prefix = name + ".";
+            if (name == "sat" || name == "dist")
+                return section (prefix, { "type", "drive", "mix" }, rest);
+            if (name == "crush")
+                return section (prefix, { "bits", "rate", "mix" }, rest);
+            if (name == "phaser" || name == "flanger" || name == "chorus")
+                return section (prefix, { "rate", "depth", "mix" }, rest);
+            if (name == "reverb")
+                return section (prefix, { "type", "decay", "mix" }, rest);
+            return name == "stereo" && section (prefix, { "width" }, rest);
+        }
+
+        bool effectOrder (const Words& args)
+        {
+            constexpr std::array<std::string_view, kNumEffects> names { "sat", "dist", "crush", "phaser", "flanger", "chorus", "delay", "reverb", "stereo" };
+            std::vector<std::size_t> order;
+            for (const auto arg : args)
+            {
+                const auto unit = static_cast<std::size_t> (std::find (names.begin(), names.end(), arg) - names.begin());
+                if (unit == names.size() || std::find (order.begin(), order.end(), unit) != order.end())
+                    return false;
+                order.push_back (unit);
+            }
+            for (std::size_t unit = 0; unit < names.size(); ++unit)
+                if (std::find (order.begin(), order.end(), unit) == order.end())
+                    order.push_back (unit);
+            for (std::size_t place = 0; place < order.size(); ++place)
+                p.values[indexOf (fxPlaceParam (place))] = static_cast<float> (order[place]);
+            return ! args.empty();
         }
 
         bool matrix (const Words& args)

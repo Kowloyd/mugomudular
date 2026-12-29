@@ -223,6 +223,9 @@ MM_TEST ("Presets", "morphing starts and arrives without a jump in the sound")
         }
         return 10.0 * std::log10 (d / s + 1.0e-20);
     };
+    const auto &d = factory ("Cosmic Slide"), &g = factory ("Glass Harp Solo"); // other effects each; not those that delay by an oversampler
+    CHECK (difference (d, morph (d, g, 1.0e-4f)) < -40.0);
+    CHECK (difference (g, morph (d, g, 1.0f - 1.0e-4f)) < -40.0);
     const auto &a = factory ("Two Hands"), &b = factory ("Fifth Lead"), &c = factory ("FM Rubber");
     CHECK (difference (a, morph (a, b, 1.0e-5f)) < -40.0);
     CHECK (difference (b, morph (a, b, 1.0f - 1.0e-5f)) < -40.0);

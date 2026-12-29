@@ -191,7 +191,7 @@ int main (int argc, char** argv)
                 std::vector<float> left (4800), right (4800);
                 float* out[] { left.data(), right.data() };
                 int held = 0;
-                for (int tenth = 0; tenth < seconds * 10 + 8; ++tenth)
+                for (int tenth = 0; tenth < seconds * 10 + 20; ++tenth)
                 {
                     std::vector<NoteEvent> events;
                     const auto add = [&events] (NoteEvent::Type type, int note) { events.push_back ({ 0, type, 0, static_cast<std::uint8_t> (note), 0.85f }); };
@@ -212,10 +212,10 @@ int main (int argc, char** argv)
                         for (const auto note : chord)
                             add (NoteEvent::Type::noteOn, isLow ? note - 12 : note);
                     preset->process (out, 2, 4800, std::span<const NoteEvent> (events));
-                    const auto fade = static_cast<float> (tenth < seconds * 10 ? 1.0 : 1.0 - 0.125 * (tenth - seconds * 10));
+                    const auto fade = static_cast<float> (tenth < seconds * 10 ? 1.0 : 1.0 - 0.05 * (tenth - seconds * 10));
                     for (std::size_t i = 0; i < left.size(); ++i)
                     {
-                        const auto g = fade - static_cast<float> (tenth >= seconds * 10 ? 0.125 * static_cast<double> (i) / 4800.0 : 0.0);
+                        const auto g = fade - static_cast<float> (tenth >= seconds * 10 ? 0.05 * static_cast<double> (i) / 4800.0 : 0.0);
                         audio.push_back (g * left[i]);
                         audio.push_back (g * right[i]);
                     }

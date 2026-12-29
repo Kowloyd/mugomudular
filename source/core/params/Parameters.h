@@ -18,6 +18,9 @@ inline constexpr std::size_t kNumBankBands = 14;
     modules, which come and go and so cannot have host parameters of their own. */
 inline constexpr std::size_t kNumPatchControls = 64;
 
+/** Units of the effects rack. */
+inline constexpr std::size_t kNumEffects = 9;
+
 /** Controls that move several others at once; see MacroMap. */
 inline constexpr std::size_t kNumMacros = 8;
 
@@ -91,6 +94,20 @@ enum class ParamId : std::size_t
     controlLast = controlFirst + kNumPatchControls - 1,
     macroFirst,
     macroLast = macroFirst + kNumMacros - 1,
+
+    fxSwitch, fxInput, fxOutput, fxMix,
+    fxPlaceFirst,
+    fxPlaceLast = fxPlaceFirst + kNumEffects - 1,
+    satSwitch, satType, satDrive, satOutput, satMix,
+    distSwitch, distType, distDrive, distTone, distOutput, distMix,
+    crushSwitch, crushBits, crushRate, crushMix,
+    phaserSwitch, phaserStages, phaserRate, phaserDepth, phaserCentre, phaserFeedback, phaserSpread, phaserMix,
+    flangerSwitch, flangerRate, flangerDepth, flangerDelay, flangerFeedback, flangerSpread, flangerMix,
+    chorusSwitch, chorusRate, chorusDepth, chorusDelay, chorusMix,
+    delaySwitch, delayType, delaySync, delayTime, delayOffset, delayFeedback, delayLowCut, delayHighCut, delayMix,
+    reverbSwitch, reverbType, reverbDecay, reverbSize, reverbPreDelay, reverbDamping, reverbLowCut, reverbShimmer, reverbMix,
+    stereoSwitch, stereoWidth, stereoPan, stereoRotation, stereoSpeed,
+
     count
 };
 
@@ -136,6 +153,12 @@ inline constexpr std::size_t kNumParams = static_cast<std::size_t> (ParamId::cou
 [[nodiscard]] constexpr ParamId macroParam (std::size_t macro) noexcept
 {
     return static_cast<ParamId> (indexOf (ParamId::macroFirst) + macro);
+}
+
+/** @param place  0..8, the first being the one next to the voices */
+[[nodiscard]] constexpr ParamId fxPlaceParam (std::size_t place) noexcept
+{
+    return static_cast<ParamId> (indexOf (ParamId::fxPlaceFirst) + place);
 }
 
 /** Settings of the studio rather than of the sound. Presets neither contain nor change them. */

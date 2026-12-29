@@ -38,7 +38,7 @@ public:
     bool acceptsMidi() const override { return true; }
     bool supportsMPE() const override { return true; }
     bool producesMidi() const override { return true; }
-    double getTailLengthSeconds() const override { return 10.0; } // longest release
+    double getTailLengthSeconds() const override { return 40.0; } // longest reverb and release
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }

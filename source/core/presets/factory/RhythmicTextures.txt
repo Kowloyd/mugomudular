@@ -8,7 +8,9 @@ x mode=poly
 m lfo1 level 70
 m lfo1 pan 35
 k Blades matrix.1.amount 30
-v -17.5
+fx reverb hall 3 24
+fx flanger 0.1 70 35
+v -14.5
 # Looping Envelopes | poly rhythmic evolving | Envelope 2 starts again each time it ends. Every key has its own tempo by velocity.
 o1 saw 8 65
 o2 pulse 8 50 pulsewidth=35 fine=6
@@ -18,7 +20,9 @@ e2 90 260 0 200 type=loop
 x mode=poly
 m random pan 50 bi
 k Speed env2.decay -25 env2.attack -15
-v -14.5
+fx delay ping_pong 1/8_T 40 18
+fx reverb hall 2 16
+v -15.5
 # Gravel Road | poly noisy rhythmic random | Sampled noise steps through a band-pass, sixteen to the bar.
 o1 saw 16 30
 n white 60
@@ -31,6 +35,8 @@ m lfo1 cutoff 26
 m lfo2 level 45
 k Focus filter.resonance 25
 k Gravel noise.level 25 matrix.1.amount 15
+fx reverb room 1 14
+fx stereo 140
 v 3
 # Dotted Echo Pulse | poly rhythmic soft | Dotted eighths against quarters, on two sides.
 o1 tri 8 75
@@ -54,6 +60,7 @@ x mode=poly
 ~ lv.out output.left
 ~ rv.out output.right
 k Colour filter.cutoff 25
+fx reverb hall 2.4 22
 v -9.5
 # Clockwork Insects | poly rhythmic metallic random | Shared clock, doubled and divided, ticking tiny resonances.
 o1 sine 2 0
@@ -82,7 +89,9 @@ c res cutoff 2
 c res resonance 3
 k Size control.2 -25
 k Dryness control.3 -35
-v -11
+fx delay ping_pong 1/8_T 50 26
+fx reverb room 1.2 18
+v -10.5
 # Pulse Width Marching | mono rhythmic pwm | Four widths per bar, stepped, over a pedal.
 o1 pulse 16 80 pulsewidth=40
 o2 saw 32 45
@@ -94,7 +103,9 @@ sa A -90 -30 40 90 60 0 -40 -70
 sc A 60 10 40 10 80 10 40 30
 m seqa width 70
 k Marching matrix.1.amount 15 seq.cutoff 15
-v -13.5
+fx sat analog 9 70
+fx flanger 0.08 50 25
+v -10.5
 # Tremolo Forest | poly rhythmic evolving | Each voice trembles at its own speed, because its LFO belongs to it.
 o1 tri 8 65 fine=-4
 o2 saw 8 35 fine=5
@@ -106,7 +117,8 @@ m random rate1 35 bi
 m lfo1 level 65
 m random pan 65 bi
 k Trees matrix.2.amount 25 matrix.1.amount 25
-v -16
+fx reverb hall 4.5 34
+v -17
 # Broken Metronome | mono rhythmic percussive random | Ticks in groups of three and five that fall over each other.
 o1 sine 2 0
 f 4000 10 0 0
@@ -134,7 +146,9 @@ c e3 decay 1
 c e5 decay 2
 k Small_Wheel control.1 20
 k Big_Wheel control.2 20
-v -5.5
+fx delay stereo 1/8_D 40 20 offset=33
+fx reverb room 1 16
+v -7
 # Side by Side | poly rhythmic wide modern | The chord jumps from left to right on every beat, filtered differently.
 o1 saw 8 60 fine=-7
 o2 sqr 8 40 fine=7
@@ -146,6 +160,7 @@ x mode=poly
 m lfo1 pan 85
 m lfo2 cutoff 12
 k Jump matrix.2.amount 15
+fx reverb plate 1.6 14
 v -11.5
 # Rain on Tin | poly rhythmic noisy random metallic | Two roofs, left and right, each with its own clouds.
 n pink 10 highpass=1500
@@ -178,6 +193,7 @@ e1 200 300 95 600
 c drops rate 1
 c drips rate 2
 k Downpour control.1 25 control.2 25
+fx reverb room 2.2 28
 v -2.5
 # Heartbeat Pedal | mono dark rhythmic | Two beats and a rest.
 o1 sine 16 85 pitchenv=10
@@ -189,6 +205,7 @@ q key 1/8 seq.root=36
 x clock.tempo=66
 s A 0! . 0, . . . . .
 k Pulse vco1.pitchenv 20 env1.decay 15
+fx reverb hall 3.5 20
 v -3.5
 # Stuttering Choir | poly rhythmic modern | A soft vowel, repeated in uneven groups by the arpeggiator in chord mode.
 o1 pulse 8 60 pulsewidth=28 fine=-6
@@ -198,7 +215,9 @@ f 3000 5 0 30
 e1 12 200 70 90
 a chord 1 1/16 arp.gate=55 arp.swing=66
 k Stutter arp.gate -30
-v -18.5
+fx delay ping_pong 1/8 40 18
+fx reverb hall 3 24
+v -19
 # Washing Machine | mono rhythmic evolving noisy | A drum of noise turning, with something heavy inside.
 o1 sqr 32 45
 n pink 55
@@ -212,7 +231,9 @@ m lfo1 cutoff 22
 m lfo2 pan 70
 m lfo3 level 20
 k Spin lfo1.rate 30 lfo2.rate 30
-v 1.5
+fx flanger 0.33 80 40
+fx reverb room 0.9 12
+v 4
 # Euclid Wood | mono percussive rhythmic sequence | Five strokes in eight, and the same turned round.
 o1 sine 8 80 pitchenv=8
 o2 tri 4 30 semitone=5
@@ -223,7 +244,9 @@ q key 1/16 seq.root=60 seq.chain=on
 s A 0! . 0 . 0 0 . 7 0! . 0 . 0 0 . 7
 s B 0! 7 . 0 . 0 7 . 0! 7 . 0 . 0 -5 .
 k Wood env1.decay 15
-v -0.5
+fx delay tape 1/8_D 35 16
+fx reverb room 1 16
+v -2.5
 # Swinging Lantern | poly rhythmic soft | Pan and filter swing together, half a bar each way.
 o1 tri 8 70 fine=-5
 o2 saw 8 35 fine=5
@@ -235,7 +258,8 @@ x mode=poly
 m lfo1 pan 80
 m lfo2 cutoff 14
 k Swing matrix.1.amount 15 matrix.2.amount 12
-v -14
+fx reverb hall 3.4 26
+v -14.5
 # Gated Metal Rain | poly metallic rhythmic ring | Ring modulation, chopped by one LFO and tuned by another.
 o1 sqr 8 0
 o2 sine 4 0 semitone=6
@@ -248,4 +272,5 @@ m lfo1 level 80
 m lfo2 p2 20
 m random pan 50 bi
 k Ore matrix.2.amount 20
+fx reverb plate 2.4 22
 v -18.5

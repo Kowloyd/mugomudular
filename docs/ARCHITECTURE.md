@@ -1,7 +1,7 @@
 # Architecture
 
 This document fixes the decisions that later phases depend on. Items marked
-**[P1]** to **[P7]** exist in the code today. Everything else names the phase that builds it.
+**[P1]** to **[P8]** exist in the code today. Everything else names the phase that builds it.
 
 ## 1. Layers
 
@@ -19,7 +19,7 @@ This document fixes the decisions that later phases depend on. Items marked
       params/       The single parameter table and lock-free store      [P1]
       sequencer/    Step sequencer, arpeggiator, timeline               [P6]
       presets/      Format, factory banks, library, morphing            [P7]
-      effects/      Stereo rack after the voices                         P8
+      effects/      Stereo rack after the voices                        [P8]
 ```
 
 The core is a separate CMake target that does not link JUCE, so a stray include
@@ -64,6 +64,20 @@ Each stage writes to a `NoteSink`, so it does not know what comes next. What fin
 kept as the block's played notes, which the plugin sends as MIDI output if that is on. Before the route changes, every
 stage ends its notes, so none is left hanging. Lanes A, B and cutoff leave through the shared `sequencer` module, and
 can be patched like any other signal.
+
+## 3b. Effects [P8]
+
+```
+voices -> dip (hides a change of patch) -> effects, in the order of nine places -> master level -> protection
+```
+
+* The rack belongs to the engine, not to the patch: there is one for all voices, and its tails go on when the patch changes.
+* `EffectUnit` does what all have in common. Switching is a crossfade of 10 ms, on the way in as well as out; a change of
+  type passes through the dry sound. A unit that is off is not called and starts empty.
+* `DelayLine` is emptied by forgetting how much was written, so that even four seconds cost no time on the audio thread.
+* Distortion and saturation run at four times the sample rate or more. Dry sound takes the same way, so that mixing the
+  two cancels nothing.
+* The nine places are parameters. If one effect is chosen twice, the first place counts and the missing one goes last.
 
 ## 4. Threads and realtime rules
 
@@ -209,7 +223,7 @@ beside the parameters as versioned text, one statement per line **[P4]**, and so
 4. **External audio input.** This adds an input bus and so changes the plugin's bus layout. It
    arrived with the mixer in Phase 2, before any public release, and must not change afterwards.
 5. **250 factory presets.** These need filter, envelopes, modulation, sequencer and effects, so
-   the 250 of Phase 7 do without effects; Phase 8 adds effects to those that gain from them. Each needs
+   the 250 of Phase 7 did without effects; Phase 8 added them to 223 **[P8]**. Each needs
    listening by a person; automated tests can prove only that a preset is valid, audible and distinct.
 6. **"Faithful" sound.** Models can be checked against published circuit behaviour. A claim of
    authenticity needs comparison with recordings of real hardware.

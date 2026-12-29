@@ -49,6 +49,7 @@ void Engine::prepare (double sampleRate)
     sampleRate_ = sampleRate;
     masterGain_.prepare (sampleRate, 0.010);
     timeline_.prepare (sampleRate);
+    effects_.prepare (sampleRate);
     dipStep_ = 1.0 / (0.003 * sampleRate);
     for (auto& voice : voices_)
         voice.prepare (sampleRate);
@@ -93,6 +94,7 @@ void Engine::reset() noexcept
         voice.reset(); // once more, now at its place in the stack
     program_->wake (kSharedInstance, clock_);
     masterGain_.snapTo (masterGain_.target());
+    effects_.reset();
     peak_.store (0.0f, std::memory_order_relaxed);
     gateOpen_.store (false, std::memory_order_relaxed);
     active_.store (0, std::memory_order_relaxed);
@@ -328,6 +330,7 @@ void Engine::applyParameters() noexcept
     else
         mono_.controllersChanged();
 
+    effects_.apply (applied_, { timeline_.tempo(), context_.oversampling });
     masterGain_.setTarget (decibelsToGain (value (ParamId::masterLevel)));
 }
 
@@ -382,6 +385,9 @@ void Engine::playKeys (const NoteEvent& e) noexcept
 /** An event from outside. Keys pass the arpeggiator, then the sequencer, then reach the voices. */
 void Engine::receive (const NoteEvent& e) noexcept
 {
+    if (e.type == NoteEvent::Type::allSoundOff)
+        effects_.reset(); // echoes are sound too
+
     using Type = NoteEvent::Type;
     switch (e.type)
     {
@@ -506,11 +512,25 @@ void Engine::process (const Sample* const* inputs, int numInputs, Sample* const*
                 voice.renderAdding (numInputs > 0 ? external_.data() : nullptr, left_.data(), right_.data(), frames, clock_);
         program_->finishShared();
 
+        // The dip belongs in front of the effects, whose echoes should go on.
+        const bool hasEffects = effects_.isRunning();
+        if (hasEffects)
+        {
+            for (std::size_t i = 0; i < count; ++i)
+            {
+                dip_ += std::clamp (dipTarget - dip_, -dipStep_, dipStep_);
+                left_[i] *= dip_;
+                right_[i] *= dip_;
+            }
+            effects_.process (left_.data(), right_.data(), frames);
+        }
+
         bool finite = true;
         for (std::size_t i = 0; i < count; ++i)
         {
-            dip_ += std::clamp (dipTarget - dip_, -dipStep_, dipStep_);
-            const auto gain = masterGain_.next() * dip_;
+            if (! hasEffects)
+                dip_ += std::clamp (dipTarget - dip_, -dipStep_, dipStep_);
+            const auto gain = masterGain_.next() * (hasEffects ? 1.0 : dip_);
             if (numChannels == 1)
                 left_[i] = right_[i] = 0.5 * (left_[i] + right_[i]);
             left_[i]  = protect (left_[i] * gain);

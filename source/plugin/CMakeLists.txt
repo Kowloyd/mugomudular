@@ -25,6 +25,8 @@ juce_add_plugin(MoogModular
     COPY_PLUGIN_AFTER_BUILD     FALSE)
 
 target_sources(MoogModular PRIVATE
+    EffectsView.cpp
+    EffectsView.h
     HostParameters.cpp
     HostParameters.h
     ModulationView.cpp
@@ -61,6 +63,6 @@ target_link_libraries(MoogModular
         juce::juce_recommended_lto_flags)
 
 if(NOT MSVC)
-    set_source_files_properties(HostParameters.cpp ModulationView.cpp PanelWidgets.cpp PatchView.cpp PresetManager.cpp PresetView.cpp SequencerView.cpp PluginEditor.cpp PluginProcessor.cpp
+    set_source_files_properties(EffectsView.cpp HostParameters.cpp ModulationView.cpp PanelWidgets.cpp PatchView.cpp PresetManager.cpp PresetView.cpp SequencerView.cpp PluginEditor.cpp PluginProcessor.cpp
         PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wshadow")
 endif()

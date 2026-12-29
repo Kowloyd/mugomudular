@@ -7,6 +7,8 @@ e2 2600 500 100 3000
 m env2 pitch 40
 x mixer.saturation=30
 k Height matrix.1.amount 15
+fx delay stereo 640 35 18 offset=20
+fx reverb hall 4 30 damping=3500
 v -14.5
 # Police Yelp | mono bright | The fast one. Slow it down with the first macro for the wail.
 o1 sqr 4 65
@@ -15,6 +17,8 @@ e1 8 200 95 60
 l1 tri 3.3 mode=key
 m lfo1 pitch 22
 k Yelp lfo1.rate -35
+fx delay stereo 180 25 14 offset=30
+fx reverb hall 1.6 14
 v -12
 # White Riser | mono noisy evolving | Filtered noise, four seconds up. The oldest trick there is.
 n white 80
@@ -23,14 +27,18 @@ e1 700 200 100 120
 e2 4000 100 100 120 curve=linear
 k Length env2.attack 15
 k Whistle filter.resonance 40
-v -2
+fx flanger 0.06 85 40
+fx reverb hall 3 20
+v 1.5
 # White Faller | mono noisy evolving | And four seconds down.
 n white 80
 f 160 34 6.4 0
 e1 2 4200 0 600
 e2 2 3800 0 600 curve=linear
 k Whistle filter.resonance 45
-v -0.5
+fx flanger 0.06 85 40
+fx reverb hall 4 24
+v 3
 # Drop Bomb | mono sustained | A whistle that falls for three seconds. The bang is yours.
 o1 sine 2 80
 o2 tri 2 12 fine=8
@@ -41,7 +49,8 @@ m env2 pitch 55
 l1 sine 7
 m lfo1 pitch 10 fine
 k Distance env2.decay 12
-v -11.5
+fx reverb hall 3 22
+v -12
 # Explosion Outdoors | mono noisy hard | The blast, then the debris.
 o1 sine 32 60 pitchenv=20
 n pink 95
@@ -53,13 +62,16 @@ l1 random 9
 m lfo1 level 25
 x mixer.saturation=70
 k Size env1.decay 12 env2.decay 12
-v -5
+fx reverb hall 6 30 predelay=60 damping=3000
+fx sat transformer 10 80
+v -7.5
 # Steam Valve | mono noisy percussive | Short pressure release with a whistle inside.
 n white 80 highpass=1200
 f 3800 40 1.2 0 gain=9
 e1 4 420 0 260
 e2 1 300 0 200
 k Whistle filter.resonance 35
+fx reverb room 1.2 16
 v 0
 # Teleport Out | mono evolving metallic | Dissolves upward in smaller and smaller pieces.
 o1 sine 8 65 fmlin=30
@@ -73,7 +85,9 @@ m env2 rate1 45
 m lfo1 pitch 16
 m lfo1 pan 60
 k Pieces matrix.3.amount 25
-v -7
+fx delay ping_pong 130 60 28
+fx reverb shimmer 4 28 shimmer=60
+v -8
 # Power Up | mono bright sequence | Eight steps up, each louder, with a shine at the end.
 o1 pulse 8 70 pulsewidth=30
 o2 sqr 4 30
@@ -82,6 +96,7 @@ e1 1 130 40 120
 q key 1/32 seq.root=60
 s A 0, 4, 7 12 16 19! 24! 28!_ . . . . . . . . . . . . . . . . . . . . . . . .
 k Shine vco2.level 40
+fx delay ping_pong 1/16 40 18
 v -8
 # Radio Scanner | mono noisy random | Stations, static, whistles. Stops nowhere.
 o1 saw 8 30
@@ -95,7 +110,8 @@ m lfo1 cutoff 26
 m lfo1 pitch 22
 m lfo2 level 45
 k Search lfo1.rate 20
-v -2
+fx crush 7 8000 35
+v -0.5
 # Door Buzzer | mono hard | Somebody is downstairs.
 o1 pulse 16 70 pulsewidth=20
 o2 sqr 16 45 fine=35
@@ -105,7 +121,9 @@ l1 sqr 50
 m lfo1 level 40
 x mixer.saturation=50
 k Annoyance filter.drive 30
-v -16
+fx dist hard_clip 10 40 tone=4000
+fx reverb room 0.5 10
+v -15
 # Water Drop | mono resonant percussive | One drop in a cave. High keys are small caves.
 o1 sine 4 85 
 f 10000 0 0 30
@@ -116,7 +134,9 @@ e1 1 110 0 90
 ~ rise.out vco1.tune 1.3
 c rise attack 1
 k Drop control.1 20
-v -2
+fx delay ping_pong 330 40 20
+fx reverb hall 5 38
+v -3
 # Crowd in a Tunnel | poly noisy evolving wide | Many low formants moving at once; far away it becomes people.
 o1 saw 16 35 fine=-20
 o2 saw 16 35 fine=22
@@ -131,7 +151,8 @@ m lfo2 pitch 25 quarter
 m lfo2 level 30
 m lfo1 pan 45
 k People matrix.2.amount 20 noise.level 15
-v -4.5
+fx reverb hall 7 42
+v -5.5
 # Vinyl Start and Stop | mono evolving vintage | The motor needs a second to reach the speed, and one to forget it.
 o1 saw 8 60 fine=-4
 o2 saw 8 50 semitone=4 fine=4
@@ -149,7 +170,8 @@ e1 30 200 100 1000
 c motor attack 1
 c motor release 2
 k Motor control.1 20 control.2 20
-v -12
+fx sat tape 12 100
+v -11.5
 # Glitch Cascade | mono random percussive sequence | Ratchets, skips and leaps. Good in very small amounts.
 o1 pulse 4 70 pulsewidth=12
 n white 20
@@ -161,7 +183,9 @@ sa A 100 -100 30 -60 80 -20
 m seqa pan 80
 m seqa cutoff 20
 k Leaps matrix.2.amount 25
-v 2
+fx crush 6 10000 40
+fx delay ping_pong 1/16 45 18
+v 1.5
 # Portal Hum | poly dark evolving metallic | Ring modulation and a slowly turning notch. Something is open that should be closed.
 o1 saw 32 30
 o2 sine 16 20 semitone=6 fine=13
@@ -174,4 +198,6 @@ m lfo1 multi 26
 m lfo2 level 22
 m lfo1 pan 40
 k Opening filter.cutoff 25 mixer.ring 20
-v -9.5
+fx phaser 0.05 80 45
+fx reverb shimmer 6 32 shimmer=50
+v -8.5

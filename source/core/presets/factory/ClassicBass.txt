@@ -45,7 +45,8 @@ f 247 62 3.7 30 bass=10
 e1 2 400 70 70
 e2 42 170 12 90
 k Quack env2.attack 30 filter.resonance 15
-v -0.5
+fx phaser 0.35 45 30
+v 2
 # Sub Sine Column | mono sub soft | Little more than the fundamental, with a small knock at the front.
 o1 sine 16 95 pitchenv=7
 o2 tri 8 24
@@ -63,7 +64,8 @@ e1 2 500 80 100
 e2 3 300 25 120
 x mixer.feedback=35 mixer.saturation=35
 k Complaint mixer.feedback 45 filter.drive 20
-v -1
+fx sat tape 6 60
+v -4
 # Legato Slider | mono soft | Glides only between connected notes. Made for lines that lean on each other.
 o1 saw 16 75
 o2 tri 16 60 fine=-2
@@ -80,7 +82,8 @@ f 601 34 4.1 25 drive=7
 e1 1 420 60 80
 e2 1 130 8 80
 k Stomp env2.decay 22 filter.drive 25
-v -3
+fx sat transformer 8 60
+v -3.5
 # Slow Opening Pedal | mono dark evolving | A low fifth that takes three seconds to open.
 o1 saw 32 80 fine=-5
 o2 saw 32 60 semitone=7 fine=4
@@ -88,6 +91,7 @@ f 95 30 3.8 10 drive=4
 e1 20 500 95 700
 e2 2800 2500 55 900
 k Opening env2.attack -35
+fx reverb room 1.4 12
 v -1
 # Narrow Pulse Clav | mono bright plucked | A thin pulse, short and nasal, sitting above the kick drum.
 o1 pulse 16 85 pulsewidth=11
@@ -141,4 +145,5 @@ e1 3 500 85 140
 e2 4 380 30 160
 x unison.voices=6 unison.detune=17 unison.spread=60
 k Width unison.spread 40 unison.detune 15
-v -2.5
+fx chorus 0.5 35 25
+v 1

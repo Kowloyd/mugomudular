@@ -54,6 +54,13 @@ namespace
     constexpr std::array<std::string_view, 6> kArpModes { "Up", "Down", "Up/Down", "Random", "As Played", "Chord" };
     constexpr std::array<std::string_view, 3> kClockSources { "Auto", "Internal", "MIDI Clock" };
 
+    constexpr std::array<std::string_view, kNumEffects> kEffects { "Saturation", "Distortion", "Bitcrusher", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Stereo" };
+    constexpr std::array<std::string_view, 3> kSaturations { "Analog", "Tape", "Transformer" };
+    constexpr std::array<std::string_view, 4> kDistortions { "Soft Clip", "Hard Clip", "Tube", "Transistor" };
+    constexpr std::array<std::string_view, 3> kPhaserStages { "4", "8", "12" };
+    constexpr std::array<std::string_view, 3> kDelays { "Stereo", "Ping Pong", "Tape" };
+    constexpr std::array<std::string_view, 4> kReverbs { "Room", "Hall", "Plate", "Shimmer" };
+
     // The order must follow ParamId; tests/ParameterTests.cpp checks it.
     constexpr ParameterTable kTable
     {{
@@ -469,6 +476,78 @@ namespace
         { .id = "macro.6", .name = "Macro 6", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
         { .id = "macro.7", .name = "Macro 7", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
         { .id = "macro.8", .name = "Macro 8", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        // Effects
+        { .id = "fx.on", .name = "Effects", .unit = "", .min = 0.0f, .max = 1.0f, .def = 1.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "fx.input", .name = "Effects Input", .unit = "dB", .min = -24.0f, .max = 24.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "fx.output", .name = "Effects Output", .unit = "dB", .min = -24.0f, .max = 24.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "fx.mix", .name = "Effects Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "fx.place.1", .name = "Effects Place 1", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "fx.place.2", .name = "Effects Place 2", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 1.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "fx.place.3", .name = "Effects Place 3", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 2.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "fx.place.4", .name = "Effects Place 4", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 3.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "fx.place.5", .name = "Effects Place 5", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 4.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "fx.place.6", .name = "Effects Place 6", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 5.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "fx.place.7", .name = "Effects Place 7", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 6.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "fx.place.8", .name = "Effects Place 8", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 7.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "fx.place.9", .name = "Effects Place 9", .unit = "", .min = 0.0f, .max = static_cast<float> (kEffects.size() - 1), .def = 8.0f, .scale = ParamScale::choice, .choices = kEffects },
+        { .id = "sat.on", .name = "Saturation", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "sat.type", .name = "Saturation Type", .unit = "", .min = 0.0f, .max = static_cast<float> (kSaturations.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kSaturations },
+        { .id = "sat.drive", .name = "Saturation Drive", .unit = "dB", .min = 0.0f, .max = 30.0f, .def = 9.0f, .decimals = 1 },
+        { .id = "sat.output", .name = "Saturation Output", .unit = "dB", .min = -24.0f, .max = 12.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "sat.mix", .name = "Saturation Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "dist.on", .name = "Distortion", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "dist.type", .name = "Distortion Type", .unit = "", .min = 0.0f, .max = static_cast<float> (kDistortions.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kDistortions },
+        { .id = "dist.drive", .name = "Distortion Drive", .unit = "dB", .min = 0.0f, .max = 48.0f, .def = 18.0f, .decimals = 1 },
+        { .id = "dist.tone", .name = "Distortion Tone", .unit = "Hz", .min = 300.0f, .max = 20000.0f, .def = 8000.0f, .scale = ParamScale::logarithmic, .decimals = 0 },
+        { .id = "dist.output", .name = "Distortion Output", .unit = "dB", .min = -24.0f, .max = 12.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "dist.mix", .name = "Distortion Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "crush.on", .name = "Bitcrusher", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "crush.bits", .name = "Bitcrusher Bits", .unit = "", .min = 1.0f, .max = 24.0f, .def = 8.0f, .decimals = 1 },
+        { .id = "crush.rate", .name = "Bitcrusher Sample Rate", .unit = "Hz", .min = 200.0f, .max = 48000.0f, .def = 12000.0f, .scale = ParamScale::logarithmic, .decimals = 0 },
+        { .id = "crush.mix", .name = "Bitcrusher Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "phaser.on", .name = "Phaser", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "phaser.stages", .name = "Phaser Stages", .unit = "", .min = 0.0f, .max = static_cast<float> (kPhaserStages.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kPhaserStages },
+        { .id = "phaser.rate", .name = "Phaser Rate", .unit = "Hz", .min = 0.01f, .max = 10.0f, .def = 0.4f, .scale = ParamScale::logarithmic },
+        { .id = "phaser.depth", .name = "Phaser Depth", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 70.0f, .decimals = 0 },
+        { .id = "phaser.centre", .name = "Phaser Centre", .unit = "Hz", .min = 80.0f, .max = 8000.0f, .def = 800.0f, .scale = ParamScale::logarithmic, .decimals = 0 },
+        { .id = "phaser.feedback", .name = "Phaser Feedback", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 40.0f, .decimals = 0 },
+        { .id = "phaser.spread", .name = "Phaser Spread", .unit = "deg", .min = 0.0f, .max = 180.0f, .def = 90.0f, .decimals = 0 },
+        { .id = "phaser.mix", .name = "Phaser Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "flanger.on", .name = "Flanger", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "flanger.rate", .name = "Flanger Rate", .unit = "Hz", .min = 0.01f, .max = 10.0f, .def = 0.2f, .scale = ParamScale::logarithmic },
+        { .id = "flanger.depth", .name = "Flanger Depth", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 80.0f, .decimals = 0 },
+        { .id = "flanger.delay", .name = "Flanger Delay", .unit = "ms", .min = 0.2f, .max = 20.0f, .def = 6.0f, .scale = ParamScale::logarithmic },
+        { .id = "flanger.feedback", .name = "Flanger Feedback", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "flanger.spread", .name = "Flanger Spread", .unit = "deg", .min = 0.0f, .max = 180.0f, .def = 60.0f, .decimals = 0 },
+        { .id = "flanger.mix", .name = "Flanger Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "chorus.on", .name = "Chorus", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "chorus.rate", .name = "Chorus Rate", .unit = "Hz", .min = 0.02f, .max = 10.0f, .def = 0.6f, .scale = ParamScale::logarithmic },
+        { .id = "chorus.depth", .name = "Chorus Depth", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "chorus.delay", .name = "Chorus Delay", .unit = "ms", .min = 2.0f, .max = 50.0f, .def = 14.0f, .scale = ParamScale::logarithmic, .decimals = 1 },
+        { .id = "chorus.mix", .name = "Chorus Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "delay.on", .name = "Delay", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "delay.type", .name = "Delay Type", .unit = "", .min = 0.0f, .max = static_cast<float> (kDelays.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kDelays },
+        { .id = "delay.sync", .name = "Delay Sync", .unit = "", .min = 0.0f, .max = static_cast<float> (kLfoSync.size() - 1), .def = 0.0f, .scale = ParamScale::choice, .choices = kLfoSync },
+        { .id = "delay.time", .name = "Delay Time", .unit = "ms", .min = 1.0f, .max = 2000.0f, .def = 375.0f, .scale = ParamScale::power, .curve = 3.0f, .decimals = 0 },
+        { .id = "delay.offset", .name = "Delay Right Offset", .unit = "%", .min = -50.0f, .max = 50.0f, .def = 0.0f, .decimals = 1 },
+        { .id = "delay.feedback", .name = "Delay Feedback", .unit = "%", .min = 0.0f, .max = 110.0f, .def = 40.0f, .decimals = 0 },
+        { .id = "delay.lowcut", .name = "Delay Low Cut", .unit = "Hz", .min = 20.0f, .max = 2000.0f, .def = 120.0f, .scale = ParamScale::logarithmic, .decimals = 0 },
+        { .id = "delay.highcut", .name = "Delay High Cut", .unit = "Hz", .min = 500.0f, .max = 20000.0f, .def = 7000.0f, .scale = ParamScale::logarithmic, .decimals = 0 },
+        { .id = "delay.mix", .name = "Delay Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 25.0f, .decimals = 0 },
+        { .id = "reverb.on", .name = "Reverb", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "reverb.type", .name = "Reverb Type", .unit = "", .min = 0.0f, .max = static_cast<float> (kReverbs.size() - 1), .def = 1.0f, .scale = ParamScale::choice, .choices = kReverbs },
+        { .id = "reverb.decay", .name = "Reverb Decay", .unit = "s", .min = 0.1f, .max = 30.0f, .def = 2.2f, .scale = ParamScale::logarithmic },
+        { .id = "reverb.size", .name = "Reverb Size", .unit = "%", .min = 30.0f, .max = 160.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "reverb.predelay", .name = "Reverb Pre-Delay", .unit = "ms", .min = 0.0f, .max = 200.0f, .def = 15.0f, .scale = ParamScale::power, .curve = 2.0f, .decimals = 0 },
+        { .id = "reverb.damping", .name = "Reverb Damping", .unit = "Hz", .min = 500.0f, .max = 20000.0f, .def = 6500.0f, .scale = ParamScale::logarithmic, .decimals = 0 },
+        { .id = "reverb.lowcut", .name = "Reverb Low Cut", .unit = "Hz", .min = 20.0f, .max = 1000.0f, .def = 120.0f, .scale = ParamScale::logarithmic, .decimals = 0 },
+        { .id = "reverb.shimmer", .name = "Reverb Shimmer", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 50.0f, .decimals = 0 },
+        { .id = "reverb.mix", .name = "Reverb Mix", .unit = "%", .min = 0.0f, .max = 100.0f, .def = 25.0f, .decimals = 0 },
+        { .id = "stereo.on", .name = "Stereo Field", .unit = "", .min = 0.0f, .max = 1.0f, .def = 0.0f, .scale = ParamScale::choice, .choices = kSwitch },
+        { .id = "stereo.width", .name = "Stereo Width", .unit = "%", .min = 0.0f, .max = 200.0f, .def = 100.0f, .decimals = 0 },
+        { .id = "stereo.pan", .name = "Stereo Pan", .unit = "%", .min = -100.0f, .max = 100.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "stereo.rotation", .name = "Stereo Rotation", .unit = "deg", .min = -180.0f, .max = 180.0f, .def = 0.0f, .decimals = 0 },
+        { .id = "stereo.speed", .name = "Stereo Rotation Speed", .unit = "Hz", .min = 0.0f, .max = 10.0f, .def = 0.0f, .scale = ParamScale::power, .curve = 3.0f, .decimals = 2 },
     }};
 
     constexpr bool tableIsValid() noexcept

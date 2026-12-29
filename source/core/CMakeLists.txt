@@ -42,6 +42,17 @@ add_library(mm_core STATIC
     dsp/StateVariable.h
     dsp/VcoCore.cpp
     dsp/VcoCore.h
+    effects/ColourEffects.cpp
+    effects/ColourEffects.h
+    effects/DelayLine.h
+    effects/EffectUnit.cpp
+    effects/EffectUnit.h
+    effects/EffectsRack.cpp
+    effects/EffectsRack.h
+    effects/ModulationEffects.cpp
+    effects/ModulationEffects.h
+    effects/SpaceEffects.cpp
+    effects/SpaceEffects.h
     engine/Engine.cpp
     engine/Engine.h
     engine/Controllers.h

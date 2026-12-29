@@ -2,15 +2,15 @@
 
 A modular synthesizer instrument in C++20 and JUCE: VST3, AU and Standalone for macOS, Windows and Linux.
 
-**Status: Phase 7 of 10 (presets).** A patchable voice with 25 cabinet modules and up to 32 added ones, four LFOs, a
+**Status: Phase 8 of 10 (effects).** A patchable voice with 25 cabinet modules and up to 32 added ones, four LFOs, a
 16-slot modulation matrix, a 64-step sequencer with eight patterns, and an arpeggiator, in time with the host, MIDI clock
-or its own clock. 250 factory presets with eight macros each, a browser, A/B comparison and morphing. Effects come in
-Phase 8, the drawn cabinet in Phase 9.
+or its own clock. 250 factory presets with eight macros each, a browser, A/B comparison and morphing. Nine stereo
+effects in any order. The drawn cabinet comes in Phase 9.
 
 * [Building](docs/BUILDING.md)
 * [Architecture](docs/ARCHITECTURE.md)
 * [DSP notes and measurements](docs/DSP.md)
-* Phase reports: [1](docs/phases/PHASE-01.md), [2](docs/phases/PHASE-02.md), [3](docs/phases/PHASE-03.md), [4](docs/phases/PHASE-04.md), [5](docs/phases/PHASE-05.md), [6](docs/phases/PHASE-06.md), [7](docs/phases/PHASE-07.md)
+* Phase reports: [1](docs/phases/PHASE-01.md), [2](docs/phases/PHASE-02.md), [3](docs/phases/PHASE-03.md), [4](docs/phases/PHASE-04.md), [5](docs/phases/PHASE-05.md), [6](docs/phases/PHASE-06.md), [7](docs/phases/PHASE-07.md), [8](docs/phases/PHASE-08.md)
 
 ```
 source/core     The instrument. No JUCE, no GUI.

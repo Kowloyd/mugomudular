@@ -7,14 +7,17 @@ e1 30 900 25 700
 e2 500 700 20 600
 e3 700 500 40 700
 k Servo vco1.level 35
-v 0.5
+fx reverb hall 2.6 26
+fx flanger 0.2 60 35
+v 3.5
 # Laser Volley | mono percussive bright | A sine that falls eight octaves in a tenth of a second.
 o1 sine 4 85 pitchenv=48
 f 12000 0 0 40
 e1 0 160 0 80
 e3 0 110 0 60
 k Fall env3.decay 25
-v -2.5
+fx delay ping_pong 140 45 20
+v -3
 # Computer Thinking | mono random sequence bright | Ten square decisions per second.
 o1 sqr 4 65
 f 5000 12 0 40
@@ -24,7 +27,9 @@ l2 s&h 3.1
 m lfo1 pitch 45
 m lfo2 width 20
 k Thoughts lfo1.rate 20
-v -13
+fx crush 8 11000 45
+fx reverb room 0.8 12
+v -13.5
 # Wind Through Wires | mono noisy evolving resonant | Noise, two whistling resonances and a gust now and then.
 n pink 70
 f 700 62 0 30
@@ -37,7 +42,8 @@ m lfo2 multi 14
 m lfo1 level 45
 m lfo2 pan 40
 k Gust matrix.1.amount 15 matrix.3.amount 25
-v 3
+fx reverb hall 6 32
+v 2.5
 # Bubble Chamber | mono random resonant | Rising sine blips at random moments and pitches.
 o1 sine 4 0
 f 9000 0 0 40
@@ -57,7 +63,9 @@ k Boiling control.1 25
 c e decay 2
 k Size control.2 22
 k Alien vco1.fmlin 50
-v -6
+fx delay ping_pong 210 50 24
+fx reverb room 1.5 18
+v -6.5
 # Rusty Hinge | mono noisy metallic | Slow stick-slip: a very low saw that clicks through a sharp resonance.
 o1 saw LO 0 keyboard=off semitone=12 fine=0
 + res filter.multimode mode=band_pass cutoff=900 resonance=90 track=50
@@ -77,6 +85,7 @@ m lfo1 p1 55
 ~ lfo1.out res2.cutoff 0.5
 e1 10 500 95 200
 k Rust mixer.saturation 80
+fx reverb room 2 22
 v -5.5
 # Submarine Sonar | mono resonant | A ping, and what the sea leaves of it.
 o1 sine 4 80
@@ -88,7 +97,9 @@ x clock.tempo=60
 l1 sine 0.2
 m lfo1 cutoff 6
 k Depth filter.cutoff -25
-v -5
+fx delay tape 900 55 30 highcut=2500
+fx reverb hall 7 36
+v -5.5
 # Footsteps in Gravel | mono noisy percussive | Two short scrapes per key; velocity is weight.
 n white 85
 x filter.mode=904C_BP filter.width=2.2
@@ -103,6 +114,7 @@ f 1300 18 0 0 fmnoise=30
 k Weight filter.cutoff -20
 k Grain filter.fmnoise 40
 k Boots filter.width -20
+fx reverb room 0.8 14
 v 3
 # Theremin Alarm | mono bright | The two-tone siren of a small country.
 o1 sqr 8 70
@@ -112,7 +124,9 @@ e1 10 200 95 120
 l1 sqr 1.1 mode=key
 m lfo1 pitch 10
 k Urgency lfo1.rate 20
-v -13.5
+fx reverb hall 2.2 18
+fx delay stereo 420 30 12
+v -14
 # Electric Fence | mono noisy random hard | Mains buzz with arcs jumping across it.
 o1 pulse 16 40 pulsewidth=8 keyboard=off fine=-60
 n white 60 highpass=2500
@@ -129,6 +143,7 @@ e1 20 300 95 150
 x mixer.saturation=60
 c arc rate 1
 k Voltage control.1 25 vco1.level 20
+fx reverb room 0.7 10
 v -9.5
 # Giant Insect Wing | mono fm noisy | A saw chopped at thirty times a second, tightening as it approaches.
 o1 saw 16 70
@@ -141,7 +156,8 @@ m lfo1 level 80
 m env2 rate1 12
 m lfo1 cutoff 9
 k Approach filter.cutoff 20 lfo1.rate 6
-v -8
+fx flanger 0.4 60 40
+v -3.5
 # Coin Up | mono bright percussive | Two notes and you have one more life.
 o1 sqr 4 70
 f 9000 0 0 30
@@ -164,6 +180,7 @@ l1 random 6
 m lfo1 cutoff 14
 m lfo1 level 35
 k Hand matrix.1.amount 20 matrix.2.amount 20
+fx reverb hall 5 32
 v -9
 # Robot Throat | mono sync hard nasal | A buzzing larynx with three positions, chosen by the clock.
 o1 saw 16 0
@@ -175,7 +192,9 @@ l1 s&h 1/8
 m lfo1 multi 18
 m lfo1 p2 12
 k Syllables matrix.1.amount 20
-v -3
+fx dist transistor 10 45 tone=6000
+fx crush 9 12000 30
+v -5.5
 # Slot Car | mono hard evolving | An electric motor that revs as long as you press.
 o1 saw 16 65
 o2 sqr 16 45 fine=22
@@ -187,7 +206,9 @@ m env2 pitch 28
 l1 random 14
 m lfo1 pitch 14 fine
 k Revs matrix.1.amount 20
-v -12.5
+fx dist tube 8 40 tone=6000
+fx reverb room 0.8 10
+v -14
 # Heavy Lever | mono percussive metallic | A click, a clunk and a spring.
 o1 sine 16 70 pitchenv=14
 o2 sine 4 25 semitone=6 fine=33
@@ -199,6 +220,7 @@ e3 0 24 0 20
 l1 sine 23 mode=key
 m lfo1 p2 6
 k Spring vco2.level 35
+fx reverb hall 1.8 22
 v 3
 # Time Machine Failing | poly evolving random metallic | Everything accelerates, then loses interest.
 o1 tri 8 60 fmlin=30
@@ -215,4 +237,6 @@ m lfo2 cutoff 10
 m env2 cutoff 12
 x mode=poly
 k Failure matrix.2.amount 25
-v -12
+fx delay tape 310 60 28
+fx phaser 0.2 80 45
+v -10.5

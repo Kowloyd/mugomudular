@@ -70,7 +70,7 @@ void PluginEditor::Cabinet::paint (juce::Graphics& g)
 }
 
 PluginEditor::PluginEditor (PluginProcessor& p)
-    : AudioProcessorEditor (p), status_ (p), modulationView_ (p.hostParameters()), sequencerView_ (p), patchView_ (p), presetView_ (p),
+    : AudioProcessorEditor (p), status_ (p), modulationView_ (p.hostParameters()), sequencerView_ (p), effectsView_ (p.hostParameters()), patchView_ (p), presetView_ (p),
       presetStrip_ (p, [this] { return presetView_.shownIds(); }),
       keyboardView_ (p.keyboard().state(), juce::MidiKeyboardComponent::horizontalKeyboard)
 {
@@ -146,13 +146,14 @@ PluginEditor::PluginEditor (PluginProcessor& p)
     cabinet_.addAndMakeVisible (status_);
     cabinet_.addChildComponent (modulationView_);
     cabinet_.addChildComponent (sequencerView_);
+    cabinet_.addChildComponent (effectsView_);
     cabinet_.addChildComponent (patchView_);
     cabinet_.addChildComponent (presetView_);
     cabinet_.addAndMakeVisible (presetStrip_);
     presetStrip_.onOpen = [this] { showPresets_.setToggleState (true, juce::sendNotificationSync); };
 
-    // Five pages, one of them always chosen. The panel lies underneath the others.
-    for (auto* button : { &showPanel_, &showPresets_, &showModulation_, &showSequencer_, &showPatch_ })
+    // Six pages, one of them always chosen. The panel lies underneath the others.
+    for (auto* button : { &showPanel_, &showPresets_, &showModulation_, &showSequencer_, &showEffects_, &showPatch_ })
     {
         button->setClickingTogglesState (true);
         button->setRadioGroupId (1);
@@ -162,6 +163,7 @@ PluginEditor::PluginEditor (PluginProcessor& p)
             presetView_.setVisible (showPresets_.getToggleState());
             modulationView_.setVisible (showModulation_.getToggleState());
             sequencerView_.setVisible (showSequencer_.getToggleState());
+            effectsView_.setVisible (showEffects_.getToggleState());
             patchView_.setVisible (showPatch_.getToggleState());
         };
         cabinet_.addAndMakeVisible (*button);
@@ -170,14 +172,14 @@ PluginEditor::PluginEditor (PluginProcessor& p)
     addAndMakeVisible (cabinet_);
 
     cabinet_.setSize (kWidth, kHeight);
-    presetStrip_.setBounds (180, 9, 290, kHeaderHeight - 18);
-    int buttonX = 488;
-    for (auto* button : { &showPanel_, &showPresets_, &showModulation_, &showSequencer_, &showPatch_ })
+    presetStrip_.setBounds (180, 9, 250, kHeaderHeight - 18);
+    int buttonX = 440;
+    for (auto* button : { &showPanel_, &showPresets_, &showModulation_, &showSequencer_, &showEffects_, &showPatch_ })
     {
-        button->setBounds (buttonX, 9, 104, kHeaderHeight - 18);
-        buttonX += 108;
+        button->setBounds (buttonX, 9, 94, kHeaderHeight - 18);
+        buttonX += 98;
     }
-    for (auto* page : std::initializer_list<juce::Component*> { &presetView_, &modulationView_, &sequencerView_, &patchView_ })
+    for (auto* page : std::initializer_list<juce::Component*> { &presetView_, &modulationView_, &sequencerView_, &effectsView_, &patchView_ })
         page->setBounds (kMargin, kHeaderHeight, kWidth - 2 * kMargin, 3 * (kRowHeight + kGap) + kLowRowHeight);
     status_.setBounds (kWidth - 370 - kMargin, 0, 370, kHeaderHeight);
     keyboardView_.setBounds (kMargin, kHeight - kKeyboardHeight - kMargin, kWidth - 2 * kMargin, kKeyboardHeight);

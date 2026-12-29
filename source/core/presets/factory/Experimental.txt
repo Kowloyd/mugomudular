@@ -22,6 +22,7 @@ f 6500 10 0.4 50
 e1 3 400 85 200
 c clk semitone 1
 k Stairs control.1 -35
+fx crush 7 13000 40
 v -10
 # Filter Playing Itself | mono resonant patched random | No oscillators. Two filters whistle; random voltages play them.
 n pink 4
@@ -51,7 +52,8 @@ f 1200 24 1.4 45
 e1 15 700 60 800
 x mode=poly
 k Listening vco2.fmexp 35
-v -11.5
+fx reverb room 1.2 12
+v -12
 # Bit of Everything | poly random patched metallic | Each note draws its own FM ratio, width and place.
 o1 sine 8 70 fmlin=40
 o3 sine 8 0 
@@ -62,6 +64,8 @@ m random p3 40 bi
 m random pan 60 bi
 m random cutoff 15 bi
 k Dice matrix.1.amount 30
+fx delay ping_pong 1/8_D 45 22
+fx reverb plate 2.4 18
 v -10
 # Subharmonic Ladder | mono patched dark | Dividers count the oscillator's own cycles: octaves, thirds and fifths below.
 o1 saw 4 35
@@ -87,6 +91,7 @@ e2 5 500 30 260
 c d2 divide 1
 c d3 divide 2
 k Ratios control.1 25 control.2 30
+fx reverb plate 1.6 14
 v -3
 # Logic of Clocks | mono rhythmic patched sequence | Three clocks, one shared envelope generator each, one oscillator. Polyrhythm from a cable chart.
 o1 sqr 8 70
@@ -107,7 +112,8 @@ f 420 50 0 50
 ~ ea.out amp.gain 0.5
 ! env1.out amp.gain
 k Resonance filter.resonance 25
-v -2.5
+fx delay tape 1/8_D 45 18
+v -3.5
 # Inverted World | poly patched soft | Loud becomes dark, high becomes slow, velocity takes away.
 o1 saw 8 60 fine=-5
 o2 sqr 8 40 fine=5
@@ -118,7 +124,8 @@ x mode=poly
 m vel cutoff -22
 m key cutoff -25
 k World filter.env 40
-v -13
+fx reverb hall 3 24
+v -14
 # Audio Rate Everything | mono hard fm noisy | Oscillator 3 is on every input that it can reach.
 o1 saw 8 70 fmlin=25 pwmosc=40
 o2 pulse 8 55 fmexp=9 pwmosc=60
@@ -127,7 +134,8 @@ f 1600 34 1.4 50 fmosc=45 drive=8
 e1 3 500 80 220
 x amp.modulation=45
 k Reach filter.fmosc 40 amp.modulation 40
-v -12
+fx dist hard_clip 9 30 tone=7000
+v -13
 # Slow Motion Glitch | poly random modern patched | A sampled voltage freezes the pitch wheel of time, now and then.
 o1 saw 8 60
 o2 sine 4 40
@@ -144,7 +152,9 @@ e1 30 500 90 800
 x mode=poly
 c now rate 1
 k Glitch control.1 30
-v -13.5
+fx delay stereo 170 60 26 offset=-40
+fx reverb hall 3 18
+v -14
 # Parallel Universe | poly wide patched | Two complete voices from one key, a fifth apart, with different envelopes and opposite sides.
 o1 saw 8 70
 f 900 24 2.2 45
@@ -169,7 +179,8 @@ e2 3 300 10 300
 x mode=poly
 c ev attack 1
 k Arrival control.1 25
-v -7.5
+fx reverb hall 3 22
+v -8.5
 # Karplus Dream | mono plucked resonant patched | A noise burst rings a filter that tracks the keyboard exactly.
 n white 90
 f 261.63 96 0 100 bass=0
@@ -184,6 +195,7 @@ f 261.63 96 0 100 bass=0
 e1 0 2400 0 900
 c burst decay 1
 k Pluck control.1 25
+fx reverb plate 2 22
 v -3.5
 # Vowel Oscillator | mono sync patched nasal | Hard sync and two formants: an instrument that wants to speak.
 o1 saw 16 0
@@ -226,7 +238,9 @@ e1 60 500 92 1200
 x mode=poly
 c age time1 1
 k Decay_Time control.1 -30
-v -16
+fx chorus 0.2 50 35
+fx reverb hall 4 24
+v -13.5
 # Zero Input Mixer | mono noisy hard patched | Feedback with nothing at the start of it but the noise of the parts.
 n pink 2
 x mixer.feedback=100 mixer.saturation=100
@@ -237,7 +251,8 @@ m lfo1 multi 30
 m lfo1 cutoff 14
 e1 100 300 95 600
 k Knobs filter.cutoff 20 multi.cutoff 20
-v -3
+fx delay tape 260 60 22
+v -3.5
 # Staircase to Nowhere | mono sequence evolving | Three oscillators fall for ever, each handing over to the next.
 o1 sine 8 0
 o2 sine 8 0
@@ -280,7 +295,8 @@ c w2 rate 1
 c w3 rate 1
 k Speed control.1 25
 k Bend vco1.fmlin 30 vco2.fmlin 30
-v -13.5
+fx reverb hall 5 30
+v -15.5
 # Quantum Bells | poly metallic random patched fm | FM bells struck by chance. Hold a chord and wait.
 o1 sine 8 0 fmlin=30
 o3 sine 4 0 semitone=9 fine=20
@@ -301,4 +317,6 @@ k Chance control.1 25
 c hit decay 2
 k Metal vco1.fmlin 40
 k Ringing control.2 20
-v -16
+fx delay ping_pong 1/4_T 50 24
+fx reverb shimmer 6 34 shimmer=30
+v -15.5

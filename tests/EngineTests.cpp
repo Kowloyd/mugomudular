@@ -263,8 +263,12 @@ MM_TEST ("Stress", "random events and parameters stay finite, bounded and recove
         CHECK (worst <= 4.0);
         CHECK (engine.faultCount() == 0);
 
+        // What plays by itself would rightly start again.
+        engine.parameters().set (ParamId::seqMode, 0.0f);
+        engine.parameters().set (ParamId::arpSwitch, 0.0f);
         (void) render (engine, static_cast<int> (rate), 512, { { 0, NoteEvent::Type::allSoundOff, 0, 0, 0.0f } });
-        CHECK (peakOf (render (engine, 4096, 512, {})) == 0.0);
+        CHECK (engine.activeVoices() == 0);
+        CHECK (peakOf (render (engine, 4096, 512, {})) < 1.0e-5); // -100 dB: the reverb hears the voices' last milliseconds
     }
 }
 

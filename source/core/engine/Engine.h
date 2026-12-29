@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dsp/Smoother.h"
+#include "effects/EffectsRack.h"
 #include "engine/Controllers.h"
 #include "engine/KeyEngines.h"
 #include "engine/Voice.h"
@@ -176,6 +177,7 @@ private:
     bool isPoly_ = false;
     std::uint64_t clock_ = 0; ///< samples since reset
 
+    EffectsRack effects_; ///< its tails outlive the voices and a change of patch
     Smoother masterGain_;
     Buffer left_ {}, right_ {}, external_ {};
     std::atomic<float> peak_ { 0.0f };
